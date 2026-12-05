@@ -288,7 +288,7 @@ async function handleFiles(files) {
 }
 
 /* Claude (via the Happy Pages server on the parent's PC) looks at the new book and files it on the right shelf */
-const claudeBase = () => { const u = (localStorage.getItem('hp.updurl') || '').replace(/\/$/, ''); return u || (location.port === '5190' ? '' : null); };
+const claudeBase = () => { const u = (localStorage.getItem('hp.updurl') || '').replace(/\/$/, ''); return u || (location.port === '5190' ? '' : 'https://happy-pages-ua36.onrender.com'); };
 async function claudeShelf(b) {
   const base = claudeBase(); if (base === null) return;
   try {
@@ -514,7 +514,7 @@ async function checkUpdate(manual) {
   const ta = settings.ui === 'ta';
   try {
     const mine = await (await fetch('version.json', { cache: 'no-store' })).json();
-    const base = (localStorage.getItem('hp.updurl') || '').replace(/\/$/, '');
+    const base = claudeBase() || '';
     if (!base) { if (manual) chip(ta ? 'அப்டேட் முகவரியை முதலில் எழுது' : 'Type the update address first', false); return; }
     const remote = await (await fetch(base + '/version.json?' + Date.now(), { cache: 'no-store' })).json();
     if (newer(remote.version, mine.version)) updatePopup({ title: ta ? 'புதிய அப்டேட் தயார்!' : 'A new update is ready!', version: remote.version, notes: remote.notes, btn: ta ? 'அப்டேட் செய்' : 'Update now', onGo: () => { const u = base + '/HappyPages.apk'; (window.Capacitor ? window.open(u, '_system') : (location.href = u)); } });

@@ -232,7 +232,7 @@ export function openStudio(root, { book, src, startPage = 0, progress, cat = '',
 
   /* ---------- naming the pictures (offline AI) ---------- */
   /* ---------- Claude (via the Happy Pages server on the parent's PC): understands what the book is for ---------- */
-  const claudeBase = () => { const u = (localStorage.getItem('hp.updurl') || '').replace(/\/$/, ''); return u || (location.port === '5190' ? '' : null); };
+  const claudeBase = () => { const u = (localStorage.getItem('hp.updurl') || '').replace(/\/$/, ''); return u || (location.port === '5190' ? '' : 'https://happy-pages-ua36.onrender.com'); };
   async function claudeAnalyze(base, my) {
     const b = claudeBase(); if (b === null) return null;
     const key = `cl2:${book.id}:${pageIdx}`; let r = await store.get(key);
