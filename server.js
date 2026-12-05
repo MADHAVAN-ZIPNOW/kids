@@ -59,6 +59,18 @@ function askClaude(m, kind) {
 }
 http.createServer((req, res) => {
   if (req.method === 'OPTIONS') { res.writeHead(204, { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'content-type,x-hp-key,x-hp-device', 'Access-Control-Allow-Methods': 'POST,GET' }); return res.end(); }
+  if (req.method === 'GET' && req.url.startsWith('/api/tts')) { // any new sentence, spoken in the same child voices as the recorded clips
+    const q = new URL(req.url, 'http://x').searchParams, text = (q.get('q') || '').slice(0, 400), lang = q.get('l') === 'ta' ? 'ta' : 'en', who = q.get('v') === 'boy' ? 'boy' : 'girl';
+    const H = { 'Access-Control-Allow-Origin': '*' };
+    if (!text.trim()) { res.writeHead(400, H); return res.end(); }
+    const f = path.join(cacheDir, 'tts-' + crypto.createHash('sha1').update(who + lang + text).digest('hex') + '.mp3');
+    const send = () => { res.writeHead(200, { ...H, 'Content-Type': 'audio/mpeg', 'Cache-Control': 'public, max-age=31536000' }); fs.createReadStream(f).pipe(res); };
+    if (fs.existsSync(f)) return send();
+    const cp = spawn(process.platform === 'win32' ? 'python' : 'python3', [path.join(__dirname, 'tools', 'tts.py'), who, lang, text, f]);
+    cp.on('error', () => { res.writeHead(500, H); res.end(); });
+    cp.on('close', (c) => { if (c === 0 && fs.existsSync(f) && fs.statSync(f).size > 600) send(); else { res.writeHead(500, H); res.end(); } });
+    return;
+  }
   if (req.method === 'POST' && (req.url === '/api/page' || req.url === '/api/book')) {
     const devs = (process.env.HP_DEVICES || '').split(',').map((x) => x.trim()).filter(Boolean), guarded = process.env.HP_SECRET || devs.length;
     if (guarded && !(process.env.HP_SECRET && req.headers['x-hp-key'] === process.env.HP_SECRET) && !devs.includes(String(req.headers['x-hp-device'] || ''))) { res.writeHead(401, { 'Access-Control-Allow-Origin': '*' }); return res.end('locked'); }

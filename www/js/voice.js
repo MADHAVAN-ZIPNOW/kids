@@ -49,6 +49,10 @@ async function say(text, lang, my) {
   const who = settings.voice === 'boy' ? 'boy' : 'girl';
   const id = (await loadManifest(who))[lang + '|' + text];
   if (id) { try { return await playUrl(`voice/${who}/${id}`, my); } catch {} }
+  if (navigator.onLine !== false && text.length < 400) { // new sentences (Claude's lessons, rhyme lines): the same child voice, made by the Happy Pages server
+    const base = (localStorage.getItem('hp.updurl') || '').replace(/\/$/, '') || (location.port === '5190' ? '' : 'https://happy-pages-ua36.onrender.com');
+    try { return await playUrl(`${base}/api/tts?v=${who}&l=${lang}&q=${encodeURIComponent(text)}`, my); } catch {}
+  }
   if (navigator.onLine !== false && text.length < 190) {
     try { return await playUrl(`https://translate.google.com/translate_tts?ie=UTF-8&tl=${lang}&client=tw-ob&q=${encodeURIComponent(text)}`, my); } catch {}
   }
