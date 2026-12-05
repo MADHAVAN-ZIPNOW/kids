@@ -4,11 +4,21 @@ const root = path.join(__dirname, 'www'), port = process.env.PORT || 5190;
 const mime = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.pdf': 'application/pdf', '.woff2': 'font/woff2', '.gz': 'application/gzip', '.png': 'image/png', '.svg': 'image/svg+xml', '.wasm': 'application/wasm' };
 const { spawn } = require('child_process'), crypto = require('crypto'), os = require('os');
 const cacheDir = process.env.CACHE_DIR || path.join(__dirname, '.claude-cache'); fs.mkdirSync(cacheDir, { recursive: true });
+const SHELF = {
+  alphabet: 'ALPHABET shelf. Teach letters and words like a phonics teacher: say the letter and its sound, ask which picture starts with it (tap), ask "which letter does apple start with?" (choose, 3 letters), then have the child say the word and spell it (speak/spell). For Tamil pages teach the Tamil letter and the example word the same way. If the page has dotted letters, add a trace step ("do") with a gentle tip about where to start. Vary the order every page.',
+  numbers: 'NUMBERS shelf. Teach like a maths teacher for toddlers: count the objects together (choose the right count among 3 numbers), tap the group that has more/less, find the number named, trace the number (do), say the number word. Use the real objects on the page ("How many ducks?").',
+  colors: 'COLORS shelf. Teach colour names: ask the child to tap the thing that is a named colour, choose the colour of a picture, then colour a specific thing with a specific colour (do) and say the colour word (speak). Mention colours that are really on the page.',
+  shapes: 'SHAPES shelf. Teach shape names and properties: tap the circle/triangle/square, count the sides or corners (choose), find the shape hidden inside a picture (e.g. wheel = circle), trace or colour a shape (do), say the shape name (speak).',
+  stories: 'STORIES shelf. Be a storyteller. Keep the page text read aloud (mode "read"), then ask 2-3 comprehension steps: who is in the story (tap the character), what happened or where (choose), what would you do (tell + choose), the lesson/moral in simple words. For picture-only pages, describe what is happening and ask the child to predict what comes next.',
+  rhymes: 'RHYMES shelf. The app sings the rhyme itself, so use mode "read" and no lesson steps.',
+  games: 'GAMES shelf. Be a friendly game host. First explain the game in one or two simple sentences, then guide play: for matching/pairs use mode "pair", shadows "shadow", odd-one-out "odd", spot the missing/find items "missing" or "hunt", mazes/puzzles "free" with "do" steps and hints. Add encouragement ("Look carefully at the rows!") and a clue step if it is tricky. Pick the exact rule printed on the page.',
+  drawing: 'DRAWING shelf. Be an art teacher: say exactly what to draw, trace or colour and with which colour ("colour the fly yellow, then give it blue wings"), give a creative challenge ("draw a smile on it", "add a sun"), use "do" steps with a short tip for pencil grip or where to start, then a "tell" praise. For tracing/pre-writing lines, guide the direction (top to bottom, left to right).',
+};
 const PROMPT = (m, file) => `You are the teaching brain of "Happy Pages", a kids' learning app (ages 2-6, English + Tamil). A parent uploaded a book page; the app turns it into an interactive activity.
 Use the Read tool to look at the page image: ${file}
 Book title: "${m.title || ''}". Shelf the parent put it in: "${m.cat || ''}". Text found on the page: ${JSON.stringify((m.text || '').slice(0, 1500))}
 
-Decide what this page is FOR and what a small child should do with it. Choose ONE mode:
+${SHELF[m.cat] ? 'SHELF TEACHING STYLE (follow it; make this page feel clearly different from other shelves): ' + SHELF[m.cat] + ' ' : ''}Decide what this page is FOR and what a small child should do with it. Choose ONE mode:
 - "read": a rhyme/story/poem/text page - the app reads it aloud line by line and the child taps lines.
 - "quest": a page of pictures to learn (fruits, vegetables, animals, vehicles, objects, letter-with-picture such as "A is for apple") - the child finds each picture by name, says it, then spells it.
 - "trace": dotted letters/numbers/lines to trace with a finger.
@@ -45,7 +55,7 @@ Decide which shelf (category) the book belongs on, by what the book is really FO
 Reply with ONLY compact JSON, no markdown: {"category":"alphabet|numbers|colors|shapes|stories|rhymes|games|drawing","title":"a short nice title for the book, in the book's own language","language":"en|ta|mixed","summary":"one short sentence on what the book teaches"}`;
 let busy = Promise.resolve();
 function askClaude(m, kind) {
-  const key = crypto.createHash('sha1').update((kind || 'page') + 'v2' + m.image.slice(0, 20000) + (m.title || '') + (m.cat || '')).digest('hex'), cf = path.join(cacheDir, key + '.json');
+  const key = crypto.createHash('sha1').update((kind || 'page') + 'v3' + m.image.slice(0, 20000) + (m.title || '') + (m.cat || '')).digest('hex'), cf = path.join(cacheDir, key + '.json');
   if (fs.existsSync(cf)) return Promise.resolve(fs.readFileSync(cf, 'utf8'));
   const run = () => new Promise((resolve, reject) => {
     const img = path.join(cacheDir, key + '.jpg'); fs.writeFileSync(img, Buffer.from(m.image, 'base64'));

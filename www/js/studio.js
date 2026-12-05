@@ -235,7 +235,7 @@ export function openStudio(root, { book, src, startPage = 0, progress, cat = '',
   const claudeBase = () => { const u = (localStorage.getItem('hp.updurl') || '').replace(/\/$/, ''); return u || (location.port === '5190' ? '' : 'https://happy-pages-ua36.onrender.com'); };
   async function claudeAnalyze(base, my) {
     const b = claudeBase(); if (b === null) return null;
-    const key = `cl2:${book.id}:${pageIdx}`; let r = await store.get(key);
+    const key = `cl3:${book.id}:${pageIdx}`; let r = await store.get(key);
     if (!r) {
       hudCount.textContent = '…';
       const k = Math.min(1, 900 / base.width), c = document.createElement('canvas'); c.width = Math.round(base.width * k); c.height = Math.round(base.height * k);
