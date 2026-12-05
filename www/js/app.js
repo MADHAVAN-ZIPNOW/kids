@@ -300,6 +300,7 @@ async function claudeShelf(b) {
     const ctl = new AbortController(), to = setTimeout(() => ctl.abort(), 150000);
     try {
       const res = await fetch(base + '/api/book', { method: 'POST', signal: ctl.signal, headers: { 'x-hp-key': window.__hpKey || '', 'x-hp-device': hpDevice() }, body: JSON.stringify({ title: b.title, image: c.toDataURL('image/jpeg', 0.8).split(',')[1] }) });
+      if (res.status === 401) { chip((settings.ui === 'ta' ? 'Claude ஆசிரியருக்கு நிர்வாகி அனுமதி தேவை. குறியீடு: ' : 'This phone needs the admin to approve the Claude teacher. Code: ') + hpDevice(), false); return; }
       if (!res.ok) return; const r = await res.json();
       if (r && CAT[r.category]) b.cat = r.category;
       if (r && r.title && r.title.length < 60) b.title = r.title;

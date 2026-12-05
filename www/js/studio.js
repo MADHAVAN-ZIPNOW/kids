@@ -233,20 +233,32 @@ export function openStudio(root, { book, src, startPage = 0, progress, cat = '',
   /* ---------- naming the pictures (offline AI) ---------- */
   /* ---------- Claude (via the Happy Pages server on the parent's PC): understands what the book is for ---------- */
   const claudeBase = () => { const u = (localStorage.getItem('hp.updurl') || '').replace(/\/$/, ''); return u || (location.port === '5190' ? '' : 'https://happy-pages-ua36.onrender.com'); };
-  async function claudeAnalyze(base, my) {
+  let notApprovedShown = false;
+  async function claudeFetchPage(idx, base, textStr, silent) {
     const b = claudeBase(); if (b === null) return null;
-    const key = `cl3:${book.id}:${pageIdx}`; let r = await store.get(key);
-    if (!r) {
-      hudCount.textContent = '…';
-      const k = Math.min(1, 900 / base.width), c = document.createElement('canvas'); c.width = Math.round(base.width * k); c.height = Math.round(base.height * k);
-      const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(base, 0, 0, c.width, c.height);
-      const ctl = new AbortController(), to = setTimeout(() => ctl.abort(), 150000);
-      try {
-        const res = await fetch(b + '/api/page', { method: 'POST', signal: ctl.signal, headers: { 'x-hp-key': window.__hpKey || '', 'x-hp-device': hpDevice() }, body: JSON.stringify({ title: book.title, cat, image: c.toDataURL('image/jpeg', 0.82).split(',')[1], text: textLines().map((l) => l.str).join(' / ') }) });
-        if (!res.ok) return null; r = await res.json(); if (!r || !r.mode) return null; store.set(key, r);
-      } catch { return null; } finally { clearTimeout(to); }
-    }
+    const key = `cl3:${book.id}:${idx}`; let r = await store.get(key); if (r) return r;
+    const k = Math.min(1, 900 / base.width), c = document.createElement('canvas'); c.width = Math.round(base.width * k); c.height = Math.round(base.height * k);
+    const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(base, 0, 0, c.width, c.height);
+    const ctl = new AbortController(), to = setTimeout(() => ctl.abort(), 150000);
+    try {
+      const res = await fetch(b + '/api/page', { method: 'POST', signal: ctl.signal, headers: { 'x-hp-key': window.__hpKey || '', 'x-hp-device': hpDevice() }, body: JSON.stringify({ title: book.title, cat, image: c.toDataURL('image/jpeg', 0.82).split(',')[1], text: textStr }) });
+      if (res.status === 401) { if (!notApprovedShown && !silent) { notApprovedShown = true; chip((settings.ui === 'ta' ? 'இந்தச் சாதனத்தை நிர்வாகி அனுமதிக்க வேண்டும். குறியீடு: ' : 'Ask the admin to approve this phone for the Claude teacher. Code: ') + hpDevice(), false); } return null; }
+      if (!res.ok) return null; r = await res.json(); if (!r || !r.mode) return null; store.set(key, r); return r;
+    } catch { return null; } finally { clearTimeout(to); }
+  }
+  async function claudeAnalyze(base, my) {
+    if (claudeBase() === null) return null;
+    hudCount.textContent = '…';
+    const r = await claudeFetchPage(pageIdx, base, textLines().map((l) => l.str).join(' / '));
+    if (r && my === loadToken) setTimeout(() => prefetchPages(my), 1500);
     return r;
+  }
+  // while the child works on this page, the next two pages are already planned by Claude in the background
+  async function prefetchPages(my) {
+    for (const d of [1, 2]) {
+      const i = pageIdx + d; if (i >= src.numPages || my !== loadToken) return;
+      try { const c = await src.render(i, 900), tx = (await src.text(i)).map((q) => q.str).join(' / '); await claudeFetchPage(i, c, tx, true); } catch {}
+    }
   }
   async function applyClaude(cl, my) {
     const iou = (a, b) => { const x = Math.max(0, Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x)), y = Math.max(0, Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y)), i = x * y; return i / (a.w * a.h + b.w * b.h - i || 1); };
