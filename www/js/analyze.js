@@ -179,6 +179,7 @@ export function classify(vis, items, ocrText = '', opts = {}) {
   if (/odd one out/.test(text)) mode = 'odd';
   else if (/shadow/.test(text)) mode = 'shadow';
   else if (/same pair|find the same|exactly the same/.test(text)) mode = 'pair';
+  else if (text.split(/\s+/).filter((w) => w.length > 1).length >= 28 && !/trace|tracing|dotted|write it|write on|colou?r|எழுது|எழுத்து|பயிற்சி/.test(text)) mode = 'read';
   else if (/what is missing|missing/.test(text)) mode = 'missing';
   else if (/colou?r(ing)?\b/.test(text)) mode = 'color';
   else if (/trace|tracing|dotted|write it|write on|எழுது|எழுத்து|பயிற்சி/.test(text)) mode = 'trace';

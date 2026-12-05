@@ -1,4 +1,6 @@
 // fx.js — sounds (synthesised, no files), confetti, sparkles, celebration popup
+import { icon } from './icons.js';
+import { avatar, piece } from './art.js';
 import { h, settings, t, PRAISE, SMALLPRAISE, OOPS, rnd } from './core.js';
 import { speak, speakSeq } from './voice.js';
 
@@ -55,9 +57,10 @@ export function confetti(n = 140, origin) {
 }
 
 /* ---------- sparkle burst at a screen point ---------- */
-export function sparkle(x, y, emojis = ['✨', '⭐', '💖', '🌟', '🎈']) {
+export function sparkle(x, y) {
+  const kinds = ['sparkle', 'star', 'heart', 'balloon', 'flower', 'sun'];
   for (let i = 0; i < 7; i++) {
-    const s = h('span', { class: 'spark' }, rnd(emojis));
+    const k = rnd(kinds), s = h('span', { class: 'spark' }, k === 'sparkle' ? icon('sparkle') : piece(k));
     const a = (i / 7) * Math.PI * 2 + Math.random();
     s.style.left = x + 'px'; s.style.top = y + 'px';
     s.style.setProperty('--dx', Math.cos(a) * (40 + Math.random() * 50) + 'px');
@@ -77,7 +80,7 @@ export function smallPraise(lang) { const s = rnd(SMALLPRAISE[lang] || SMALLPRAI
 export function oops(lang) { const s = rnd(OOPS[lang] || OOPS.en); sfx.oops(); chip(s, false); return speak(s, lang); }
 
 /* ---------- big celebration popup ---------- */
-const MASCOTS = ['🦄', '🐻', '🐰', '🦊', '🐼', '🐥', '🦁', '🐯', '🐸', '🐶'];
+const MASCOTS = ['unicorn', 'bear', 'bunny', 'cat', 'panda', 'chick', 'elephant', 'monkey', 'dino', 'dog', 'penguin'];
 export function celebrate({ lang = 'en', stars = 3, sub = '', nextLabel, onNext, onAgain, big = false, message }) {
   const msg = message || rnd(PRAISE[lang] || PRAISE.en);
   sfx.tada(); confetti(big ? 260 : 160);
@@ -85,10 +88,10 @@ export function celebrate({ lang = 'en', stars = 3, sub = '', nextLabel, onNext,
   setTimeout(() => confetti(80, { x: innerWidth * 0.8, y: innerHeight * 0.5 }), 600);
   speakSeq([{ text: msg, lang }, ...(sub ? [{ text: sub, lang }] : [])]);
   const close = () => { ov.classList.add('out'); setTimeout(() => ov.remove(), 250); };
-  const starEls = [0, 1, 2].map((i) => h('span', { class: 'bigstar' + (i < stars ? ' on' : ''), style: `animation-delay:${0.4 + i * 0.25}s` }, '⭐'));
+  const starEls = [0, 1, 2].map((i) => h('span', { class: 'bigstar' + (i < stars ? ' on' : ''), style: `animation-delay:${0.4 + i * 0.25}s` }, icon('star')));
   const ov = h('div', { class: 'overlay' },
     h('div', { class: 'popup' },
-      h('div', { class: 'popup-mascot' }, big ? '🏆' : rnd(MASCOTS)),
+      h('div', { class: 'popup-mascot' }, big ? icon('cup') : avatar(rnd(MASCOTS))),
       h('h2', {}, msg),
       sub ? h('p', {}, sub) : null,
       h('div', { class: 'bigstars' }, starEls),

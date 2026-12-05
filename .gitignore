@@ -5,3 +5,5 @@ android/
 *.log
 .env
 .env.*
+
+.claude-cache/

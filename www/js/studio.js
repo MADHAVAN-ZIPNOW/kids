@@ -1,22 +1,26 @@
 // studio.js — the interactive page: colouring, drawing/tracing, find-games, voiceover, celebrations
-import { h, $, store, settings, t, isTamil, rnd, sleep } from './core.js';
+import { h, $, store, settings, t, isTamil, rnd, sleep, noEmo } from './core.js';
 import { speak, speakSeq, stopSpeaking, langsFor } from './voice.js';
 import { canListen, listenOnce, matchesWord } from './listen.js';
 import { nameCrop, loadVocab } from './vision.js';
 import { QUEST } from './phrases.js';
 import { icon } from './icons.js';
+import { avatar, piece, pieceURL } from './art.js';
 import { sfx, sparkle, chip, smallPraise, oops, celebrate, confetti } from './fx.js';
 import { analyzeVisual, classify, findPairs, findShadows, thumbDiff, PROMPTS } from './analyze.js';
 import { ocrPage } from './source.js';
 
 const COLORS = ['#ff4d4d', '#ff9f1c', '#ffd93d', '#7ed957', '#22b573', '#2ec4f1', '#3a7bd5', '#9b5de5', '#ff6bd6', '#ff9ec7', '#a0643c', '#222222', '#ffffff'];
-const STICKERS = ['⭐', '🌈', '🦋', '🐞', '🌸', '🎈', '❤️', '🐥', '☀️', '🍎', '🦄', '🎀'];
+const STICKERS = ['star', 'heart', 'flower', 'sun', 'cloud', 'balloon', 'leaf', 'fish', 'rocket', 'planet', 'paw', 'bubble'];
+const stickImgs = {};
+const stickImg = (k) => (stickImgs[k] || (stickImgs[k] = Object.assign(new Image(), { src: pieceURL(k) })));
+STICKERS.forEach(stickImg);
 const SIZES = [6, 12, 22, 38, 60];
-const PENS = [['pencil', '✏️', 'Pencil'], ['crayon', '🖍️', 'Crayon'], ['marker', '🖊️', 'Marker'], ['glow', '✨', 'Glow']];
+const PENS = [['pencil', 'pencil', 'Pencil'], ['crayon', 'crayon', 'Crayon'], ['marker', 'marker', 'Marker'], ['glow', 'glow', 'Glow']];
 const JUNK = /www|\.com|\.in\b|page \d|\bname\b|\bdate\b|©|practice makes|free printable|learn with|penciling|talentjr|vidyaplay|sheet \d/i;
 const MODE_ICON = { free: '🖍️', color: '🎨', trace: '✏️', pair: '👯', shadow: '🌗', odd: '🔍', missing: '🔎', hunt: '🧭', quest: '🎯' };
 
-export function openStudio(root, { book, src, startPage = 0, progress, onExit, onSaveProgress, onCertificate }) {
+export function openStudio(root, { book, src, startPage = 0, progress, cat = '', onExit, onSaveProgress, onCertificate }) {
   let pageIdx = startPage, vis, info, items = [], cw = 1000, ch = 1414, baseLum;
   let tool = 'fill', color = COLORS[0], sticker = STICKERS[0], sizeI = 1, penI = 0, wrong = 0, completed = false, interacted = false;
   let inkLen = 0, filled = new Set(), found = new Set(), pending = [], rowsDone = new Set(), lines = [], pairs = [], shadows = [], hintPulse = null;
@@ -41,6 +45,7 @@ export function openStudio(root, { book, src, startPage = 0, progress, onExit, o
   function nextStep() {
     if (!vis || completed || busy || !info) return;
     const O = vis.objects, m = info.mode;
+    if (m === 'read') return;
     if (m === 'shadow') {
       const left = shadows.filter((s) => !lines.some((l) => l.a === s.a)); if (!left.length) return;
       const f = pending[0] != null ? O[pending[0]] : null;
@@ -63,7 +68,7 @@ export function openStudio(root, { book, src, startPage = 0, progress, onExit, o
   const cv = (cls) => h('canvas', { class: cls });
   const paintC = cv('l-paint'), baseC = cv('l-base'), inkC = cv('l-ink'), fxC = cv('l-fx');
   const pc = paintC.getContext('2d', { willReadFrequently: true }), bc = baseC.getContext('2d', { willReadFrequently: true }), ic = inkC.getContext('2d', { willReadFrequently: true }), fc = fxC.getContext('2d');
-  const stage = h('div', { class: 's-stage' }, paintC, baseC, inkC, fxC, h('div', { class: 's-loading' }, h('div', { class: 'spinner' }, '🌈'), h('div', {}, t('loading'))));
+  const stage = h('div', { class: 's-stage' }, paintC, baseC, inkC, fxC, h('div', { class: 's-loading' }, h('div', { class: 'spinner' }, icon('spin')), h('div', {}, t('loading'))));
   const penbar = h('div', { class: 'penbar', style: 'display:none' });
   const wrap = h('main', { class: 's-wrap' }, stage, penbar);
   const titleEl = h('div', { class: 's-title' });
@@ -74,27 +79,28 @@ export function openStudio(root, { book, src, startPage = 0, progress, onExit, o
   const doneBtn = h('button', { class: 'donebtn', title: 'Done', onclick: () => onDone() }, icon('tick'));
   const langBtn = h('button', { class: 'langbtn', title: 'Language', onclick: () => { info.langOverride = qlang() === 'ta' ? 'en' : 'ta'; updateHud(); introSpeak(true); } }, 'EN');
   const wordBtn = h('button', { class: 'wordbtn', style: 'display:none', onclick: () => sayPageWord() });
-  const mascot = h('button', { class: 'mascot', title: 'Listen', onclick: () => introSpeak(true) }, '🦉');
+  const mascot = h('button', { class: 'mascot', title: 'Listen', onclick: () => introSpeak(true) }, icon('owl'));
   const toolBtns = {};
-  const mkTool = (id, icon, label) => (toolBtns[id] = h('button', { class: 'tool', 'data-tool': id, onclick: () => setTool(id) }, h('span', { class: 'ti' }, icon), h('span', { class: 'tl' }, label)));
+  const mkTool = (id, ic, label) => (toolBtns[id] = h('button', { class: 'tool', 'data-tool': id, onclick: () => setTool(id) }, h('span', { class: 'ti' }, icon(ic)), h('span', { class: 'tl' }, label)));
   const toolbar = h('aside', { class: 's-tools' },
-    mkTool('find', '⭕', t('find')), mkTool('fill', '🪣', t('fill')), mkTool('draw', '🖍️', t('draw')), mkTool('rainbow', '🌈', t('rainbow')),
-    mkTool('sticker', '⭐', t('stickers')), mkTool('erase', '🧽', t('erase')), mkTool('hear', '👂', t('hear')),
-    h('button', { class: 'tool act', onclick: undo }, h('span', { class: 'ti' }, '↩️'), h('span', { class: 'tl' }, t('undo'))),
-    h('button', { class: 'tool act', onclick: () => hint() }, h('span', { class: 'ti' }, '💡'), h('span', { class: 'tl' }, 'Hint')),
+    mkTool('find', 'find', t('find')), mkTool('fill', 'bucket', t('fill')), mkTool('draw', 'crayon', t('draw')), mkTool('rainbow', 'rainbow', t('rainbow')),
+    mkTool('sticker', 'star', t('stickers')), mkTool('erase', 'eraser', t('erase')), mkTool('hear', 'ear', t('hear')),
+    h('button', { class: 'tool act', onclick: undo }, h('span', { class: 'ti' }, icon('undo')), h('span', { class: 'tl' }, t('undo'))),
+    h('button', { class: 'tool act', onclick: () => hint() }, h('span', { class: 'ti' }, icon('bulb')), h('span', { class: 'tl' }, 'Hint')),
   );
   const palette = h('aside', { class: 's-palette' });
   const sizeBtn = h('button', { class: 'swatch size', title: 'Brush size', onclick: () => { sizeI = (sizeI + 1) % 3; drawPalette(); } });
   function drawPalette() {
     palette.replaceChildren();
-    if (tool === 'sticker') STICKERS.forEach((s) => palette.append(h('button', { class: 'swatch emo' + (s === sticker ? ' sel' : ''), onclick: () => { sticker = s; drawPalette(); } }, s)));
+    if (tool === 'sticker') STICKERS.forEach((s) => palette.append(h('button', { class: 'swatch emo' + (s === sticker ? ' sel' : ''), onclick: () => { sticker = s; drawPalette(); } }, piece(s))));
     else COLORS.forEach((c) => palette.append(h('button', { class: 'swatch' + (c === color ? ' sel' : ''), style: `background:${c}`, onclick: () => { color = c; if (!pickedColor && ['color', 'free'].includes(info && info.mode)) { pickedColor = true; if (tool === 'fill' || tool === 'draw') tell('colorGo'); } if (info && info.mode === 'trace') { tool !== 'draw' ? setTool('draw') : drawPalette(); tell('traceGo'); } else if (tool === 'erase' || tool === 'find' || tool === 'hear' || tool === 'rainbow' || tool === 'sticker') setTool(prevPaint()); else drawPalette(); sfx.pop(); } })));
     penbar.style.display = tool === 'draw' || tool === 'rainbow' || tool === 'erase' ? '' : 'none';
     if (tool === 'draw' || tool === 'rainbow' || tool === 'erase') {
       const sizes = h('div', { class: 'pen-row' }, SIZES.map((_, i) => h('button', { class: 'swatch size' + (i === sizeI ? ' sel' : ''), title: 'Pen size', style: `--sz:${6 + i * 5}px`, onclick: () => { sizeI = i; drawPalette(); sfx.pop(); } }, h('i'))));
-      const pens = tool === 'erase' ? null : h('div', { class: 'pen-row' }, PENS.map(([k, em, nm], i) => h('button', { class: 'swatch pen' + (i === penI ? ' sel' : ''), title: nm, onclick: () => { penI = i; drawPalette(); sfx.pop(); } }, em)));
+      const pens = tool === 'erase' ? null : h('div', { class: 'pen-row' }, PENS.map(([k, em, nm], i) => h('button', { class: 'swatch pen' + (i === penI ? ' sel' : ''), title: nm, onclick: () => { penI = i; drawPalette(); sfx.pop(); } }, icon(em))));
       penbar.replaceChildren(...(pens ? [pens, h('span', { class: 'pen-sep' }), sizes] : [sizes]));
     }
+    try { fit(); } catch {}
   }
   let lastPaint = 'fill';
   const prevPaint = () => (lastPaint === 'draw' || lastPaint === 'fill' ? lastPaint : 'fill');
@@ -107,7 +113,7 @@ export function openStudio(root, { book, src, startPage = 0, progress, onExit, o
       h('button', { class: 'pagebtn', onclick: pickPage }, pageEl),
       h('button', { class: 'round sm', onclick: () => go(1) }, '▶')),
     h('button', { class: 'round', title: 'Read to me', onclick: () => introSpeak(true) }, icon('speaker')));
-  const gameBtn = h('button', { class: 'gamebtn', title: 'Games', onclick: () => pickGame() }, h('span', {}, '🎮'), h('b', {}, settings.ui === 'ta' ? 'விளையாட்டு' : 'Games'));
+  const gameBtn = h('button', { class: 'gamebtn', title: 'Games', onclick: () => pickGame() }, h('span', {}, icon('game')), h('b', {}, settings.ui === 'ta' ? 'விளையாட்டு' : 'Games'));
   const hud = h('div', { class: 's-hud' }, mascot, hudText, wordBtn, hudCount, gameBtn, langBtn, doneBtn);
   const ui = h('div', { class: 'studio' }, top, hud, toolbar, wrap, palette);
   root.replaceChildren(ui);
@@ -115,7 +121,8 @@ export function openStudio(root, { book, src, startPage = 0, progress, onExit, o
   /* ---------- layout ---------- */
   function fit() {
     const r = wrap.getBoundingClientRect(); const pad = 8;
-    const aw = Math.max(50, r.width - pad), ah = Math.max(50, r.height - pad);
+    const pb = penbar.style.display === 'none' ? 0 : penbar.offsetHeight + 6;
+    const aw = Math.max(50, r.width - pad), ah = Math.max(50, r.height - pad - pb);
     const k = Math.min(aw / cw, ah / ch);
     stage.style.width = Math.floor(cw * k) + 'px'; stage.style.height = Math.floor(ch * k) + 'px';
   }
@@ -124,7 +131,7 @@ export function openStudio(root, { book, src, startPage = 0, progress, onExit, o
 
   /* ---------- page loading ---------- */
   async function loadPage(i) {
-    const my = ++loadToken;
+    const my = ++loadToken; readSeq++; readTaps = 0; flashBox = null; lesson = null; lessonBar.replaceChildren(); claudeWait = claudeBase() !== null;
     await saveLayers();
     pageIdx = i; prog.last = i; onSaveProgress(prog);
     stage.classList.add('loading');
@@ -182,9 +189,9 @@ export function openStudio(root, { book, src, startPage = 0, progress, onExit, o
     const game = ['pair', 'shadow', 'odd', 'missing', 'hunt', 'quest'].includes(info.mode);
     toolBtns.find.style.display = game ? '' : 'none';
     if (info.mode === 'trace' && !interacted) { sizeI = 0; if (color === '#ffffff') color = COLORS[0]; }
-    toolBtns.fill.style.display = info.mode === 'trace' ? 'none' : '';
-    setTool(game ? 'find' : info.mode === 'trace' ? 'draw' : 'fill', true);
-    mascot.textContent = rnd(['🦉', '🐻', '🦊', '🐰', '🐼']);
+    toolBtns.fill.style.display = info.mode === 'trace' || info.mode === 'read' ? 'none' : '';
+    setTool(game ? 'find' : info.mode === 'trace' ? 'draw' : info.mode === 'read' ? 'hear' : 'fill', true);
+    mascot.replaceChildren(rnd([0, 1, 2]) === 0 ? icon('owl') : avatar(rnd(['bear', 'dog', 'bunny', 'panda', 'cat'])));
     updateHud();
   }
   const sizable = () => vis.regions.filter((r) => r.frac >= 0.004 && r.frac <= 0.35);
@@ -193,14 +200,14 @@ export function openStudio(root, { book, src, startPage = 0, progress, onExit, o
   function availableGames() {
     const ta = settings.ui === 'ta', g = [];
     if (!vis) return g;
-    g.push({ m: 'trace', e: '✏️', n: ta ? 'எழுது' : 'Trace' });
-    if (sizable().length) g.push({ m: 'color', e: '🎨', n: ta ? 'வண்ணம்' : 'Colour' });
-    g.push({ m: 'free', e: '🖍️', n: ta ? 'வரை' : 'Free draw' });
+    g.push({ m: 'trace', e: 'pencil', n: ta ? 'எழுது' : 'Trace' });
+    if (sizable().length) g.push({ m: 'color', e: 'palette', n: ta ? 'வண்ணம்' : 'Colour' });
+    g.push({ m: 'free', e: 'crayon', n: ta ? 'வரை' : 'Free draw' });
     if (vis.objects.length >= 2) {
-      g.push({ m: 'hunt', e: '🔍', n: ta ? 'தேடு' : 'Find it' });
-      if (findPairs(vis).length >= 1) g.push({ m: 'pair', e: '👯', n: ta ? 'ஜோடி' : 'Match pair' });
-      if (findShadows(vis).length >= 2) g.push({ m: 'shadow', e: '🌑', n: ta ? 'நிழல்' : 'Shadow' });
-      if (vis.rows.some((r) => r.items.length >= 3)) g.push({ m: 'odd', e: '🧩', n: ta ? 'வேறுபட்டது' : 'Odd one out' });
+      g.push({ m: 'hunt', e: 'magnify', n: ta ? 'தேடு' : 'Find it' });
+      if (findPairs(vis).length >= 1) g.push({ m: 'pair', e: 'pair', n: ta ? 'ஜோடி' : 'Match pair' });
+      if (findShadows(vis).length >= 2) g.push({ m: 'shadow', e: 'shadow', n: ta ? 'நிழல்' : 'Shadow' });
+      if (vis.rows.some((r) => r.items.length >= 3)) g.push({ m: 'odd', e: 'puzzle', n: ta ? 'வேறுபட்டது' : 'Odd one out' });
     }
     return g;
   }
@@ -218,14 +225,60 @@ export function openStudio(root, { book, src, startPage = 0, progress, onExit, o
   }
   function pickGame() {
     const ta = settings.ui === 'ta';
-    const grid = h('div', { class: 'pgrid' }, availableGames().map((g) => h('button', { class: 'btn' + (g.m === info.mode ? '' : ' alt'), onclick: () => { ov.remove(); switchGame(g.m); } }, h('div', { style: 'font-size:40px' }, g.e), g.n)));
+    const grid = h('div', { class: 'pgrid' }, availableGames().map((g) => h('button', { class: 'btn' + (g.m === info.mode ? '' : ' alt'), onclick: () => { ov.remove(); switchGame(g.m); } }, h('div', { class: 'pg-ic' }, icon(g.e)), h('span', { class: 'pg-n' }, g.n))));
     const ov = h('div', { class: 'overlay', onclick: (e) => e.target === ov && ov.remove() }, h('div', { class: 'popup wide' }, h('h2', {}, ta ? 'விளையாட்டைத் தேர்ந்தெடு' : 'Pick a game'), grid, h('button', { class: 'btn alt', onclick: () => ov.remove() }, t('close'))));
     document.body.append(ov);
   }
 
   /* ---------- naming the pictures (offline AI) ---------- */
+  /* ---------- Claude (via the Happy Pages server on the parent's PC): understands what the book is for ---------- */
+  const claudeBase = () => { const u = (localStorage.getItem('hp.updurl') || '').replace(/\/$/, ''); return u || (location.port === '5190' ? '' : null); };
+  async function claudeAnalyze(base, my) {
+    const b = claudeBase(); if (b === null) return null;
+    const key = `cl2:${book.id}:${pageIdx}`; let r = await store.get(key);
+    if (!r) {
+      hudCount.textContent = '…';
+      const k = Math.min(1, 900 / base.width), c = document.createElement('canvas'); c.width = Math.round(base.width * k); c.height = Math.round(base.height * k);
+      const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(base, 0, 0, c.width, c.height);
+      const ctl = new AbortController(), to = setTimeout(() => ctl.abort(), 150000);
+      try {
+        const res = await fetch(b + '/api/page', { method: 'POST', signal: ctl.signal, headers: { 'x-hp-key': localStorage.getItem('hp.key') || '' }, body: JSON.stringify({ title: book.title, cat, image: c.toDataURL('image/jpeg', 0.82).split(',')[1], text: textLines().map((l) => l.str).join(' / ') }) });
+        if (!res.ok) return null; r = await res.json(); if (!r || !r.mode) return null; store.set(key, r);
+      } catch { return null; } finally { clearTimeout(to); }
+    }
+    return r;
+  }
+  async function applyClaude(cl, my) {
+    const iou = (a, b) => { const x = Math.max(0, Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x)), y = Math.max(0, Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y)), i = x * y; return i / (a.w * a.h + b.w * b.h - i || 1); };
+    const used = new Set(), list = [];
+    (cl.pictures || []).forEach((q, k) => {
+      let bi = -1, bs = 0.12; vis.objects.forEach((o, i) => { if (used.has(i)) return; const sc = iou(o, q); if (sc > bs) { bs = sc; bi = i; } });
+      if (bi < 0) return; used.add(bi);
+      list.push({ id: bi, i: 5000 + k, p: 1, en: String(q.en || '').toLowerCase(), ta: q.ta || q.en, cat: '', cats: {}, alts: [], claude: true });
+    });
+    list.forEach((l) => labels.set(l.id, l)); labelsReady = true;
+    const lang = cl.lang === 'ta' ? 'ta' : 'en';
+    const steps = cl.lesson && Array.isArray(cl.lesson.steps) ? cl.lesson.steps.filter((q) => q && q.type && q.say) : [];
+    if (steps.length) {
+      const m = ['color', 'trace', 'free', 'read'].includes(cl.mode) ? cl.mode : 'free';
+      if (m !== info.mode) applyMode({ mode: m, lang }); info.lang = lang; lesson = { steps, i: 0 };
+      if (m === 'read') { await readPage(my); if (my !== loadToken) return; }
+      completed = false; updateHud(); runStep(); return;
+    }
+    const want = cl.mode === 'quest' ? 'hunt' : cl.mode;
+    if (want && want !== info.mode) { applyMode({ mode: want, lang }); info.lang = lang; introSpeak(false); }
+    if ((cl.mode === 'color' || cl.mode === 'trace') && cl.pictures && cl.pictures.length === 1 && !pageWord) { const q = cl.pictures[0]; pageWord = { id: -99, p: 1, i: -1, en: String(q.en).toLowerCase(), ta: q.ta || q.en, cat: '', cats: {}, alts: [], text: true }; }
+    if (my !== loadToken) return;
+    onLabeled();
+  }
   async function startLabeling(my, base) {
     try {
+      if (claudeWait) { stepText = QUEST.thinking[qlang()]; updateHud(); }
+      const cl = await claudeAnalyze(base, my);
+      if (my !== loadToken) return;
+      claudeWait = false; stepText = '';
+      if (cl) { await applyClaude(cl, my); return; }
+      introSpeak(false);
       const key = `lab4:${book.id}:${pageIdx}`;
       let list = await store.get(key);
       if (!list) {
@@ -234,7 +287,7 @@ export function openStudio(root, { book, src, startPage = 0, progress, onExit, o
         let cand = vis.objects.filter((o) => o.w > 0.06 && o.h > 0.04 && o.w * o.h < 0.5);
         if (info.mode === 'trace' || info.mode === 'free' || lineArt) cand = cand.filter((o) => o.w * o.h > 0.015).sort((a, b) => b.w * b.h - a.w * a.h).slice(0, 6);
         else cand = cand.filter((o) => o.y > 0.14 && o.y + o.h < 0.9 && (o.chroma > 22 || o.fill > 0.12)).sort((a, b) => b.w * b.h - a.w * a.h).slice(0, 26);
-        hudCount.textContent = '🔍';
+        hudCount.textContent = '…';
         for (const o of cand) {
           if (my !== loadToken) return;
           const pad = 0.12, sx = Math.max(0, (o.x - o.w * pad) * cw), sy = Math.max(0, (o.y - o.h * pad) * ch);
@@ -300,10 +353,10 @@ export function openStudio(root, { book, src, startPage = 0, progress, onExit, o
   function onLabeled() {
     const L = [...labels.values()].filter((l) => info.mode === 'odd' || l.p >= 0.5);
     if (info.mode === 'odd') { computeOdd(); if (!interacted) setTimeout(() => nextStep(), 200); }
-    else if ((info.mode === 'hunt' || info.mode === 'missing') && L.length >= 3 && !interacted) {
+    else if ((info.mode === 'hunt' || info.mode === 'missing') && L.length >= (L.some((l) => l.claude) || ['alphabet', 'numbers', 'colors', 'shapes', 'stories'].includes(cat) ? 1 : 3) && !interacted) {
       const seen = new Set(), targets = [];
       for (const l of L.filter((q) => q.p >= 0.5).sort(() => Math.random() - 0.5)) if (!seen.has(l.i)) { seen.add(l.i); targets.push({ lab: l }); }
-      if (targets.length >= 2) { quest = { targets: targets.slice(0, 5), i: 0 }; info.mode = 'quest'; applyUi(); askTarget(); }
+      if (targets.length >= (L.some((l) => l.claude) || ['alphabet', 'numbers', 'colors', 'shapes', 'stories'].includes(cat) ? 1 : 2)) { quest = { targets: targets.slice(0, 5), i: 0 }; info.mode = 'quest'; applyUi(); askTarget(); }
     } else if (info.mode === 'trace' && !pageWord && labels.size) {
       const best = pickWordForTrace();
       if (best) { pageWord = best; updateHud(); sayPageWord(); }
@@ -375,11 +428,13 @@ export function openStudio(root, { book, src, startPage = 0, progress, onExit, o
   function areaRatio() { // share of all colourable area that is coloured (brush strokes + fills)
     if (!vis) return 0;
     const W = vis.regW, H = vis.regH; let tot = 0, got = 0;
-    for (const r of sizable()) { const a = r.frac * W * H; tot += a; got += filled.has(r.id) ? a : Math.min(a, rcount[r.id] || 0); }
+    for (const r of sizable()) { const a = areaOf[r.id] || r.frac * W * H; tot += a; got += filled.has(r.id) ? a : Math.min(a, rcount[r.id] || 0); }
     return tot ? got / tot : 0;
   }
   function ratio() {
     if (info.mode === 'color') return Math.min(1, have() / need());
+    if (lesson) return Math.min(1, lesson.i / lesson.steps.length);
+    if (info.mode === 'read') return Math.min(1, readTaps / 3);
     if (info.mode === 'trace') return Math.min(1, inkLen / (cw * 8));
     if (info.mode === 'free') return Math.min(1, sizable().length >= 1 ? have() / need() : Math.max(have() / need(), inkLen / 6000));
     return Math.min(1, have() / need());
@@ -393,11 +448,11 @@ export function openStudio(root, { book, src, startPage = 0, progress, onExit, o
     langBtn.textContent = lang === 'ta' ? 'தமிழ்' : 'EN';
     langBtn.style.display = ['quest', 'trace'].includes(info.mode) || pageWord ? '' : 'none';
     wordBtn.style.display = pageWord ? '' : 'none';
-    if (pageWord) wordBtn.textContent = `🔊 ${letterOf(pageWord) ? letterOf(pageWord) + ' · ' : ''}${wordOf(pageWord)}`;
+    if (pageWord) wordBtn.textContent = `${letterOf(pageWord) ? letterOf(pageWord) + ' · ' : ''}${wordOf(pageWord)}`;
     doneBtn.style.display = manual() ? '' : 'none';
     doneBtn.classList.toggle('ready', manual() && ratio() >= 0.85);
     const n = need(), hv = Math.floor(have());
-    hudCount.textContent = info.mode === 'trace' || info.mode === 'free' ? '' : labelsReady || info.mode !== 'hunt' ? `⭐ ${Math.min(hv, n)} / ${n}` : '🔍';
+    hudCount.textContent = lesson ? `★ ${Math.min(lesson.i, lesson.steps.length)} / ${lesson.steps.length}` : info.mode === 'trace' || info.mode === 'free' || info.mode === 'read' ? '' : labelsReady || info.mode !== 'hunt' ? `★ ${Math.min(hv, n)} / ${n}` : '…';
     starFill.style.width = Math.round(ratio() * 100) + '%';
     titleEl.dataset.hud = hudText.textContent + (hudCount.textContent ? '  ' + hudCount.textContent : '');
   }
@@ -425,7 +480,7 @@ export function openStudio(root, { book, src, startPage = 0, progress, onExit, o
     const sub = info.mode === 'trace' ? QUEST.subtrace[qlang()] : info.mode === 'color' ? QUEST.subcolor[qlang()] : '';
     celebrate({
       lang: qlang(), stars, sub, big: wantCert,
-      nextLabel: wantCert ? '🏆' : t('next'),
+      nextLabel: wantCert ? t('cert') : t('next'),
       onNext: wantCert ? () => onCertificate(true) : nextIdx != null && !(last && !wantCert && doneN >= N) ? () => loadPage(nextIdx) : undefined,
       onAgain: () => resetPage(),
     });
@@ -439,7 +494,7 @@ export function openStudio(root, { book, src, startPage = 0, progress, onExit, o
   function resetPage() {
     pc.fillStyle = '#fff'; pc.fillRect(0, 0, cw, ch); ic.clearRect(0, 0, cw, ch);
     inkLen = 0; filled = new Set(); found = new Set(); pending = []; rowsDone = new Set(); lines = []; history = []; completed = false; wrong = 0; cover = null; rcount = {}; quest.i = 0; wordDone = false; nudged = false;
-    updateHud(); fxDraw(); scheduleSave(); if (info.mode === 'quest') askTarget();
+    updateHud(); fxDraw(); scheduleSave(); if (lesson) { lesson.i = 0; lesson.done = false; runStep(); } else if (info.mode === 'quest') askTarget();
   }
 
   /* ---------- voice ---------- */
@@ -451,7 +506,10 @@ export function openStudio(root, { book, src, startPage = 0, progress, onExit, o
   }
   async function introSpeak(force) {
     const my = loadToken, lang = qlang();
+    if (lesson) { if (force) runStep(); return; }
+    if (claudeWait && !force) return;
     if (info.mode === 'quest' && quest.targets.length) { if (force) askTarget(); else { await speakSeq([{ text: PROMPTS.quest[lang], lang }]); if (my === loadToken) askTarget(); } return; }
+    if (info.mode === 'read') { if (!force) await speakSeq([{ text: PROMPTS.read[lang === 'ta' ? 'ta' : 'en'], lang: lang === 'ta' ? 'ta' : 'en' }]); if (my === loadToken) readPage(my); return; }
     if (pageWord && force) { sayPageWord(); return; }
     const parts = langsFor(lang).map((l) => ({ text: (PROMPTS[info.mode] || PROMPTS.color)[l], lang: l }));
     if (info.mode === 'trace' || (force && info.mode !== 'odd' && info.mode !== 'pair' && info.mode !== 'shadow')) keyPhrases(lang).forEach((k) => parts.push({ text: k, lang }));
@@ -484,13 +542,16 @@ export function openStudio(root, { book, src, startPage = 0, progress, onExit, o
   function recountPaint() {
     if (!vis || !vis.regions) return;
     const W = vis.regW, H = vis.regH, d = pc.getImageData(0, 0, cw, ch).data, dk = ic.getImageData(0, 0, cw, ch).data;
-    cover = new Uint8Array(W * H); rcount = {}; areaOf = {}; vis.regions.forEach((r) => (areaOf[r.id] = r.frac * W * H));
+    cover = new Uint8Array(W * H); rcount = {}; areaOf = {};
+    const M = vis.regionMap, E = 2; // ignore the thin edge next to the outline: only the inside of a shape must be coloured
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
-      const idx = y * W + x, id = vis.regionMap[idx]; if (!id) continue;
+      const idx = y * W + x, id = M[idx]; if (!id) continue;
+      if (x < E || y < E || x >= W - E || y >= H - E || M[idx - E] !== id || M[idx + E] !== id || M[idx - E * W] !== id || M[idx + E * W] !== id) continue;
+      areaOf[id] = (areaOf[id] || 0) + 1;
       const q = (Math.floor(((y + 0.5) / H) * ch) * cw + Math.floor(((x + 0.5) / W) * cw)) * 4;
       if (d[q] < 245 || d[q + 1] < 245 || d[q + 2] < 245 || (dk[q + 3] > 40 && (dk[q] < 245 || dk[q + 1] < 245 || dk[q + 2] < 245))) { cover[idx] = 1; rcount[id] = (rcount[id] || 0) + 1; }
     }
-    for (const id in rcount) if (areaOf[id] && rcount[id] / areaOf[id] >= 0.9) filled.add(+id);
+    for (const id in areaOf) if (areaOf[id] < 12 || rcount[id] / areaOf[id] >= 0.8) { if (areaOf[id] >= 12 || filled.has(+id)) filled.add(+id); }
   }
   async function restoreLayers(i) {
     try {
@@ -566,7 +627,7 @@ export function openStudio(root, { book, src, startPage = 0, progress, onExit, o
     if (!ptr) return; const pp = ptr; ptr = null;
     const last = pp.pts[pp.pts.length - 1];
     if (tool === 'fill' && pp.len < 14) { if (floodFill(pp.pts[0].x, pp.pts[0].y, color)) { sfx.splash(); sparkle(last.sx, last.sy, ['✨', '💦', '🌟']); afterAction(); } }
-    else if (tool === 'sticker' && pp.len < 14) { snap(['ink']); ic.font = `${Math.round(cw * 0.11)}px "Segoe UI Emoji","Noto Color Emoji",sans-serif`; ic.textAlign = 'center'; ic.textBaseline = 'middle'; ic.fillText(sticker, last.x, last.y); inkLen += 700; sfx.pop(); sparkle(last.sx, last.sy); afterAction(); }
+    else if (tool === 'sticker' && pp.len < 14) { snap(['ink']); { const S = Math.round(cw * 0.13), im = stickImg(sticker); ic.drawImage(im, last.x - S / 2, last.y - S / 2, S, S); } inkLen += 700; sfx.pop(); sparkle(last.sx, last.sy); afterAction(); }
     else if (tool === 'draw' || tool === 'rainbow' || tool === 'erase') { if (tool !== 'erase') brushEnd(); inkLen += tool === 'erase' ? 0 : pp.len; if (tool !== 'erase' && ['color', 'free'].includes(info.mode)) recountPaint(); if (tool !== 'erase' && pp.len > 20 && Math.random() < 0.25) sparkle(last.sx, last.sy, ['✨', '⭐']); afterAction(); }
     else if (tool === 'find') findGesture(pp);
     else if (tool === 'hear') hearAt(pp.pts[0]);
@@ -659,7 +720,7 @@ export function openStudio(root, { book, src, startPage = 0, progress, onExit, o
       const px = Math.round(cx + dx), py = Math.round(cy + dy); if (px < 0 || py < 0 || px >= W || py >= H) continue;
       const idx = py * W + px, id = vis.regionMap[idx];
       if (id && ptr && ptr.mask && ptr.mask.rid && id !== ptr.mask.rid) continue;
-      if (id && !cover[idx]) { cover[idx] = 1; rcount[id] = (rcount[id] || 0) + 1; if (areaOf[id] && rcount[id] / areaOf[id] >= 0.9) filled.add(id); }
+      if (id && !cover[idx]) { cover[idx] = 1; rcount[id] = (rcount[id] || 0) + 1; }
     }
   }
 
@@ -737,8 +798,87 @@ export function openStudio(root, { book, src, startPage = 0, progress, onExit, o
     }
   }
 
+
+
+  /* ---------- teacher lesson: Claude's custom steps for THIS page (tell / tap / choose / do / speak / spell) ---------- */
+  let lesson = null, claudeWait = false;
+  const lessonBar = h('div', { class: 'lesson-bar' }); wrap.append(lessonBar);
+  const sayOf = (o) => (o && (o[qlang()] || o.en || o.ta)) || '';
+  const stepSpeak = (st) => { const lang = qlang(); stepText = sayOf(st.say); updateHud(); return speakSeq(langsFor(lang).map((l) => ({ text: (st.say && (st.say[l] || st.say.en || st.say.ta)) || '', lang: l }))); };
+  const lbtn = (label, fn, cls = '') => h('button', { class: 'btn lb ' + cls, onclick: fn }, label);
+  function lessonNext(praise = true) {
+    if (!lesson) return;
+    lessonBar.replaceChildren(); lesson.i++;
+    (async () => { if (praise) { try { await smallPraise(qlang()); } catch {} } if (lesson) runStep(); })();
+  }
+  async function runStep() {
+    if (!lesson || completed) return;
+    const st = lesson.steps[lesson.i], ta = qlang() === 'ta';
+    if (!st) { completed = true; interacted = true; lessonBar.replaceChildren(); lesson.done = true; updateHud(); await sleep(300); finishPage(); return; }
+    lessonBar.replaceChildren(); updateHud(); setGuide(null);
+    if (st.type === 'tap') setTool('hear', true); else if (tool === 'hear') setTool(info.mode === 'trace' ? 'draw' : 'fill', true);
+    const sp = stepSpeak(st), my = loadToken;
+    if (st.type === 'tell') { await sp; if (my === loadToken && lesson) lessonBar.replaceChildren(lbtn(ta ? 'அடுத்து' : 'Next', () => lessonNext(false), 'go')); }
+    else if (st.type === 'choose') {
+      const opts = (st.options || []).slice(0, 4);
+      lessonBar.replaceChildren(...opts.map((o) => lbtn(sayOf(o), (e) => { if (o.correct) { e.target.classList.add('ok'); lessonNext(); } else { e.target.classList.add('no'); wrong++; oops(qlang()); } })));
+    }
+    else if (st.type === 'tap') { /* handled in hearAt */ }
+    else if (st.type === 'do') { lessonBar.replaceChildren(lbtn(ta ? 'முடிந்தது' : "I'm done!", () => lessonNext(), 'go')); }
+    else if (st.type === 'speak' || st.type === 'spell') {
+      await sp; if (my !== loadToken || !lesson) return;
+      const w = st.word || {}; lessonBar.replaceChildren(); await wordQuest({ id: -99, p: 1, i: -1, en: w.en || '', ta: w.ta || w.en || '', cat: '', cats: {}, alts: [] }); if (my === loadToken && lesson) lessonNext(false);
+    }
+    else lessonNext(false);
+  }
+  function lessonTap(p) {
+    const st = lesson && lesson.steps[lesson.i]; if (!st || st.type !== 'tap' || !st.target) return false;
+    const nx = p.x / cw, ny = p.y / ch, t = st.target, pad = 0.03;
+    if (nx >= t.x - pad && nx <= t.x + t.w + pad && ny >= t.y - pad && ny <= t.y + t.h + pad) { flashBox = { ...t, t: performance.now() }; fxDraw(); lessonNext(); } else { wrong++; oops(qlang()); }
+    return true;
+  }
+
+  /* ---------- reading mode: text pages (rhymes, stories) read aloud line by line ---------- */
+  let readTaps = 0, readSeq = 0;
+  function textLines() {
+    const its = items.filter((i) => i.str && i.str.trim());
+    const rows = [];
+    for (const it of its.slice().sort((a, b) => a.y - b.y)) {
+      const cy = it.y + it.h / 2, R = rows.find((r) => Math.abs(r.cy - cy) < Math.min(r.h, it.h) * 0.5);
+      if (R) { R.its.push(it); R.cy = (R.cy * (R.its.length - 1) + cy) / R.its.length; } else rows.push({ cy, h: it.h, its: [it] });
+    }
+    const lines = [];
+    for (const R of rows) {
+      R.its.sort((a, b) => a.x - b.x);
+      let cur = null;
+      for (const it of R.its) {
+        const fs = it.fs || it.h * 0.8;
+        if (cur && it.x - (cur.x + cur.w) < fs * 3) {
+          const gap = it.x - (cur.x + cur.w), raw = it.str, sp = /^\s/.test(raw) || /\s$/.test(cur.raw) || gap > fs * 0.22;
+          cur.str += (sp ? ' ' : '') + raw.trim(); cur.raw = raw;
+          const x1 = Math.max(cur.x + cur.w, it.x + it.w), y0 = Math.min(cur.y, it.y), y1 = Math.max(cur.y + cur.h, it.y + it.h);
+          cur.w = x1 - cur.x; cur.y = y0; cur.h = y1 - y0;
+        } else { cur = { str: it.str.trim(), raw: it.str, x: it.x, y: it.y, w: it.w, h: it.h }; lines.push(cur); }
+      }
+    }
+    return lines.map((l) => ({ ...l, str: l.str.replace(/\s+/g, ' ').trim() })).filter((l) => /[A-Za-z஀-௿]{2}/.test(l.str)).sort((a, b) => a.y - b.y || a.x - b.x);
+  }
+  async function speakLine(L) {
+    flashBox = { ...L, t: performance.now() }; fxDraw();
+    const t0 = performance.now(); await speak(L.str, isTamil(L.str) ? 'ta' : 'en');
+    if (performance.now() - t0 < 700) await sleep(900);
+  }
+  async function readPage(my) {
+    const id = ++readSeq; const L = textLines().filter((l) => l.w * l.h > 0);
+    for (const l of L) { if (id !== readSeq || my !== loadToken) return; await speakLine(l); await sleep(150); }
+    if (id !== readSeq || my !== loadToken) return;
+    flashBox = null; fxDraw(); interacted = true; readTaps = Math.max(readTaps, 3);
+    if (!completed && !lesson) { completed = true; await speakSeq([{ text: QUEST.readDone[qlang()], lang: qlang() }]); finishPage(); }
+  }
   function hearAt(p) {
+    if (lesson && lessonTap(p)) { interacted = true; return; }
     const nx = p.x / cw, ny = p.y / ch, lang = info.lang === 'ta' ? 'ta' : 'en';
+    if (info.mode === 'read') { const L = textLines().find((l) => nx >= l.x - 0.02 && nx <= l.x + l.w + 0.02 && ny >= l.y - 0.015 && ny <= l.y + l.h + 0.015); if (L) { readTaps++; speakLine(L); interacted = true; updateHud(); if (readTaps >= 3 && !completed && !lesson) { completed = true; setTimeout(() => finishPage(), 1800); } } else introSpeak(true); return; }
     const hit = items.filter((i) => nx >= i.x - 0.01 && nx <= i.x + i.w + 0.01 && ny >= i.y - 0.01 && ny <= i.y + i.h + 0.01).sort((a, b) => a.w * a.h - b.w * b.h)[0];
     if (hit) { flashBox = { ...hit, t: performance.now() }; speak(hit.str, isTamil(hit.str) ? 'ta' : 'en'); sfx.pop(); (function f() { fxDraw(); if (performance.now() - flashBox.t < 900) requestAnimationFrame(f); else { flashBox = null; fxDraw(); } })(); }
     else introSpeak(true);
@@ -765,9 +905,9 @@ export function openStudio(root, { book, src, startPage = 0, progress, onExit, o
     fc.clearRect(0, 0, cw, ch);
     if (!vis) return;
     const box = (o, col, glow) => { fc.save(); fc.strokeStyle = col; fc.lineWidth = cw * 0.008; fc.shadowColor = col; fc.shadowBlur = glow; rr(fc, o.x * cw - 6, o.y * ch - 6, o.w * cw + 12, o.h * ch + 12, 22); fc.stroke(); fc.restore(); };
-    const badge = (o, em) => { fc.font = `${cw * 0.05}px "Segoe UI Emoji","Noto Color Emoji"`; fc.textAlign = 'center'; fc.textBaseline = 'middle'; fc.fillText(em, o.x * cw + o.w * cw, o.y * ch); };
+    const badge = (o) => { const bx = o.x * cw + o.w * cw, by = o.y * ch, R = cw * 0.026; fc.save(); fc.fillStyle = '#22c55e'; fc.strokeStyle = '#fff'; fc.lineWidth = R * 0.2; fc.beginPath(); fc.arc(bx, by, R, 0, 7); fc.fill(); fc.stroke(); fc.strokeStyle = '#fff'; fc.lineWidth = R * 0.32; fc.lineCap = 'round'; fc.lineJoin = 'round'; fc.beginPath(); fc.moveTo(bx - R * 0.45, by); fc.lineTo(bx - R * 0.1, by + R * 0.38); fc.lineTo(bx + R * 0.5, by - R * 0.35); fc.stroke(); fc.restore(); };
     if (guideRow != null && info.mode === 'odd') { const ro = vis.objects.filter((o) => o.row === guideRow); if (ro.length) { const x0 = Math.min(...ro.map((o) => o.x)), x1 = Math.max(...ro.map((o) => o.x + o.w)), y0 = Math.min(...ro.map((o) => o.y)), y1 = Math.max(...ro.map((o) => o.y + o.h)); fc.save(); fc.fillStyle = 'rgba(255,225,0,.22)'; fc.strokeStyle = '#facc15'; fc.lineWidth = cw * 0.007; rr(fc, x0 * cw - 14, y0 * ch - 14, (x1 - x0) * cw + 28, (y1 - y0) * ch + 28, 26); fc.fill(); fc.stroke(); fc.restore(); } }
-    for (const id of found) { const o = vis.objects[id]; if (o) { box(o, '#22c55e', 16); badge(o, '✅'); } }
+    for (const id of found) { const o = vis.objects[id]; if (o) { box(o, '#22c55e', 16); badge(o); } }
     for (const id of pending) { const o = vis.objects[id]; if (o) box(o, '#38bdf8', 22); }
     for (const l of lines) {
       const a = vis.objects[l.a], b = vis.objects[l.b]; if (!a || !b) continue;
@@ -777,7 +917,7 @@ export function openStudio(root, { book, src, startPage = 0, progress, onExit, o
     }
     if (!pulseIds && guideIds) { pulseIds = guideIds; pulseT = performance.now(); }
     if (pulseIds) { const k = 0.5 + 0.5 * Math.sin((pulseT || 0) / 90); for (const id of pulseIds) { const o = vis.objects[id]; if (o) box(o, `rgba(255,170,0,${0.4 + 0.6 * k})`, 30 * k + 6); } }
-    if (pulsePoint) { const k = 0.5 + 0.5 * Math.sin((pulseT || 0) / 100); fc.save(); fc.font = `${cw * (0.07 + 0.03 * k)}px "Segoe UI Emoji","Noto Color Emoji"`; fc.textAlign = 'center'; fc.textBaseline = 'middle'; fc.fillText('👆', pulsePoint.x, pulsePoint.y); fc.restore(); }
+    if (pulsePoint) { const k = 0.5 + 0.5 * Math.sin((pulseT || 0) / 100); fc.save(); fc.strokeStyle = '#f97316'; fc.lineWidth = cw * 0.01; fc.beginPath(); fc.arc(pulsePoint.x, pulsePoint.y, cw * (0.035 + 0.03 * k), 0, 7); fc.stroke(); fc.fillStyle = '#fb923c'; fc.beginPath(); fc.arc(pulsePoint.x, pulsePoint.y, cw * 0.012, 0, 7); fc.fill(); fc.restore(); }
     if (flashBox) { fc.save(); fc.strokeStyle = '#f97316'; fc.lineWidth = cw * 0.006; rr(fc, flashBox.x * cw - 8, flashBox.y * ch - 8, flashBox.w * cw + 16, flashBox.h * ch + 16, 14); fc.stroke(); fc.restore(); }
     if (ptr && tool === 'find' && ptr.pts.length > 1) { // glowing lasso trail
       fc.save(); fc.strokeStyle = '#ff6bd6'; fc.lineWidth = cw * 0.009; fc.lineCap = 'round'; fc.lineJoin = 'round'; fc.shadowColor = '#ff6bd6'; fc.shadowBlur = 18; fc.beginPath();
@@ -805,7 +945,7 @@ export function openStudio(root, { book, src, startPage = 0, progress, onExit, o
       qpanel = h('div', { class: 'q-overlay' }, h('div', { class: 'q-card' }, h('button', { class: 'q-close', onclick: () => { stopSpeaking(); finish(); } }, icon('close')), tc, h('div', { class: 'q-word' }, word, h('button', { class: 'q-say', onclick: () => speakSeq([{ text: word, lang }]) }, icon('speaker'))), status, body));
       ui.append(qpanel);
       const say = (key) => speakSeq([{ text: QUEST[key][lang], lang }]);
-      const setStatus = (t2) => (status.textContent = t2);
+      const setStatus = (t2) => (status.textContent = noEmo(t2));
 
       /* step 1 — say the word */
       const mic = await canListen();
@@ -857,17 +997,26 @@ export function openStudio(root, { book, src, startPage = 0, progress, onExit, o
   async function go(d) { const n = pageIdx + d; if (n < 0 || n >= src.numPages) { sfx.oops(); return; } await loadPage(n); }
   async function exit() { stopSpeaking(); await saveLayers(); ro.disconnect(); removeEventListener('resize', fit); onExit(); }
   function pickPage() {
-    const N = src.numPages;
-    const grid = h('div', { class: 'pgrid' });
-    const ov = h('div', { class: 'overlay', onclick: (e) => e.target === ov && ov.remove() }, h('div', { class: 'popup wide' }, h('h2', {}, t('pickPage')), grid, h('button', { class: 'btn alt', onclick: () => ov.remove() }, t('close'))));
+    const N = src.numPages, per = innerHeight < 560 ? 8 : innerWidth < 600 ? 12 : 15;
+    let pg = Math.floor(pageIdx / per); const pages = Math.ceil(N / per);
+    const grid = h('div', { class: 'pgrid pg-fixed' }), dots = h('span', { class: 'pgdots' });
+    const prev = h('button', { class: 'btn alt', onclick: () => { pg--; draw(); } }, '◀'), next = h('button', { class: 'btn go', onclick: () => { pg++; draw(); } }, '▶');
+    const ov = h('div', { class: 'overlay', onclick: (e) => e.target === ov && ov.remove() }, h('div', { class: 'popup wide' }, h('h2', {}, t('pickPage')), grid,
+      h('div', { class: 'popup-btns', style: 'justify-content:space-between;align-items:center' }, prev, dots, pages > 1 ? next : h('button', { class: 'btn alt', onclick: () => ov.remove() }, '✖'))));
     document.body.append(ov);
-    (async () => {
-      for (let i = 0; i < N; i++) {
-        const cell = h('button', { class: 'pcell' + (prog.done[i] ? ' done' : '') + (i === pageIdx ? ' cur' : ''), onclick: () => { ov.remove(); loadPage(i); } }, h('span', { class: 'pn' }, String(i + 1)), prog.done[i] ? h('span', { class: 'pd' }, '⭐') : null);
-        grid.append(cell);
-        try { const c = await src.render(i, 180); if (!ov.isConnected) return; c.className = 'pthumb'; cell.prepend(c); } catch {}
-      }
-    })();
+    const draw = () => {
+      grid.replaceChildren(); prev.disabled = pg === 0; next.disabled = pg >= pages - 1;
+      dots.replaceChildren(...[...Array(pages).keys()].map((k) => h('i', { class: k === pg ? 'on' : '' })));
+      (async () => {
+        const my = pg;
+        for (let i = my * per; i < Math.min(N, (my + 1) * per); i++) {
+          const cell = h('button', { class: 'pcell' + (prog.done[i] ? ' done' : '') + (i === pageIdx ? ' cur' : ''), onclick: () => { ov.remove(); loadPage(i); } }, h('span', { class: 'pn' }, String(i + 1)), prog.done[i] ? h('span', { class: 'pd' }, icon('star')) : null);
+          grid.append(cell);
+          try { const c = await src.render(i, 180); if (!ov.isConnected || my !== pg) return; c.className = 'pthumb'; cell.prepend(c); } catch {}
+        }
+      })();
+    };
+    draw();
   }
 
   window.__hp = () => ({ dbg: { area: areaRatio(), rcount, areaOf, regions: vis && vis.regions.map((r) => [r.id, +r.frac.toFixed(3)]) }, pageWord: pageWord && pageWord.en + ':' + pageWord.ta, labels: [...labels.values()].map((l) => l.id + ':' + l.en + ':' + l.p.toFixed(2)), odd: vis && vis.rows.map((r) => r.odd), quest: quest.targets.map((q) => q.lab.en), info, vis: vis && { objects: vis.objects.map((o) => ({ id: o.id, row: o.row, x: +o.x.toFixed(3), y: +o.y.toFixed(3), w: +o.w.toFixed(3), h: +o.h.toFixed(3) })), regions: vis.regions.length, rows: vis.rows.length }, pairs, shadows, tool, have: have(), need: need(), items: items.length });

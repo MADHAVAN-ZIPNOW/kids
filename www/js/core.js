@@ -1,4 +1,13 @@
 // core.js — storage (IndexedDB), settings, i18n strings, tiny helpers
+import { icon } from './icons.js';
+const EMO = /[\u{1F300}-\u{1FAFF}\u{2600}\u{2601}\u{2B50}\u{2B06}\u{2B07}\u{2705}\u{2728}\u{2764}\u{2714}\u{2716}\u{25B6}\u{25C0}\u{FE0F}\u{200D}]/gu;
+export const noEmo = (x) => String(x).replace(EMO, '').replace(/ {2,}/g, ' ').replace(/^\s+/, '');
+function kidNode(k) {
+  if (k.nodeType) return k;
+  const t = String(k).trim();
+  if (t === '\u25C0') return icon('chev', 'flip'); if (t === '\u25B6') return icon('chev'); if (t === '\u2716') return icon('close');
+  const c = noEmo(k); return c === '' && String(k) !== '' ? null : document.createTextNode(c);
+}
 export const $ = (s, r = document) => r.querySelector(s);
 export const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 export function h(tag, attrs = {}, ...kids) {
@@ -9,7 +18,7 @@ export function h(tag, attrs = {}, ...kids) {
     else if (k.startsWith('on')) el.addEventListener(k.slice(2), v);
     else if (v !== false && v != null) el.setAttribute(k, v === true ? '' : v);
   }
-  for (const kid of kids.flat()) if (kid != null && kid !== false) el.append(kid.nodeType ? kid : document.createTextNode(kid));
+  for (const kid of kids.flat()) if (kid != null && kid !== false) { const n = kidNode(kid); if (n) el.append(n); }
   return el;
 }
 export const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
