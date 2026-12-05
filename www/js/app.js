@@ -299,7 +299,7 @@ async function claudeShelf(b) {
     src.destroy && src.destroy();
     const ctl = new AbortController(), to = setTimeout(() => ctl.abort(), 150000);
     try {
-      const res = await fetch(base + '/api/book', { method: 'POST', signal: ctl.signal, headers: { 'x-hp-key': localStorage.getItem('hp.key') || '' }, body: JSON.stringify({ title: b.title, image: c.toDataURL('image/jpeg', 0.8).split(',')[1] }) });
+      const res = await fetch(base + '/api/book', { method: 'POST', signal: ctl.signal, headers: { 'x-hp-key': window.__hpKey || '' }, body: JSON.stringify({ title: b.title, image: c.toDataURL('image/jpeg', 0.8).split(',')[1] }) });
       if (!res.ok) return; const r = await res.json();
       if (r && CAT[r.category]) b.cat = r.category;
       if (r && r.title && r.title.length < 60) b.title = r.title;
@@ -411,7 +411,6 @@ function settingsDialog(first) {
   const grownBox = !first ? h('div', { class: 'grown' }, h('div', { class: 'gtitle' }, t('grownups')),
     h('button', { class: 'btn alt sm', onclick: async () => { close(); const b = BUILTIN[0]; showCertificate(b, await getProg(b.id), true); } }, t('previewCert')),
     h('input', { class: 'inp upd', placeholder: ta0 ? 'அப்டேட் முகவரி (எ.கா. http://192.168.1.5:5190)' : 'Update address (e.g. http://192.168.1.5:5190)', value: localStorage.getItem('hp.updurl') || '', onchange: (e) => localStorage.setItem('hp.updurl', e.target.value.trim().replace(/\/$/, '')) }),
-    h('input', { class: 'inp upd', type: 'password', placeholder: ta0 ? 'ரகசியக் குறியீடு (Claude ஆசிரியர்)' : 'Teacher password (for Claude)', value: localStorage.getItem('hp.key') || '', onchange: (e) => localStorage.setItem('hp.key', e.target.value.trim()) }),
     h('button', { class: 'btn alt sm', onclick: () => checkUpdate(true) }, ta0 ? 'அப்டேட் பார்' : 'Check for updates'),
     h('button', { class: 'btn alt sm', onclick: async () => { if (!confirm(t('resetProg') + '?')) return; for (const k of ['b-abc', 'b-vidya', 'b-chunnu', 'b-dream', 'b-tiny']) await store.del(progKey(k)); for (const b of await store.books()) await store.del(progKey(b.id)); close(); home(); } }, t('resetProg'))) : null;
   const panels = [

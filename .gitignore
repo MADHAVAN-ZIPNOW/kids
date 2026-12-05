@@ -7,3 +7,4 @@ android/
 .env.*
 
 .claude-cache/
+www/teacher.js
