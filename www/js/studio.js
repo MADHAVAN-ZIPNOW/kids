@@ -1,0 +1,876 @@
+// studio.js — the interactive page: colouring, drawing/tracing, find-games, voiceover, celebrations
+import { h, $, store, settings, t, isTamil, rnd, sleep } from './core.js';
+import { speak, speakSeq, stopSpeaking, langsFor } from './voice.js';
+import { canListen, listenOnce, matchesWord } from './listen.js';
+import { nameCrop, loadVocab } from './vision.js';
+import { QUEST } from './phrases.js';
+import { icon } from './icons.js';
+import { sfx, sparkle, chip, smallPraise, oops, celebrate, confetti } from './fx.js';
+import { analyzeVisual, classify, findPairs, findShadows, thumbDiff, PROMPTS } from './analyze.js';
+import { ocrPage } from './source.js';
+
+const COLORS = ['#ff4d4d', '#ff9f1c', '#ffd93d', '#7ed957', '#22b573', '#2ec4f1', '#3a7bd5', '#9b5de5', '#ff6bd6', '#ff9ec7', '#a0643c', '#222222', '#ffffff'];
+const STICKERS = ['⭐', '🌈', '🦋', '🐞', '🌸', '🎈', '❤️', '🐥', '☀️', '🍎', '🦄', '🎀'];
+const SIZES = [6, 12, 22, 38, 60];
+const PENS = [['pencil', '✏️', 'Pencil'], ['crayon', '🖍️', 'Crayon'], ['marker', '🖊️', 'Marker'], ['glow', '✨', 'Glow']];
+const JUNK = /www|\.com|\.in\b|page \d|\bname\b|\bdate\b|©|practice makes|free printable|learn with|penciling|talentjr|vidyaplay|sheet \d/i;
+const MODE_ICON = { free: '🖍️', color: '🎨', trace: '✏️', pair: '👯', shadow: '🌗', odd: '🔍', missing: '🔎', hunt: '🧭', quest: '🎯' };
+
+export function openStudio(root, { book, src, startPage = 0, progress, onExit, onSaveProgress, onCertificate }) {
+  let pageIdx = startPage, vis, info, items = [], cw = 1000, ch = 1414, baseLum;
+  let tool = 'fill', color = COLORS[0], sticker = STICKERS[0], sizeI = 1, penI = 0, wrong = 0, completed = false, interacted = false;
+  let inkLen = 0, filled = new Set(), found = new Set(), pending = [], rowsDone = new Set(), lines = [], pairs = [], shadows = [], hintPulse = null;
+  let history = [], loadToken = 0, saveTimer = null;
+  let labels = new Map(), labelsReady = false, quest = { targets: [], i: 0 }, pageWord = null, wordDone = false, busy = false, nudged = false;
+  let cover = null, rcount = {}, areaOf = {}, looseItems = [];
+  const qlang = () => {
+    if (info && info.langOverride) return info.langOverride === 'ta' ? 'ta' : 'en';
+    if (settings.teach === 'en' || settings.teach === 'ta') return settings.teach;
+    return info && info.lang === 'ta' ? 'ta' : 'en';
+  };
+  /* ---- step-by-step guidance: banner text + glowing targets + spoken instruction (EN / TA / both) ---- */
+  let stepText = '', guideIds = null, guideRow = null, gRaf = 0, pickedColor = false;
+  function setGuide(ids, row) {
+    guideIds = ids && ids.length ? ids : null; guideRow = row == null ? null : row;
+    if (guideIds && !gRaf) { const f = () => { if (!guideIds) { gRaf = 0; fxDraw(); return; } if (!ptr) fxDraw(guideIds, performance.now()); gRaf = requestAnimationFrame(f); }; gRaf = requestAnimationFrame(f); }
+  }
+  function tell(key) {
+    const lang = qlang(); stepText = QUEST[key][lang]; updateHud();
+    return speakSeq(langsFor(lang).map((l) => ({ text: QUEST[key][l], lang: l })));
+  }
+  function nextStep() {
+    if (!vis || completed || busy || !info) return;
+    const O = vis.objects, m = info.mode;
+    if (m === 'shadow') {
+      const left = shadows.filter((s) => !lines.some((l) => l.a === s.a)); if (!left.length) return;
+      const f = pending[0] != null ? O[pending[0]] : null;
+      if (f && f.cx < 0.5) { setGuide(left.map((s) => s.b)); return tell('shShadow'); }
+      setGuide(left.map((s) => s.a)); return tell('tapGlow');
+    }
+    if (m === 'pair') { setGuide(null); return tell(pending.length ? 'pairSecond' : found.size ? 'pairNext' : 'pairFirst'); }
+    if (m === 'odd') {
+      const r = vis.rows.findIndex((row, k) => !rowsDone.has(k) && row.odd != null); if (r < 0) return;
+      setGuide(O.filter((o) => o.row === r).map((o) => o.id), r); return tell(rowsDone.size ? 'oddNext' : 'oddRow');
+    }
+    if (m === 'color' || m === 'free') { setGuide(null); return tell(pickedColor ? 'colorGo' : 'tapColour'); }
+    if (m === 'trace') { setGuide(null); return tell('traceGo'); }
+    if (m === 'hunt' || m === 'missing') { setGuide(null); return tell('circleIt'); }
+  }
+  const afterStep = async (pr) => { try { await pr; } catch {} await sleep(250); nextStep(); };
+  const prog = progress; // {done:{}, last, cert}
+
+  /* ---------- DOM ---------- */
+  const cv = (cls) => h('canvas', { class: cls });
+  const paintC = cv('l-paint'), baseC = cv('l-base'), inkC = cv('l-ink'), fxC = cv('l-fx');
+  const pc = paintC.getContext('2d', { willReadFrequently: true }), bc = baseC.getContext('2d', { willReadFrequently: true }), ic = inkC.getContext('2d', { willReadFrequently: true }), fc = fxC.getContext('2d');
+  const stage = h('div', { class: 's-stage' }, paintC, baseC, inkC, fxC, h('div', { class: 's-loading' }, h('div', { class: 'spinner' }, '🌈'), h('div', {}, t('loading'))));
+  const penbar = h('div', { class: 'penbar', style: 'display:none' });
+  const wrap = h('main', { class: 's-wrap' }, stage, penbar);
+  const titleEl = h('div', { class: 's-title' });
+  const pageEl = h('div', { class: 's-page' });
+  const starFill = h('div', { class: 's-barfill' });
+  const hudText = h('div', { class: 's-hudtext' });
+  const hudCount = h('div', { class: 's-hudcount' });
+  const doneBtn = h('button', { class: 'donebtn', title: 'Done', onclick: () => onDone() }, icon('tick'));
+  const langBtn = h('button', { class: 'langbtn', title: 'Language', onclick: () => { info.langOverride = qlang() === 'ta' ? 'en' : 'ta'; updateHud(); introSpeak(true); } }, 'EN');
+  const wordBtn = h('button', { class: 'wordbtn', style: 'display:none', onclick: () => sayPageWord() });
+  const mascot = h('button', { class: 'mascot', title: 'Listen', onclick: () => introSpeak(true) }, '🦉');
+  const toolBtns = {};
+  const mkTool = (id, icon, label) => (toolBtns[id] = h('button', { class: 'tool', 'data-tool': id, onclick: () => setTool(id) }, h('span', { class: 'ti' }, icon), h('span', { class: 'tl' }, label)));
+  const toolbar = h('aside', { class: 's-tools' },
+    mkTool('find', '⭕', t('find')), mkTool('fill', '🪣', t('fill')), mkTool('draw', '🖍️', t('draw')), mkTool('rainbow', '🌈', t('rainbow')),
+    mkTool('sticker', '⭐', t('stickers')), mkTool('erase', '🧽', t('erase')), mkTool('hear', '👂', t('hear')),
+    h('button', { class: 'tool act', onclick: undo }, h('span', { class: 'ti' }, '↩️'), h('span', { class: 'tl' }, t('undo'))),
+    h('button', { class: 'tool act', onclick: () => hint() }, h('span', { class: 'ti' }, '💡'), h('span', { class: 'tl' }, 'Hint')),
+  );
+  const palette = h('aside', { class: 's-palette' });
+  const sizeBtn = h('button', { class: 'swatch size', title: 'Brush size', onclick: () => { sizeI = (sizeI + 1) % 3; drawPalette(); } });
+  function drawPalette() {
+    palette.replaceChildren();
+    if (tool === 'sticker') STICKERS.forEach((s) => palette.append(h('button', { class: 'swatch emo' + (s === sticker ? ' sel' : ''), onclick: () => { sticker = s; drawPalette(); } }, s)));
+    else COLORS.forEach((c) => palette.append(h('button', { class: 'swatch' + (c === color ? ' sel' : ''), style: `background:${c}`, onclick: () => { color = c; if (!pickedColor && ['color', 'free'].includes(info && info.mode)) { pickedColor = true; if (tool === 'fill' || tool === 'draw') tell('colorGo'); } if (info && info.mode === 'trace') { tool !== 'draw' ? setTool('draw') : drawPalette(); tell('traceGo'); } else if (tool === 'erase' || tool === 'find' || tool === 'hear' || tool === 'rainbow' || tool === 'sticker') setTool(prevPaint()); else drawPalette(); sfx.pop(); } })));
+    penbar.style.display = tool === 'draw' || tool === 'rainbow' || tool === 'erase' ? '' : 'none';
+    if (tool === 'draw' || tool === 'rainbow' || tool === 'erase') {
+      const sizes = h('div', { class: 'pen-row' }, SIZES.map((_, i) => h('button', { class: 'swatch size' + (i === sizeI ? ' sel' : ''), title: 'Pen size', style: `--sz:${6 + i * 5}px`, onclick: () => { sizeI = i; drawPalette(); sfx.pop(); } }, h('i'))));
+      const pens = tool === 'erase' ? null : h('div', { class: 'pen-row' }, PENS.map(([k, em, nm], i) => h('button', { class: 'swatch pen' + (i === penI ? ' sel' : ''), title: nm, onclick: () => { penI = i; drawPalette(); sfx.pop(); } }, em)));
+      penbar.replaceChildren(...(pens ? [pens, h('span', { class: 'pen-sep' }), sizes] : [sizes]));
+    }
+  }
+  let lastPaint = 'fill';
+  const prevPaint = () => (lastPaint === 'draw' || lastPaint === 'fill' ? lastPaint : 'fill');
+
+  const top = h('header', { class: 's-top' },
+    h('button', { class: 'round', onclick: exit, title: t('home') }, icon('home')),
+    h('div', { class: 's-tt' }, titleEl, h('div', { class: 's-bar' }, starFill)),
+    h('div', { class: 's-nav' },
+      h('button', { class: 'round sm', onclick: () => go(-1) }, '◀'),
+      h('button', { class: 'pagebtn', onclick: pickPage }, pageEl),
+      h('button', { class: 'round sm', onclick: () => go(1) }, '▶')),
+    h('button', { class: 'round', title: 'Read to me', onclick: () => introSpeak(true) }, icon('speaker')));
+  const gameBtn = h('button', { class: 'gamebtn', title: 'Games', onclick: () => pickGame() }, h('span', {}, '🎮'), h('b', {}, settings.ui === 'ta' ? 'விளையாட்டு' : 'Games'));
+  const hud = h('div', { class: 's-hud' }, mascot, hudText, wordBtn, hudCount, gameBtn, langBtn, doneBtn);
+  const ui = h('div', { class: 'studio' }, top, hud, toolbar, wrap, palette);
+  root.replaceChildren(ui);
+
+  /* ---------- layout ---------- */
+  function fit() {
+    const r = wrap.getBoundingClientRect(); const pad = 8;
+    const aw = Math.max(50, r.width - pad), ah = Math.max(50, r.height - pad);
+    const k = Math.min(aw / cw, ah / ch);
+    stage.style.width = Math.floor(cw * k) + 'px'; stage.style.height = Math.floor(ch * k) + 'px';
+  }
+  const ro = new ResizeObserver(fit); ro.observe(wrap);
+  addEventListener('resize', fit);
+
+  /* ---------- page loading ---------- */
+  async function loadPage(i) {
+    const my = ++loadToken;
+    await saveLayers();
+    pageIdx = i; prog.last = i; onSaveProgress(prog);
+    stage.classList.add('loading');
+    stopSpeaking();
+    completed = false; interacted = false; inkLen = 0; filled = new Set(); found = new Set(); pending = []; rowsDone = new Set(); lines = []; history = []; wrong = 0; hintPulse = null;
+    looseItems = []; labels = new Map(); labelsReady = false; quest = { targets: [], i: 0 }; pageWord = null; wordDone = false; busy = false; nudged = false; closeQuestPanel();
+    stepText = ''; setGuide(null); pickedColor = false;
+    pageEl.textContent = `${i + 1}/${src.numPages}`; titleEl.textContent = book.title;
+    const base = await src.render(i, 1000);
+    if (my !== loadToken) return;
+    cw = base.width; ch = base.height;
+    for (const c of [paintC, baseC, inkC, fxC]) { c.width = cw; c.height = ch; }
+    pc.fillStyle = '#fff'; pc.fillRect(0, 0, cw, ch);
+    bc.drawImage(base, 0, 0);
+    const bd = bc.getImageData(0, 0, cw, ch).data; baseLum = new Uint8Array(cw * ch);
+    for (let p = 0, k = 0; p < bd.length; p += 4, k++) baseLum[k] = (bd[p] * 0.299 + bd[p + 1] * 0.587 + bd[p + 2] * 0.114) | 0;
+    fit();
+    items = await src.text(i);
+    if (my !== loadToken) return;
+    vis = analyzeVisual(base, items);
+    await restoreLayers(i);
+    applyMode(classify(vis, items, '', { pending: !items.length }));
+    stage.classList.remove('loading');
+    detectTextWord();
+    fxDraw();
+    introSpeak(false);
+    startLabeling(my, base);
+    if (info.mode === 'color' && interacted && ratio() >= 1 && !completed) { completed = true; setTimeout(() => { if (my === loadToken) finishPage(); }, 900); }
+    if (!items.length) {
+      // image-only page: read it in the background (Tamil + English) to learn what it is
+      ocrPage(base, `${book.id}:${i}`).then((res) => {
+        if (my !== loadToken || !res) return;
+        items = res.items; looseItems = res.loose || [];
+        const c = classify(vis, items, res.text);
+        if (!interacted) applyMode(c);
+        else { info.lang = c.lang; if (['trace', 'color'].includes(c.mode)) info.mode = c.mode; updateHud(); }
+        info.ocr = true;
+        detectTextWord();
+        if (!interacted) { if (!pageWord) introSpeak(false); if (labelsReady) onLabeled(); }
+      });
+    }
+  }
+
+  function applyMode(c) {
+    info = c; pairs = []; shadows = [];
+    if (!items.length && !info.ocr) info.lang = settings.ui === 'ta' ? 'ta' : 'en';
+    if (info.mode === 'hunt') { const p = findPairs(vis); if (p.length >= 2) { info.mode = 'pair'; } }
+    if (info.mode === 'pair') { pairs = findPairs(vis); if (pairs.length < 1) info.mode = 'hunt'; }
+    if (info.mode === 'shadow') { shadows = findShadows(vis); if (shadows.length < 2) info.mode = 'hunt'; }
+    if ((info.mode === 'odd' || info.mode === 'hunt' || info.mode === 'missing') && vis.objects.length < 2) info.mode = vis.regions.length ? 'color' : 'trace';
+    if (info.mode === 'color' && !sizable().length) info.mode = 'free';
+    applyUi();
+  }
+  function applyUi() {
+    const game = ['pair', 'shadow', 'odd', 'missing', 'hunt', 'quest'].includes(info.mode);
+    toolBtns.find.style.display = game ? '' : 'none';
+    if (info.mode === 'trace' && !interacted) { sizeI = 0; if (color === '#ffffff') color = COLORS[0]; }
+    toolBtns.fill.style.display = info.mode === 'trace' ? 'none' : '';
+    setTool(game ? 'find' : info.mode === 'trace' ? 'draw' : 'fill', true);
+    mascot.textContent = rnd(['🦉', '🐻', '🦊', '🐰', '🐼']);
+    updateHud();
+  }
+  const sizable = () => vis.regions.filter((r) => r.frac >= 0.004 && r.frac <= 0.35);
+
+  /* ---------- game picker: the child can switch the game on any page ---------- */
+  function availableGames() {
+    const ta = settings.ui === 'ta', g = [];
+    if (!vis) return g;
+    g.push({ m: 'trace', e: '✏️', n: ta ? 'எழுது' : 'Trace' });
+    if (sizable().length) g.push({ m: 'color', e: '🎨', n: ta ? 'வண்ணம்' : 'Colour' });
+    g.push({ m: 'free', e: '🖍️', n: ta ? 'வரை' : 'Free draw' });
+    if (vis.objects.length >= 2) {
+      g.push({ m: 'hunt', e: '🔍', n: ta ? 'தேடு' : 'Find it' });
+      if (findPairs(vis).length >= 1) g.push({ m: 'pair', e: '👯', n: ta ? 'ஜோடி' : 'Match pair' });
+      if (findShadows(vis).length >= 2) g.push({ m: 'shadow', e: '🌑', n: ta ? 'நிழல்' : 'Shadow' });
+      if (vis.rows.some((r) => r.items.length >= 3)) g.push({ m: 'odd', e: '🧩', n: ta ? 'வேறுபட்டது' : 'Odd one out' });
+    }
+    return g;
+  }
+  function switchGame(m) {
+    stopSpeaking(); closeQuestPanel(); busy = false;
+    found = new Set(); pending = []; rowsDone = new Set(); lines = []; hintPulse = null; guideRow = null; guideIds = null;
+    quest = { targets: [], i: 0 }; completed = false; interacted = false; wrong = 0;
+    info.mode = m; pairs = []; shadows = [];
+    if (m === 'pair') pairs = findPairs(vis);
+    if (m === 'shadow') shadows = findShadows(vis);
+    applyUi(); fxDraw();
+    if (m === 'odd') computeOdd();
+    if (labelsReady && ['hunt', 'odd'].includes(m)) onLabeled();
+    else introSpeak(true);
+  }
+  function pickGame() {
+    const ta = settings.ui === 'ta';
+    const grid = h('div', { class: 'pgrid' }, availableGames().map((g) => h('button', { class: 'btn' + (g.m === info.mode ? '' : ' alt'), onclick: () => { ov.remove(); switchGame(g.m); } }, h('div', { style: 'font-size:40px' }, g.e), g.n)));
+    const ov = h('div', { class: 'overlay', onclick: (e) => e.target === ov && ov.remove() }, h('div', { class: 'popup wide' }, h('h2', {}, ta ? 'விளையாட்டைத் தேர்ந்தெடு' : 'Pick a game'), grid, h('button', { class: 'btn alt', onclick: () => ov.remove() }, t('close'))));
+    document.body.append(ov);
+  }
+
+  /* ---------- naming the pictures (offline AI) ---------- */
+  async function startLabeling(my, base) {
+    try {
+      const key = `lab4:${book.id}:${pageIdx}`;
+      let list = await store.get(key);
+      if (!list) {
+        list = [];
+        const lineArt = vis.colourFrac < 0.03;
+        let cand = vis.objects.filter((o) => o.w > 0.06 && o.h > 0.04 && o.w * o.h < 0.5);
+        if (info.mode === 'trace' || info.mode === 'free' || lineArt) cand = cand.filter((o) => o.w * o.h > 0.015).sort((a, b) => b.w * b.h - a.w * a.h).slice(0, 6);
+        else cand = cand.filter((o) => o.y > 0.14 && o.y + o.h < 0.9 && (o.chroma > 22 || o.fill > 0.12)).sort((a, b) => b.w * b.h - a.w * a.h).slice(0, 26);
+        hudCount.textContent = '🔍';
+        for (const o of cand) {
+          if (my !== loadToken) return;
+          const pad = 0.12, sx = Math.max(0, (o.x - o.w * pad) * cw), sy = Math.max(0, (o.y - o.h * pad) * ch);
+          const top = await nameCrop(base, sx, sy, Math.min(cw - sx, o.w * cw * (1 + 2 * pad)), Math.min(ch - sy, o.h * ch * (1 + 2 * pad)), 5);
+          list.push(toLab(o.id, top));
+          await sleep(0);
+        }
+        if (info.mode === 'trace' || info.mode === 'free' || lineArt) { // pictures that are not separate objects (line art in a frame): look at big windows too
+          let k = 0;
+          for (const w of WINS) { if (my !== loadToken) return; list.push(toLab(-(++k), await nameCrop(base, w[0] * cw, w[1] * ch, w[2] * cw, w[3] * ch, 5))); await sleep(0); }
+        }
+        store.set(key, list);
+      }
+      if (my !== loadToken) return;
+      list.forEach((l) => labels.set(l.id, l)); labelsReady = true;
+      onLabeled();
+    } catch (e) { console.warn('labeling', e); labelsReady = false; updateHud(); }
+  }
+
+  const WINS = [[0, 0.08, 0.55, 0.42], [0.02, 0.14, 0.46, 0.34], [0.45, 0.08, 0.55, 0.42]];
+  function thumbBox(lab) {
+    if (lab.id >= 0 && vis.objects[lab.id]) return vis.objects[lab.id];
+    if (lab.id < 0 && WINS[-lab.id - 1]) { const w = WINS[-lab.id - 1]; return { x: w[0], y: w[1], w: w[2], h: w[3] }; }
+    return { x: 0.05, y: 0.1, w: 0.9, h: 0.72 };
+  }
+  // a vocabulary word printed on the page itself ("A is for apple", "உரல்") beats the AI's guess
+  async function detectTextWord() {
+    if (pageWord || !(items.length || looseItems.length)) return;
+    const vocab = await loadVocab(); const best = { fs: 0, w: null }; const seen = new Set();
+    for (const it of [...items, ...looseItems]) {
+      if (JUNK.test(it.str)) continue;
+      const raw = it.str.replace(/[‌‍]/g, '').toLowerCase();
+      const toks = raw.split(/[^\p{L}\p{M}]+/u).filter(Boolean);
+      for (const w of vocab) {
+        const en = w.en.toLowerCase(), ta = w.ta.replace(/\s/g, '');
+        const hit = toks.includes(en) || (en.includes(' ') && raw.includes(en)) || (isTamil(raw) && ta.length >= 2 && raw.replace(/\s/g, '').includes(ta));
+        if (hit) seen.add(w.en); if (hit && it.fs >= best.fs) { best.fs = it.fs; best.w = w; }
+      }
+    }
+    if (seen.size >= 3) best.w = null; // a list of words ("star, heart, oval, diamond") is not ONE word to learn
+    if (best.w && !pageWord) {
+      pageWord = { id: -99, p: 1, i: -1, en: best.w.en, ta: best.w.ta, cat: best.w.cat, cats: {}, alts: [], text: true };
+      info.langOverride = isTamil(items.map((q) => q.str).join('')) ? 'ta' : info.langOverride; updateHud(); sayPageWord();
+    }
+  }
+  function toLab(id, top) {
+    const r = top[0], cats = {}; top.forEach((q) => (cats[q.word.cat] = (cats[q.word.cat] || 0) + q.p));
+    return { id, i: r.i, p: r.p, en: r.word.en, ta: r.word.ta, cat: r.word.cat, cats, alts: top.slice(0, 4).map((q) => ({ i: q.i, p: q.p, en: q.word.en, ta: q.word.ta, cat: q.word.cat })) };
+  }
+  const lev = (a, b) => { const d = Array.from({ length: a.length + 1 }, (_, i) => [i, ...Array(b.length).fill(0)]); for (let j = 1; j <= b.length; j++) d[0][j] = j; for (let i = 1; i <= a.length; i++) for (let j = 1; j <= b.length; j++) d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); return d[a.length][b.length]; };
+  function pickWordForTrace() {
+    const all = [...labels.values()];
+    let best = all.filter((l) => l.p >= (vis.colourFrac < 0.03 ? 0.7 : 0.5)).sort((a, b) => b.p - a.p)[0];
+    if (!best) { // the page's own Tamil text (read by OCR) confirms one of the AI's guesses
+      const ocr = items.map((i) => i.str.replace(/[‌‍\s]/g, '')).filter((x) => isTamil(x) && x.length >= 2);
+      for (const l of all) for (const a of l.alts) {
+        if (a.p < 0.08) continue; const w = a.ta.replace(/\s/g, '');
+        if (ocr.some((o) => o.includes(w) || w.includes(o) || 1 - lev(o, w) / Math.max(o.length, w.length) >= 0.7)) { if (!best || a.p > best.p) best = { ...l, ...a }; }
+      }
+    }
+    return best;
+  }
+  function onLabeled() {
+    const L = [...labels.values()].filter((l) => info.mode === 'odd' || l.p >= 0.5);
+    if (info.mode === 'odd') { computeOdd(); if (!interacted) setTimeout(() => nextStep(), 200); }
+    else if ((info.mode === 'hunt' || info.mode === 'missing') && L.length >= 3 && !interacted) {
+      const seen = new Set(), targets = [];
+      for (const l of L.filter((q) => q.p >= 0.5).sort(() => Math.random() - 0.5)) if (!seen.has(l.i)) { seen.add(l.i); targets.push({ lab: l }); }
+      if (targets.length >= 2) { quest = { targets: targets.slice(0, 5), i: 0 }; info.mode = 'quest'; applyUi(); askTarget(); }
+    } else if (info.mode === 'trace' && !pageWord && labels.size) {
+      const best = pickWordForTrace();
+      if (best) { pageWord = best; updateHud(); sayPageWord(); }
+    }
+    updateHud();
+  }
+  function computeOdd() {
+    vis.rows.forEach((row) => {
+      row.odd = null; const items2 = row.items.filter((o) => labels.get(o.id)); if (items2.length < 3) return;
+      const catOf = (o) => { const l = labels.get(o.id); const k = Object.keys(l.cats).sort((a, b) => l.cats[b] - l.cats[a])[0]; return l.cats[k] >= 0.2 ? k : null; };
+      const cnt = {}; items2.forEach((o) => { const c = catOf(o); if (c) cnt[c] = (cnt[c] || 0) + 1; });
+      const maj = Object.keys(cnt).sort((a, b) => cnt[b] - cnt[a])[0];
+      const out = items2.filter((o) => catOf(o) !== maj);
+      if (maj && cnt[maj] >= 2 && out.length === 1 && items2.length >= row.items.length - 1) row.odd = out[0].id;
+    });
+  }
+  const wordOf = (lab) => (qlang() === 'ta' ? lab.ta : lab.en);
+  function letterOf(lab) { if (qlang() !== 'ta') return ''; return [...new Intl.Segmenter('ta', { granularity: 'grapheme' }).segment(lab.ta)][0].segment; }
+  function sayPageWord() {
+    if (!pageWord) return;
+    const w = wordOf(pageWord), l = letterOf(pageWord);
+    speakSeq(l ? [{ text: l, lang: 'ta' }, { text: w, lang: 'ta' }] : [{ text: w, lang: qlang() }]);
+  }
+  function askTarget() {
+    const t0 = quest.targets[quest.i]; if (!t0) return;
+    const lang = qlang(); updateHud(); fxDraw();
+    const parts = [];
+    for (const l of langsFor(lang)) {
+      const w = l === 'ta' ? t0.lab.ta : t0.lab.en;
+      if (l === 'ta') parts.push({ text: w, lang: l }, { text: QUEST.findPicTa.ta, lang: l });
+      else parts.push({ text: QUEST.find.en, lang: l }, { text: w, lang: l });
+    }
+    speakSeq(parts);
+  }
+
+  /* ---------- tools ---------- */
+  function setTool(id, silent) {
+    tool = id; if (id === 'fill' || id === 'draw') lastPaint = id;
+    for (const [k, b] of Object.entries(toolBtns)) b.classList.toggle('on', k === id);
+    stage.dataset.tool = id; ui.dataset.tool = id;
+    drawPalette(); fxDraw();
+    if (!silent) sfx.pop();
+  }
+
+  /* ---------- progress / HUD ---------- */
+  function need() {
+    switch (info.mode) {
+      case 'color': return Math.max(1, Math.min(14, Math.ceil(sizable().length * 0.9)));
+      case 'trace': return 1;
+      case 'free': return sizable().length >= 1 ? Math.min(14, sizable().length) : 3;
+      case 'pair': return pairs.length;
+      case 'shadow': return shadows.length;
+      case 'quest': return quest.targets.length;
+      case 'odd': return Math.max(1, vis.rows.filter((r) => r.items.length >= 3).length);
+      default: return Math.max(1, Math.min(6, vis.objects.length));
+    }
+  }
+  function have() {
+    switch (info.mode) {
+      case 'color': case 'free': return [...filled].filter((id) => sizable().some((r) => r.id === id) || info.mode === 'free').length;
+      case 'trace': return Math.min(1, inkLen / 3000);
+      case 'pair': return found.size / 2;
+      case 'shadow': return lines.length;
+      case 'quest': return quest.i;
+      case 'odd': return rowsDone.size;
+      default: return found.size;
+    }
+  }
+  function areaRatio() { // share of all colourable area that is coloured (brush strokes + fills)
+    if (!vis) return 0;
+    const W = vis.regW, H = vis.regH; let tot = 0, got = 0;
+    for (const r of sizable()) { const a = r.frac * W * H; tot += a; got += filled.has(r.id) ? a : Math.min(a, rcount[r.id] || 0); }
+    return tot ? got / tot : 0;
+  }
+  function ratio() {
+    if (info.mode === 'color') return Math.min(1, have() / need());
+    if (info.mode === 'trace') return Math.min(1, inkLen / (cw * 8));
+    if (info.mode === 'free') return Math.min(1, sizable().length >= 1 ? have() / need() : Math.max(have() / need(), inkLen / 6000));
+    return Math.min(1, have() / need());
+  }
+  const manual = () => ['color', 'trace', 'free'].includes(info.mode);
+  function updateHud() {
+    const lang = qlang();
+    let txt = stepText || (PROMPTS[info.mode] || PROMPTS.color)[lang];
+    if (info.mode === 'quest' && quest.targets[quest.i]) txt = `${QUEST.find[lang]} ${wordOf(quest.targets[quest.i].lab)} !`;
+    hudText.textContent = txt;
+    langBtn.textContent = lang === 'ta' ? 'தமிழ்' : 'EN';
+    langBtn.style.display = ['quest', 'trace'].includes(info.mode) || pageWord ? '' : 'none';
+    wordBtn.style.display = pageWord ? '' : 'none';
+    if (pageWord) wordBtn.textContent = `🔊 ${letterOf(pageWord) ? letterOf(pageWord) + ' · ' : ''}${wordOf(pageWord)}`;
+    doneBtn.style.display = manual() ? '' : 'none';
+    doneBtn.classList.toggle('ready', manual() && ratio() >= 0.85);
+    const n = need(), hv = Math.floor(have());
+    hudCount.textContent = info.mode === 'trace' || info.mode === 'free' ? '' : labelsReady || info.mode !== 'hunt' ? `⭐ ${Math.min(hv, n)} / ${n}` : '🔍';
+    starFill.style.width = Math.round(ratio() * 100) + '%';
+    titleEl.dataset.hud = hudText.textContent + (hudCount.textContent ? '  ' + hudCount.textContent : '');
+  }
+  async function afterAction() {
+    interacted = true; updateHud(); scheduleSave();
+    if (info.mode === 'color' && !completed && ratio() >= 1) { completed = true; await sleep(700); finishPage(); return; }
+    if (manual()) { if (!nudged && ratio() >= 0.85) { nudged = true; chip('✅ ' + (qlang() === 'ta' ? 'முடிந்ததும் ✅ தொடு!' : 'Tap ✅ when you are finished!')); tell('traceDone'); } return; }
+    if (!completed && ratio() >= 1) { completed = true; await sleep(450); finishPage(); }
+  }
+  async function onDone() {
+    if (completed) return;
+    if (ratio() < 0.5) { sfx.oops(); chip('🖍️ ' + (qlang() === 'ta' ? 'இன்னும் கொஞ்சம் வண்ணம் தீட்டு!' : 'A little more first!'), false); speakSeq([{ text: QUEST.keep[qlang()], lang: qlang() }]); return; }
+    completed = true; finishPage();
+  }
+  async function finishPage() {
+    if (pageWord && !wordDone && ['trace', 'color', 'free'].includes(info.mode)) { wordDone = true; await wordQuest(pageWord); }
+    const stars = wrong >= 4 ? 2 : 3;
+    prog.done[pageIdx] = Math.max(prog.done[pageIdx] || 0, stars);
+    const doneN = Object.keys(prog.done).length, N = src.numPages, enough = doneN >= Math.ceil(N * 0.7);
+    const last = pageIdx >= N - 1;
+    const wantCert = enough && !prog.cert;
+    if (wantCert) prog.cert = Date.now();
+    onSaveProgress(prog);
+    const nextIdx = nextTodo();
+    const sub = info.mode === 'trace' ? QUEST.subtrace[qlang()] : info.mode === 'color' ? QUEST.subcolor[qlang()] : '';
+    celebrate({
+      lang: qlang(), stars, sub, big: wantCert,
+      nextLabel: wantCert ? '🏆' : t('next'),
+      onNext: wantCert ? () => onCertificate(true) : nextIdx != null && !(last && !wantCert && doneN >= N) ? () => loadPage(nextIdx) : undefined,
+      onAgain: () => resetPage(),
+    });
+    if (doneN >= N && !wantCert && prog.cert) { /* final page of a finished book */ setTimeout(() => {}, 0); }
+  }
+  function nextTodo() {
+    const N = src.numPages;
+    for (let k = 1; k <= N; k++) { const j = (pageIdx + k) % N; if (!prog.done[j]) return j; }
+    return pageIdx + 1 < N ? pageIdx + 1 : null;
+  }
+  function resetPage() {
+    pc.fillStyle = '#fff'; pc.fillRect(0, 0, cw, ch); ic.clearRect(0, 0, cw, ch);
+    inkLen = 0; filled = new Set(); found = new Set(); pending = []; rowsDone = new Set(); lines = []; history = []; completed = false; wrong = 0; cover = null; rcount = {}; quest.i = 0; wordDone = false; nudged = false;
+    updateHud(); fxDraw(); scheduleSave(); if (info.mode === 'quest') askTarget();
+  }
+
+  /* ---------- voice ---------- */
+  function keyPhrases(lang) {
+    const cand = items.filter((i) => !JUNK.test(i.str) && i.str.length <= 40 && (lang === 'ta' ? isTamil(i.str) : !isTamil(i.str) && /[a-z]/i.test(i.str)));
+    cand.sort((a, b) => b.fs - a.fs);
+    const out = []; for (const c of cand) { if (!out.includes(c.str)) out.push(c.str); if (out.length >= 2) break; }
+    return out;
+  }
+  async function introSpeak(force) {
+    const my = loadToken, lang = qlang();
+    if (info.mode === 'quest' && quest.targets.length) { if (force) askTarget(); else { await speakSeq([{ text: PROMPTS.quest[lang], lang }]); if (my === loadToken) askTarget(); } return; }
+    if (pageWord && force) { sayPageWord(); return; }
+    const parts = langsFor(lang).map((l) => ({ text: (PROMPTS[info.mode] || PROMPTS.color)[l], lang: l }));
+    if (info.mode === 'trace' || (force && info.mode !== 'odd' && info.mode !== 'pair' && info.mode !== 'shadow')) keyPhrases(lang).forEach((k) => parts.push({ text: k, lang }));
+    await speakSeq(parts);
+    if (my === loadToken) nextStep();
+  }
+
+  /* ---------- history / save ---------- */
+  function snap(layers) {
+    history.push(layers.map((l) => ({ l, d: (l === 'paint' ? pc : ic).getImageData(0, 0, cw, ch) })));
+    if (history.length > 12) history.shift();
+  }
+  function undo() {
+    const s = history.pop();
+    if (!s) { if (interacted && ['color', 'free', 'trace'].includes(info.mode)) { resetPage(); sfx.pop(); chip('↩️ ' + (qlang() === 'ta' ? 'புதிதாக!' : 'Fresh page!')); } else chip('↩️', false); return; }
+    for (const { l, d } of s) (l === 'paint' ? pc : ic).putImageData(d, 0, 0);
+    if (['color', 'free'].includes(info.mode)) { filled = new Set(); recountPaint(); }
+    const a = ic.getImageData(0, 0, cw, ch).data; let n = 0; for (let i = 3; i < a.length; i += 40) if (a[i] > 40) n++;
+    inkLen = Math.min(inkLen, n * 10 / 6);
+    sfx.pop(); updateHud(); fxDraw(); scheduleSave();
+  }
+  function scheduleSave() { clearTimeout(saveTimer); saveTimer = setTimeout(saveLayers, 1200); }
+  const toBlob = (c) => new Promise((r) => c.toBlob(r, 'image/png'));
+  async function saveLayers() {
+    clearTimeout(saveTimer);
+    if (!interacted || !baseC.width) return;
+    try { await store.set(`paint:${book.id}:${pageIdx}`, { paint: await toBlob(paintC), ink: await toBlob(inkC) }); } catch {}
+  }
+  // after reopening a page: work out again which shapes are already coloured
+  function recountPaint() {
+    if (!vis || !vis.regions) return;
+    const W = vis.regW, H = vis.regH, d = pc.getImageData(0, 0, cw, ch).data, dk = ic.getImageData(0, 0, cw, ch).data;
+    cover = new Uint8Array(W * H); rcount = {}; areaOf = {}; vis.regions.forEach((r) => (areaOf[r.id] = r.frac * W * H));
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      const idx = y * W + x, id = vis.regionMap[idx]; if (!id) continue;
+      const q = (Math.floor(((y + 0.5) / H) * ch) * cw + Math.floor(((x + 0.5) / W) * cw)) * 4;
+      if (d[q] < 245 || d[q + 1] < 245 || d[q + 2] < 245 || (dk[q + 3] > 40 && (dk[q] < 245 || dk[q + 1] < 245 || dk[q + 2] < 245))) { cover[idx] = 1; rcount[id] = (rcount[id] || 0) + 1; }
+    }
+    for (const id in rcount) if (areaOf[id] && rcount[id] / areaOf[id] >= 0.9) filled.add(+id);
+  }
+  async function restoreLayers(i) {
+    try {
+      if (prog.done[i]) { store.del(`paint:${book.id}:${i}`); return; } // finished pages start fresh
+      const s = await store.get(`paint:${book.id}:${i}`); if (!s) return;
+      const [a, b] = await Promise.all([createImageBitmap(s.paint), createImageBitmap(s.ink)]);
+      pc.drawImage(a, 0, 0, cw, ch); ic.drawImage(b, 0, 0, cw, ch); interacted = true; recountPaint();
+    } catch {}
+  }
+
+  /* ---------- fill ---------- */
+  function floodFill(sx, sy, hex) {
+    sx = Math.round(sx); sy = Math.round(sy);
+    if (sx < 0 || sy < 0 || sx >= cw || sy >= ch) return false;
+    const THR = 135, N = cw * ch;
+    if (baseLum[sy * cw + sx] < THR) { chip('👆 ' + t('tapWhite'), false); return false; }
+    const mask = new Uint8Array(N); const stack = [sy * cw + sx]; let count = 0;
+    while (stack.length) {
+      let p = stack.pop(); let x = p % cw; const y = (p / cw) | 0;
+      while (x > 0 && baseLum[p - 1] >= THR && !mask[p - 1]) { x--; p--; }
+      let up = false, dn = false;
+      while (x < cw && baseLum[p] >= THR && !mask[p]) {
+        mask[p] = 1; count++;
+        if (y > 0) { const q = p - cw; if (baseLum[q] >= THR && !mask[q]) { if (!up) { stack.push(q); up = true; } } else up = false; }
+        if (y < ch - 1) { const q = p + cw; if (baseLum[q] >= THR && !mask[q]) { if (!dn) { stack.push(q); dn = true; } } else dn = false; }
+        x++; p++;
+      }
+    }
+    const maxFrac = info.mode === 'color' ? 0.6 : 0.45;
+    if (count / N > maxFrac) { chip('✏️ ' + t('wide'), false); sfx.oops(); return false; }
+    snap(['paint']);
+    const id = pc.getImageData(0, 0, cw, ch), d = id.data;
+    const r = parseInt(hex.slice(1, 3), 16), g = parseInt(hex.slice(3, 5), 16), b = parseInt(hex.slice(5, 7), 16);
+    for (let p = 0; p < N; p++) if (mask[p]) { d[p * 4] = r; d[p * 4 + 1] = g; d[p * 4 + 2] = b; d[p * 4 + 3] = 255; }
+    pc.putImageData(id, 0, 0);
+    // progress: map to the coarse region id
+    const rx = Math.min(vis.regW - 1, Math.floor((sx / cw) * vis.regW)), ry = Math.min(vis.regH - 1, Math.floor((sy / ch) * vis.regH));
+    let rid = vis.regionMap[ry * vis.regW + rx];
+    if (!rid) for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1], [2, 2], [-2, -2]]) { const v = vis.regionMap[Math.max(0, Math.min(vis.regH - 1, ry + dy)) * vis.regW + Math.max(0, Math.min(vis.regW - 1, rx + dx))]; if (v) { rid = v; break; } }
+    if (rid && vis.regions.some((q) => q.id === rid)) filled.add(rid);
+    return true;
+  }
+
+  /* ---------- pointer handling ---------- */
+  let ptr = null;
+  const toXY = (e) => { const r = fxC.getBoundingClientRect(); return { x: ((e.clientX - r.left) / r.width) * cw, y: ((e.clientY - r.top) / r.height) * ch, sx: e.clientX, sy: e.clientY }; };
+  fxC.addEventListener('pointerdown', (e) => {
+    e.preventDefault(); if (busy) return; fxC.setPointerCapture(e.pointerId);
+    const p = toXY(e); ptr = { pts: [p], len: 0, hue: Math.random() * 360 };
+    if ((tool === 'draw' || tool === 'rainbow') && (info.mode === 'color' || (info.mode === 'free' && sizable().length >= 1)) && vis && vis.regions.length) {
+      ptr.mask = buildMask(p.x, p.y);
+      if (!ptr.mask) { ptr.skip = true; chip('👆 ' + (qlang() === 'ta' ? 'வடிவத்துக்கு உள்ளே தொடங்கு!' : 'Start inside a shape!'), false); return; }
+    }
+    if (tool === 'draw' || tool === 'rainbow' || tool === 'erase') {
+      snap(tool === 'erase' ? ['ink', 'paint'] : ['ink']);
+      dot(p); if (tool !== 'erase') coverAt(p.x, p.y);
+    }
+  });
+  fxC.addEventListener('pointermove', (e) => {
+    if (!ptr) return; e.preventDefault();
+    const evs = e.getCoalescedEvents ? e.getCoalescedEvents() : [e];
+    for (const ev of evs.length ? evs : [e]) {
+      const p = toXY(ev), a = ptr.pts[ptr.pts.length - 1];
+      const dd = Math.hypot(p.x - a.x, p.y - a.y); if (dd < 1.5) continue;
+      ptr.pts.push(p); ptr.len += dd;
+      if (ptr.skip) continue;
+      if (tool === 'draw' || tool === 'rainbow') { brushSeg(); coverAt(p.x, p.y); }
+      else if (tool === 'erase') seg(a, p);
+      else if (tool === 'find') fxDraw();
+    }
+  });
+  const end = (e) => {
+    if (!ptr) return; const pp = ptr; ptr = null;
+    const last = pp.pts[pp.pts.length - 1];
+    if (tool === 'fill' && pp.len < 14) { if (floodFill(pp.pts[0].x, pp.pts[0].y, color)) { sfx.splash(); sparkle(last.sx, last.sy, ['✨', '💦', '🌟']); afterAction(); } }
+    else if (tool === 'sticker' && pp.len < 14) { snap(['ink']); ic.font = `${Math.round(cw * 0.11)}px "Segoe UI Emoji","Noto Color Emoji",sans-serif`; ic.textAlign = 'center'; ic.textBaseline = 'middle'; ic.fillText(sticker, last.x, last.y); inkLen += 700; sfx.pop(); sparkle(last.sx, last.sy); afterAction(); }
+    else if (tool === 'draw' || tool === 'rainbow' || tool === 'erase') { if (tool !== 'erase') brushEnd(); inkLen += tool === 'erase' ? 0 : pp.len; if (tool !== 'erase' && ['color', 'free'].includes(info.mode)) recountPaint(); if (tool !== 'erase' && pp.len > 20 && Math.random() < 0.25) sparkle(last.sx, last.sy, ['✨', '⭐']); afterAction(); }
+    else if (tool === 'find') findGesture(pp);
+    else if (tool === 'hear') hearAt(pp.pts[0]);
+    fxDraw();
+  };
+  fxC.addEventListener('pointerup', end); fxC.addEventListener('pointercancel', end);
+
+  const lw = () => SIZES[sizeI] * (cw / 1000) * (info && info.mode === 'trace' ? 0.6 : 1);
+  function dot(p) {
+    const c = tool === 'erase' ? null : tool === 'rainbow' ? `hsl(${ptr.hue},95%,55%)` : color;
+    if (tool === 'erase') { ic.save(); ic.globalCompositeOperation = 'destination-out'; ic.beginPath(); ic.arc(p.x, p.y, lw() * 0.9, 0, 7); ic.fill(); ic.restore(); pc.fillStyle = '#fff'; pc.beginPath(); pc.arc(p.x, p.y, lw() * 0.9, 0, 7); pc.fill(); }
+    else if (ptr && ptr.mask) { const g = sctx(), pad = lw() + 4, bb = [Math.max(0, p.x - pad), Math.max(0, p.y - pad), pad * 2, pad * 2]; g.clearRect(...bb); g.fillStyle = c; g.beginPath(); g.arc(p.x, p.y, lw() / 2, 0, 7); g.fill(); mergeMasked(bb); }
+    else { ic.fillStyle = c; ic.beginPath(); ic.arc(p.x, p.y, lw() / 2, 0, 7); ic.fill(); }
+  }
+  function seg(a, b) {
+    ic.lineCap = 'round'; ic.lineJoin = 'round';
+    if (tool === 'erase') {
+      ic.save(); ic.globalCompositeOperation = 'destination-out'; ic.lineWidth = lw() * 1.8; ic.beginPath(); ic.moveTo(a.x, a.y); ic.lineTo(b.x, b.y); ic.stroke(); ic.restore();
+      pc.strokeStyle = '#fff'; pc.lineCap = 'round'; pc.lineWidth = lw() * 1.8; pc.beginPath(); pc.moveTo(a.x, a.y); pc.lineTo(b.x, b.y); pc.stroke();
+      return;
+    }
+    if (tool === 'rainbow') { ptr.hue = (ptr.hue + 6) % 360; ic.strokeStyle = `hsl(${ptr.hue},95%,55%)`; } else ic.strokeStyle = color;
+    ic.lineWidth = lw(); ic.beginPath(); ic.moveTo(a.x, a.y); ic.lineTo(b.x, b.y); ic.stroke();
+  }
+  let maskC = null, scratch = null;
+  function sctx() { if (!scratch || scratch.width !== cw || scratch.height !== ch) { scratch = document.createElement('canvas'); scratch.width = cw; scratch.height = ch; } return scratch.getContext('2d'); }
+  function mergeMasked(bb) {
+    const g = sctx(); g.save(); g.globalCompositeOperation = 'destination-in'; g.drawImage(maskC, ...bb, ...bb); g.restore();
+    ic.drawImage(scratch, ...bb, ...bb);
+  }
+  // colour only INSIDE the outline the finger started in (like a real colouring book)
+  function buildMask(x, y) {
+    let sx = Math.round(x), sy = Math.round(y); const THR = 135, N = cw * ch;
+    if (sx < 0 || sy < 0 || sx >= cw || sy >= ch) return null;
+    if (baseLum[sy * cw + sx] < THR) {
+      let f = false;
+      for (let r = 1; r <= 7 && !f; r++) for (const [dx, dy] of [[r, 0], [-r, 0], [0, r], [0, -r], [r, r], [-r, -r], [r, -r], [-r, r]]) { const a = sx + dx, b = sy + dy; if (a >= 0 && b >= 0 && a < cw && b < ch && baseLum[b * cw + a] >= THR) { sx = a; sy = b; f = true; break; } }
+      if (!f) return null;
+    }
+    const mask = new Uint8Array(N), stack = [sy * cw + sx]; let count = 0;
+    while (stack.length) {
+      let q = stack.pop(); let xx = q % cw; const yy = (q / cw) | 0;
+      while (xx > 0 && baseLum[q - 1] >= THR && !mask[q - 1]) { xx--; q--; }
+      let up = false, dn = false;
+      while (xx < cw && baseLum[q] >= THR && !mask[q]) {
+        mask[q] = 1; count++;
+        if (yy > 0) { const u = q - cw; if (baseLum[u] >= THR && !mask[u]) { if (!up) { stack.push(u); up = true; } } else up = false; }
+        if (yy < ch - 1) { const u = q + cw; if (baseLum[u] >= THR && !mask[u]) { if (!dn) { stack.push(u); dn = true; } } else dn = false; }
+        xx++; q++;
+      }
+    }
+    if (count / N > 0.55) return null; // the big white background is not a shape
+    for (let pass = 0; pass < 2; pass++) { // let colour reach the middle of the outline
+      const add = [];
+      for (let q = 0; q < N; q++) if (!mask[q] && baseLum[q] < THR && ((q % cw && mask[q - 1]) || (q % cw < cw - 1 && mask[q + 1]) || (q >= cw && mask[q - cw]) || (q < N - cw && mask[q + cw]))) add.push(q);
+      for (const q of add) mask[q] = 1;
+    }
+    if (!maskC || maskC.width !== cw || maskC.height !== ch) { maskC = document.createElement('canvas'); maskC.width = cw; maskC.height = ch; }
+    const mg = maskC.getContext('2d'), id = mg.createImageData(cw, ch);
+    for (let q = 0; q < N; q++) if (mask[q]) id.data[q * 4 + 3] = 255;
+    mg.putImageData(id, 0, 0);
+    const rx = Math.min(vis.regW - 1, Math.floor((sx / cw) * vis.regW)), ry = Math.min(vis.regH - 1, Math.floor((sy / ch) * vis.regH));
+    return { rid: vis.regionMap[ry * vis.regW + rx] };
+  }
+  // smooth brush: curves through the midpoints of the finger path
+  function brushSeg() {
+    const P = ptr.pts, n = P.length; if (n < 2) return;
+    const m = ptr.mask, g = m ? sctx() : ic, pad = lw() * 3 + 4;
+    let bb = null;
+    if (m) { const q = P.slice(-3); const x0 = Math.max(0, Math.min(...q.map((u) => u.x)) - pad), y0 = Math.max(0, Math.min(...q.map((u) => u.y)) - pad), x1 = Math.min(cw, Math.max(...q.map((u) => u.x)) + pad), y1 = Math.min(ch, Math.max(...q.map((u) => u.y)) + pad); bb = [x0, y0, x1 - x0, y1 - y0]; g.clearRect(...bb); }
+    if (tool === 'rainbow') { ptr.hue = (ptr.hue + 5) % 360; g.strokeStyle = `hsl(${ptr.hue},95%,55%)`; } else g.strokeStyle = color;
+    g.lineCap = 'round'; g.lineJoin = 'round'; g.lineWidth = lw(); g.globalAlpha = 1; g.shadowBlur = 0;
+    const pen = PENS[penI][0];
+    if (pen === 'crayon') { g.globalAlpha = 0.72; g.lineWidth = lw() * 1.25; g.setLineDash([lw() * 0.9, lw() * 0.25]); } else if (pen === 'marker') { g.globalAlpha = 0.55; g.lineCap = 'square'; g.lineWidth = lw() * 1.4; g.setLineDash([]); } else if (pen === 'glow') { g.shadowColor = g.strokeStyle; g.shadowBlur = lw() * 1.2; g.setLineDash([]); } else g.setLineDash([]);
+    g.beginPath();
+    if (n === 2) { g.moveTo(P[0].x, P[0].y); g.lineTo(P[1].x, P[1].y); }
+    else { const a = P[n - 3], b = P[n - 2], c = P[n - 1]; g.moveTo((a.x + b.x) / 2, (a.y + b.y) / 2); g.quadraticCurveTo(b.x, b.y, (b.x + c.x) / 2, (b.y + c.y) / 2); }
+    g.stroke(); g.globalAlpha = 1; g.shadowBlur = 0; g.setLineDash([]);
+    if (m) mergeMasked(bb);
+  }
+  function brushEnd() { const P = ptr ? ptr.pts : null; }
+  // brush strokes also count as colouring a region (when most of its area is covered)
+  function coverAt(x, y) {
+    if (!vis || !['color', 'free'].includes(info.mode) || color === '#ffffff') return;
+    const W = vis.regW, H = vis.regH;
+    if (!cover) { cover = new Uint8Array(W * H); rcount = {}; areaOf = {}; vis.regions.forEach((r) => (areaOf[r.id] = r.frac * W * H)); }
+    const cx = (x / cw) * W, cy = (y / ch) * H, rad = Math.max(1.5, (lw() / 2) * (W / cw));
+    for (let dy = -Math.ceil(rad); dy <= rad; dy++) for (let dx = -Math.ceil(rad); dx <= rad; dx++) {
+      if (dx * dx + dy * dy > rad * rad) continue;
+      const px = Math.round(cx + dx), py = Math.round(cy + dy); if (px < 0 || py < 0 || px >= W || py >= H) continue;
+      const idx = py * W + px, id = vis.regionMap[idx];
+      if (id && ptr && ptr.mask && ptr.mask.rid && id !== ptr.mask.rid) continue;
+      if (id && !cover[idx]) { cover[idx] = 1; rcount[id] = (rcount[id] || 0) + 1; if (areaOf[id] && rcount[id] / areaOf[id] >= 0.9) filled.add(id); }
+    }
+  }
+
+  /* ---------- find-game gestures ---------- */
+  function inPoly(pt, poly) { let c = false; for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) { const a = poly[i], b = poly[j]; if ((a.y > pt.y) !== (b.y > pt.y) && pt.x < ((b.x - a.x) * (pt.y - a.y)) / (b.y - a.y) + a.x) c = !c; } return c; }
+  function selectObjects(pp) {
+    const O = vis.objects, toN = (p) => ({ x: p.x / cw, y: p.y / ch });
+    if (pp.len < 14) {
+      const q = toN(pp.pts[0]); const slack = 0.012;
+      const hit = O.filter((o) => q.x >= o.x - slack && q.x <= o.x + o.w + slack && q.y >= o.y - slack && q.y <= o.y + o.h + slack);
+      hit.sort((a, b) => Math.hypot(a.cx - q.x, a.cy - q.y) - Math.hypot(b.cx - q.x, b.cy - q.y));
+      return hit.slice(0, 1);
+    }
+    const poly = pp.pts.map(toN);
+    let sel = O.filter((o) => inPoly({ x: o.cx, y: o.cy }, poly));
+    if (!sel.length) { // scribbles / underlines: choose the object the stroke covers most
+      const xs = poly.map((p) => p.x), ys = poly.map((p) => p.y), bx0 = Math.min(...xs), bx1 = Math.max(...xs), by0 = Math.min(...ys), by1 = Math.max(...ys);
+      let best = null, bs = 0.4;
+      for (const o of O) { const ix = Math.max(0, Math.min(bx1, o.x + o.w) - Math.max(bx0, o.x)), iy = Math.max(0, Math.min(by1, o.y + o.h) - Math.max(by0, o.y)); const s = (ix * iy) / (o.w * o.h); if (s > bs) { bs = s; best = o; } }
+      if (best) sel = [best];
+    }
+    return sel;
+  }
+  function pulseAt(ids) { const t0 = performance.now(); (function f() { fxDraw(ids, performance.now() - t0); if (performance.now() - t0 < 900) requestAnimationFrame(f); else fxDraw(); })(); }
+
+  function findGesture(pp) {
+    if (!vis.objects.length) return;
+    const sel = selectObjects(pp);
+    const last = pp.pts[pp.pts.length - 1];
+    if (!sel.length) { if (pp.len >= 14) chip('⭕ ' + (info.lang === 'ta' ? 'படத்தைச் சுற்றி வட்டமிடு' : 'Circle a picture!'), false); return; }
+    const mode = info.mode;
+    if (sel.length > (mode === 'pair' ? 2 : 1)) { chip('⭕ ' + (info.lang === 'ta' ? 'ஒரு படத்தை மட்டும் சுற்று' : 'Circle just one picture!'), false); sfx.oops(); return; }
+    const lang = info.lang === 'ta' ? 'ta' : 'en';
+    if (mode === 'pair') {
+      for (const o of sel) { if (found.has(o.id)) continue; const k = pending.indexOf(o.id); if (k >= 0) pending.splice(k, 1); else pending.push(o.id); }
+      sfx.pop();
+      if (pending.length >= 2) {
+        const [a, b] = pending.splice(0, 2);
+        const ok = pairs.some((p) => (p.a === a && p.b === b) || (p.a === b && p.b === a)) || thumbDiff(vis.objects[a].thumb, vis.objects[b].thumb) < 30;
+        if (ok) { found.add(a); found.add(b); sparkle(last.sx, last.sy, ['🎉', '⭐', '💖']); afterStep(smallPraise(lang)); pulseAt([a, b]); }
+        else { wrong++; afterStep(oops(lang)); pulseAt([a, b]); }
+      } else if (pending.length === 1) nextStep();
+      afterAction();
+    } else if (mode === 'shadow') {
+      const o = sel[0]; if (lines.some((l) => l.a === o.id || l.b === o.id)) return;
+      const first = pending[0] != null ? vis.objects[pending[0]] : null;
+      if (!first || (first.cx < 0.5) === (o.cx < 0.5)) { pending = [o.id]; sfx.pop(); nextStep(); }
+      else {
+        const [l, r] = first.cx < 0.5 ? [first, o] : [o, first];
+        const m = shadows.find((s) => s.a === l.id);
+        pending = [];
+        if (m && m.b === r.id) { lines.push({ a: l.id, b: r.id }); sparkle(last.sx, last.sy, ['🎉', '🌗', '⭐']); afterStep(smallPraise(lang)); }
+        else { wrong++; afterStep(oops(lang)); }
+      }
+      afterAction();
+    } else if (mode === 'quest') {
+      const o = sel[0], tg = quest.targets[quest.i]; if (!tg || found.has(o.id)) return;
+      const lab = labels.get(o.id);
+      if (lab && lab.i === tg.lab.i && lab.p >= 0.35) {
+        found.add(o.id); sfx.ding(); sparkle(last.sx, last.sy, ['🎉', '⭐', '🌈']); fxDraw();
+        busy = true; (async () => { await smallPraise(lang); await wordQuest(lab, o); busy = false; quest.i++; await afterAction(); if (quest.i < quest.targets.length) askTarget(); })();
+      } else { wrong++; oops(lang); if (wrong % 2 === 0) { const ids = [...labels.values()].filter((l) => l.i === tg.lab.i).map((l) => l.id); pulseAt(ids); } }
+    } else if (mode === 'odd') {
+      const o = sel[0]; if (rowsDone.has(o.row)) return;
+      const row = vis.rows[o.row];
+      if (row && row.odd != null && row.odd !== o.id) { wrong++; afterStep(oops(lang)); return; }
+      rowsDone.add(o.row); found.add(o.id);
+      sfx.ding(); sparkle(last.sx, last.sy, ['🌟', '🧠', '✨']); chip('🧠 ' + (lang === 'ta' ? 'அருமை!' : 'Great thinking!'));
+      const lab = labels.get(o.id);
+      afterStep(speakSeq(row && row.odd != null ? [{ text: QUEST.oddyes[lang], lang }, ...(lab && lab.p >= 0.5 ? [{ text: wordOf(lab), lang }] : [])] : [{ text: QUEST.smart[lang], lang }]));
+      afterAction();
+    } else {
+      const o = sel[0]; if (found.has(o.id)) return;
+      found.add(o.id); sparkle(last.sx, last.sy, ['🎉', '⭐', '🌈']); smallPraise(lang); afterAction();
+    }
+  }
+
+  function hearAt(p) {
+    const nx = p.x / cw, ny = p.y / ch, lang = info.lang === 'ta' ? 'ta' : 'en';
+    const hit = items.filter((i) => nx >= i.x - 0.01 && nx <= i.x + i.w + 0.01 && ny >= i.y - 0.01 && ny <= i.y + i.h + 0.01).sort((a, b) => a.w * a.h - b.w * b.h)[0];
+    if (hit) { flashBox = { ...hit, t: performance.now() }; speak(hit.str, isTamil(hit.str) ? 'ta' : 'en'); sfx.pop(); (function f() { fxDraw(); if (performance.now() - flashBox.t < 900) requestAnimationFrame(f); else { flashBox = null; fxDraw(); } })(); }
+    else introSpeak(true);
+    interacted = true;
+  }
+  let flashBox = null;
+
+  function hint() {
+    sfx.pop();
+    if (!vis) return;
+    if (info.mode === 'color') {
+      const left = vis.regions.filter((r) => !filled.has(r.id)); if (!left.length) return;
+      const r = rnd(left); let sx = 0, sy = 0, n = 0;
+      const m = vis.regionMap; for (let y = 0; y < vis.regH; y += 2) for (let x = 0; x < vis.regW; x += 2) if (m[y * vis.regW + x] === r.id) { sx += x; sy += y; n++; }
+      if (n) { const cx = (sx / n / vis.regW) * cw, cy = (sy / n / vis.regH) * ch; const t0 = performance.now(); (function f() { fxDraw(null, performance.now() - t0, { x: cx, y: cy }); if (performance.now() - t0 < 1600) requestAnimationFrame(f); else fxDraw(); })(); }
+    } else if (info.mode === 'pair') { const p = pairs.find((q) => !found.has(q.a)); if (p) pulseAt([p.a, p.b]); }
+    else if (info.mode === 'shadow') { const s = shadows.find((q) => !lines.some((l) => l.a === q.a)); if (s) pulseAt([s.a, s.b]); }
+    else introSpeak(true);
+  }
+
+  /* ---------- fx layer drawing ---------- */
+  function rr(g, x, y, w, hh, r) { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + hh, r); g.arcTo(x + w, y + hh, x, y + hh, r); g.arcTo(x, y + hh, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); }
+  function fxDraw(pulseIds, pulseT, pulsePoint) {
+    fc.clearRect(0, 0, cw, ch);
+    if (!vis) return;
+    const box = (o, col, glow) => { fc.save(); fc.strokeStyle = col; fc.lineWidth = cw * 0.008; fc.shadowColor = col; fc.shadowBlur = glow; rr(fc, o.x * cw - 6, o.y * ch - 6, o.w * cw + 12, o.h * ch + 12, 22); fc.stroke(); fc.restore(); };
+    const badge = (o, em) => { fc.font = `${cw * 0.05}px "Segoe UI Emoji","Noto Color Emoji"`; fc.textAlign = 'center'; fc.textBaseline = 'middle'; fc.fillText(em, o.x * cw + o.w * cw, o.y * ch); };
+    if (guideRow != null && info.mode === 'odd') { const ro = vis.objects.filter((o) => o.row === guideRow); if (ro.length) { const x0 = Math.min(...ro.map((o) => o.x)), x1 = Math.max(...ro.map((o) => o.x + o.w)), y0 = Math.min(...ro.map((o) => o.y)), y1 = Math.max(...ro.map((o) => o.y + o.h)); fc.save(); fc.fillStyle = 'rgba(255,225,0,.22)'; fc.strokeStyle = '#facc15'; fc.lineWidth = cw * 0.007; rr(fc, x0 * cw - 14, y0 * ch - 14, (x1 - x0) * cw + 28, (y1 - y0) * ch + 28, 26); fc.fill(); fc.stroke(); fc.restore(); } }
+    for (const id of found) { const o = vis.objects[id]; if (o) { box(o, '#22c55e', 16); badge(o, '✅'); } }
+    for (const id of pending) { const o = vis.objects[id]; if (o) box(o, '#38bdf8', 22); }
+    for (const l of lines) {
+      const a = vis.objects[l.a], b = vis.objects[l.b]; if (!a || !b) continue;
+      box(a, '#22c55e', 12); box(b, '#22c55e', 12);
+      fc.save(); fc.strokeStyle = '#22c55e'; fc.lineWidth = cw * 0.01; fc.lineCap = 'round'; fc.shadowColor = '#22c55e'; fc.shadowBlur = 10; fc.beginPath();
+      const x1 = (a.x + a.w) * cw, y1 = a.cy * ch, x2 = b.x * cw, y2 = b.cy * ch; fc.moveTo(x1, y1); fc.bezierCurveTo(x1 + (x2 - x1) * 0.4, y1, x1 + (x2 - x1) * 0.6, y2, x2, y2); fc.stroke(); fc.restore();
+    }
+    if (!pulseIds && guideIds) { pulseIds = guideIds; pulseT = performance.now(); }
+    if (pulseIds) { const k = 0.5 + 0.5 * Math.sin((pulseT || 0) / 90); for (const id of pulseIds) { const o = vis.objects[id]; if (o) box(o, `rgba(255,170,0,${0.4 + 0.6 * k})`, 30 * k + 6); } }
+    if (pulsePoint) { const k = 0.5 + 0.5 * Math.sin((pulseT || 0) / 100); fc.save(); fc.font = `${cw * (0.07 + 0.03 * k)}px "Segoe UI Emoji","Noto Color Emoji"`; fc.textAlign = 'center'; fc.textBaseline = 'middle'; fc.fillText('👆', pulsePoint.x, pulsePoint.y); fc.restore(); }
+    if (flashBox) { fc.save(); fc.strokeStyle = '#f97316'; fc.lineWidth = cw * 0.006; rr(fc, flashBox.x * cw - 8, flashBox.y * ch - 8, flashBox.w * cw + 16, flashBox.h * ch + 16, 14); fc.stroke(); fc.restore(); }
+    if (ptr && tool === 'find' && ptr.pts.length > 1) { // glowing lasso trail
+      fc.save(); fc.strokeStyle = '#ff6bd6'; fc.lineWidth = cw * 0.009; fc.lineCap = 'round'; fc.lineJoin = 'round'; fc.shadowColor = '#ff6bd6'; fc.shadowBlur = 18; fc.beginPath();
+      ptr.pts.forEach((p, i) => (i ? fc.lineTo(p.x, p.y) : fc.moveTo(p.x, p.y))); fc.stroke(); fc.restore();
+    }
+  }
+
+  /* ---------- say it, then spell it ---------- */
+  let qpanel = null;
+  function closeQuestPanel() { if (qpanel) { qpanel.remove(); qpanel = null; } }
+  function wordQuest(lab, obj) {
+    return new Promise(async (resolve) => {
+      closeQuestPanel(); busy = true;
+      const lang = qlang(), word = lang === 'ta' ? lab.ta : lab.en;
+      const letters = [...new Intl.Segmenter(lang === 'ta' ? 'ta' : 'en', { granularity: 'grapheme' }).segment(word)].map((g) => g.segment).filter((g) => g.trim()).map((g) => (lang === 'en' ? g.toUpperCase() : g));
+      // picture thumbnail
+      const tc = document.createElement('canvas'); tc.className = 'q-pic';
+      const bx = obj || thumbBox(lab);
+      const sw = bx.w * cw, sh = bx.h * ch, k = 160 / Math.max(sw, sh); tc.width = Math.round(sw * k); tc.height = Math.round(sh * k);
+      const g = tc.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, tc.width, tc.height);
+      g.drawImage(paintC, bx.x * cw, bx.y * ch, sw, sh, 0, 0, tc.width, tc.height); g.drawImage(inkC, bx.x * cw, bx.y * ch, sw, sh, 0, 0, tc.width, tc.height); g.globalCompositeOperation = 'multiply'; g.drawImage(baseC, bx.x * cw, bx.y * ch, sw, sh, 0, 0, tc.width, tc.height);
+      const status = h('div', { class: 'q-status' });
+      const body = h('div', { class: 'q-body' });
+      const finish = () => { closeQuestPanel(); busy = false; resolve(); };
+      qpanel = h('div', { class: 'q-overlay' }, h('div', { class: 'q-card' }, h('button', { class: 'q-close', onclick: () => { stopSpeaking(); finish(); } }, icon('close')), tc, h('div', { class: 'q-word' }, word, h('button', { class: 'q-say', onclick: () => speakSeq([{ text: word, lang }]) }, icon('speaker'))), status, body));
+      ui.append(qpanel);
+      const say = (key) => speakSeq([{ text: QUEST[key][lang], lang }]);
+      const setStatus = (t2) => (status.textContent = t2);
+
+      /* step 1 — say the word */
+      const mic = await canListen();
+      let tries = 0;
+      const spell = async () => {
+        body.replaceChildren(); setStatus(QUEST.spell[lang]);
+        const slots = h('div', { class: 'q-slots' }, letters.map(() => h('span', { class: 'q-slot' })));
+        const tiles = h('div', { class: 'q-tiles' });
+        let pos = 0;
+        const order = letters.map((l, i) => ({ l, i })).sort(() => Math.random() - 0.5);
+        order.forEach(({ l }) => {
+          const b = h('button', { class: 'q-tile', onclick: async () => {
+            if (b.disabled) return;
+            if (l === letters[pos]) {
+              b.disabled = true; b.classList.add('used'); slots.children[pos].textContent = l; slots.children[pos].classList.add('ok'); pos++; sfx.pop(); sparkle(b.getBoundingClientRect().x + 20, b.getBoundingClientRect().y, ['✨', '⭐']);
+              if (pos >= letters.length) {
+                sfx.tada(); confetti(110); setStatus('🎉 ' + QUEST.spelled[lang]);
+                await speakSeq([{ text: l, lang }, { text: QUEST.spelled[lang], lang }, { text: word, lang }]);
+                await sleep(300); finish();
+              } else speakSeq([{ text: l, lang }]);
+            } else { b.classList.add('shake'); setTimeout(() => b.classList.remove('shake'), 400); sfx.oops(); speakSeq([{ text: QUEST.wrongletter[lang], lang }]); }
+          } }, l);
+          tiles.append(b);
+        });
+        body.append(slots, tiles);
+        await speakSeq([{ text: QUEST.spell[lang], lang }]);
+      };
+      const heardIt = async () => { setStatus(QUEST.heard[lang]); sfx.ding(); confetti(50); await speakSeq([{ text: QUEST.heard[lang], lang }]); spell(); };
+      const micBtn = h('button', { class: 'q-mic', onclick: async () => {
+        micBtn.classList.add('live'); setStatus(QUEST.listening[lang]); stopSpeaking();
+        const r = await listenOnce(lang); micBtn.classList.remove('live');
+        if (r.length && matchesWord(r, word)) return heardIt();
+        tries++;
+        if (!r.length) { setStatus(QUEST.noreco[lang]); await say('noreco'); } else { setStatus(QUEST.retry[lang]); await say('retry'); }
+        if (tries >= 3) { skipBtn.style.display = ''; skipBtn.classList.add('pulse'); }
+      } }, icon('mic'));
+      let asked = false;
+      const skipBtn = h('button', { class: 'q-skip', onclick: () => { if (!mic && !asked) { asked = true; setStatus(QUEST.saywith[lang]); say('saywith'); return; } heardIt(); } }, icon('tick', 'sm'), (lang === 'ta' ? 'சொல்லிவிட்டேன்' : 'I said it'));
+      if (mic) skipBtn.style.display = 'none'; // the child has to really say it (button appears after 3 tries)
+      body.append(mic ? micBtn : '', skipBtn);
+      setStatus(QUEST.saywith[lang]);
+      const other = langsFor(lang).filter((l) => l !== lang)[0];
+      if (other) await speakSeq([{ text: QUEST.thisis[other], lang: other }, { text: other === 'ta' ? lab.ta : lab.en, lang: other }]);
+      await speakSeq([{ text: QUEST.thisis[lang], lang }, { text: word, lang }, { text: QUEST.saywith[lang], lang }, { text: word, lang }]);
+    });
+  }
+
+  /* ---------- navigation ---------- */
+  async function go(d) { const n = pageIdx + d; if (n < 0 || n >= src.numPages) { sfx.oops(); return; } await loadPage(n); }
+  async function exit() { stopSpeaking(); await saveLayers(); ro.disconnect(); removeEventListener('resize', fit); onExit(); }
+  function pickPage() {
+    const N = src.numPages;
+    const grid = h('div', { class: 'pgrid' });
+    const ov = h('div', { class: 'overlay', onclick: (e) => e.target === ov && ov.remove() }, h('div', { class: 'popup wide' }, h('h2', {}, t('pickPage')), grid, h('button', { class: 'btn alt', onclick: () => ov.remove() }, t('close'))));
+    document.body.append(ov);
+    (async () => {
+      for (let i = 0; i < N; i++) {
+        const cell = h('button', { class: 'pcell' + (prog.done[i] ? ' done' : '') + (i === pageIdx ? ' cur' : ''), onclick: () => { ov.remove(); loadPage(i); } }, h('span', { class: 'pn' }, String(i + 1)), prog.done[i] ? h('span', { class: 'pd' }, '⭐') : null);
+        grid.append(cell);
+        try { const c = await src.render(i, 180); if (!ov.isConnected) return; c.className = 'pthumb'; cell.prepend(c); } catch {}
+      }
+    })();
+  }
+
+  window.__hp = () => ({ dbg: { area: areaRatio(), rcount, areaOf, regions: vis && vis.regions.map((r) => [r.id, +r.frac.toFixed(3)]) }, pageWord: pageWord && pageWord.en + ':' + pageWord.ta, labels: [...labels.values()].map((l) => l.id + ':' + l.en + ':' + l.p.toFixed(2)), odd: vis && vis.rows.map((r) => r.odd), quest: quest.targets.map((q) => q.lab.en), info, vis: vis && { objects: vis.objects.map((o) => ({ id: o.id, row: o.row, x: +o.x.toFixed(3), y: +o.y.toFixed(3), w: +o.w.toFixed(3), h: +o.h.toFixed(3) })), regions: vis.regions.length, rows: vis.rows.length }, pairs, shadows, tool, have: have(), need: need(), items: items.length });
+  loadPage(startPage);
+  return { exit, destroy() { ro.disconnect(); removeEventListener('resize', fit); stopSpeaking(); } };
+}

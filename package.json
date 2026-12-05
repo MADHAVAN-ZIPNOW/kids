@@ -1,0 +1,25 @@
+{
+  "name": "happy-pages",
+  "version": "1.0.0",
+  "description": "",
+  "scripts": {
+    "start": "node server.js",
+    "cap:sync": "npx cap sync android"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "dependencies": {
+    "@capacitor-community/speech-recognition": "^6.0.1",
+    "@capacitor-community/text-to-speech": "^6.0.0",
+    "@capacitor/android": "^6.2.4",
+    "@capacitor/app": "^6.0.3",
+    "@capacitor/cli": "^6.2.4",
+    "@capacitor/core": "^6.2.4",
+    "@xenova/transformers": "^2.17.2",
+    "pdfjs-dist": "^3.11.174",
+    "tesseract.js": "^5.1.1"
+  },
+  "private": true
+}

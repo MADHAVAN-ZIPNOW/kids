@@ -1,0 +1,102 @@
+// core.js — storage (IndexedDB), settings, i18n strings, tiny helpers
+export const $ = (s, r = document) => r.querySelector(s);
+export const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+export function h(tag, attrs = {}, ...kids) {
+  const el = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs || {})) {
+    if (k === 'class') el.className = v;
+    else if (k === 'html') el.innerHTML = v;
+    else if (k.startsWith('on')) el.addEventListener(k.slice(2), v);
+    else if (v !== false && v != null) el.setAttribute(k, v === true ? '' : v);
+  }
+  for (const kid of kids.flat()) if (kid != null && kid !== false) el.append(kid.nodeType ? kid : document.createTextNode(kid));
+  return el;
+}
+export const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+export const rnd = (a) => a[Math.floor(Math.random() * a.length)];
+export const isTamil = (s) => /[஀-௿]/.test(s || '');
+
+/* ---------- IndexedDB ---------- */
+let dbp;
+function db() {
+  if (!dbp) dbp = new Promise((res, rej) => {
+    const r = indexedDB.open('happypages', 1);
+    r.onupgradeneeded = () => {
+      const d = r.result;
+      d.createObjectStore('books', { keyPath: 'id' });
+      d.createObjectStore('kv');
+    };
+    r.onsuccess = () => res(r.result);
+    r.onerror = () => rej(r.error);
+  });
+  return dbp;
+}
+async function tx(store, mode, fn) {
+  const d = await db();
+  return new Promise((res, rej) => {
+    const t = d.transaction(store, mode);
+    const out = fn(t.objectStore(store));
+    t.oncomplete = () => res(out && 'result' in out ? out.result : undefined);
+    t.onerror = () => rej(t.error);
+  });
+}
+export const store = {
+  books: () => tx('books', 'readonly', (s) => s.getAll()),
+  putBook: (b) => tx('books', 'readwrite', (s) => s.put(b)),
+  delBook: (id) => tx('books', 'readwrite', (s) => s.delete(id)),
+  get: (k) => tx('kv', 'readonly', (s) => s.get(k)),
+  set: (k, v) => tx('kv', 'readwrite', (s) => s.put(v, k)),
+  del: (k) => tx('kv', 'readwrite', (s) => s.delete(k)),
+};
+
+/* ---------- settings ---------- */
+export const settings = {
+  name: '',
+  avatar: '🦄',
+  voice: 'girl', // girl | boy
+  ui: 'en', // en | ta
+  sound: true,
+  theme: 'garden',
+  teach: 'auto', // auto (page language) | en | ta | both
+  ...JSON.parse(localStorage.getItem('hp.settings') || '{}'),
+};
+export function saveSettings() { localStorage.setItem('hp.settings', JSON.stringify(settings)); }
+
+/* ---------- strings ---------- */
+const S = {
+  en: {
+    hi: 'Hi', addBook: 'Add a Book', addHint: 'Pick any PDF or pictures — I will turn it into a game!',
+    myBooks: 'My Magic Books', stars: 'Stars', pages: 'pages', play: 'Play', cert: 'Certificate',
+    settings: 'Settings', yourName: 'What is your name?', start: "Let's go!", save: 'Save',
+    teachLang: 'Voice speaks', auto: 'Same as book', both: 'Both', girl: 'Girl voice', boy: 'Boy voice', language: 'App language', sound: 'Sounds', next: 'Next', again: 'Play again',
+    home: 'Home', fill: 'Colour', draw: 'Draw', rainbow: 'Rainbow', stickers: 'Stickers', erase: 'Erase', undo: 'Undo',
+    find: 'Find', hear: 'Listen', done: 'Done', delete: 'Delete', cancel: 'Cancel', pickPage: 'Pick a page',
+    magic: 'Making your book magical', download: 'Save picture', print: 'Print', close: 'Close',
+    certTitle: 'Certificate of Achievement', certBody: 'has completed the book', certStars: 'Stars collected',
+    teacher: 'Happy Pages Owl', proud: 'We are so proud of you!', sample: 'Sample book', yours: 'Your book',
+    noTamilVoice: 'This device has no Tamil voice yet. Install a Tamil voice in your device settings so I can speak Tamil.',
+    wide: 'Colour inside a shape! Or try drawing 🖍️', tapWhite: 'Tap a white space!',
+    previewCert: 'Preview certificate', resetProg: 'Reset all progress', dropHere: 'Drop your book here!',
+    onlyPdf: 'Please choose a PDF or a picture.', loading: 'Opening…', page: 'Page', of: 'of', locked: 'Finish the pages to win it!',
+    grownups: 'Grown-ups', confirmDel: 'Remove this book?',
+  },
+  ta: {
+    hi: 'வணக்கம்', addBook: 'புத்தகம் சேர்', addHint: 'எந்த PDF அல்லது படத்தையும் தேர்ந்தெடு — நான் அதை விளையாட்டாக மாற்றுவேன்!',
+    myBooks: 'என் மாய புத்தகங்கள்', stars: 'நட்சத்திரங்கள்', pages: 'பக்கங்கள்', play: 'விளையாடு', cert: 'சான்றிதழ்',
+    settings: 'அமைப்புகள்', yourName: 'உன் பெயர் என்ன?', start: 'போகலாம்!', save: 'சேமி',
+    teachLang: 'குரல் மொழி', auto: 'புத்தக மொழி', both: 'இரண்டும்', girl: 'பெண் குரல்', boy: 'ஆண் குரல்', language: 'மொழி', sound: 'ஒலிகள்', next: 'அடுத்து', again: 'மீண்டும்',
+    home: 'முகப்பு', fill: 'வண்ணம்', draw: 'வரை', rainbow: 'வானவில்', stickers: 'ஸ்டிக்கர்', erase: 'அழி', undo: 'திரும்ப',
+    find: 'கண்டுபிடி', hear: 'கேள்', done: 'முடிந்தது', delete: 'நீக்கு', cancel: 'வேண்டாம்', pickPage: 'பக்கத்தைத் தேர்ந்தெடு',
+    magic: 'உன் புத்தகத்தை மாயமாக்குகிறேன்', download: 'படம் சேமி', print: 'அச்சிடு', close: 'மூடு',
+    certTitle: 'சாதனைச் சான்றிதழ்', certBody: 'இந்த புத்தகத்தை முடித்துவிட்டார்', certStars: 'சேகரித்த நட்சத்திரங்கள்',
+    teacher: 'மகிழ்ச்சிப் பக்கங்கள் ஆந்தை', proud: 'உன்னைப் பற்றி பெருமைப்படுகிறோம்!', sample: 'மாதிரி புத்தகம்', yours: 'உன் புத்தகம்',
+    noTamilVoice: 'இந்த சாதனத்தில் தமிழ் குரல் இல்லை. தமிழ் குரலை நிறுவினால் நான் தமிழில் பேசுவேன்.',
+    wide: 'வடிவத்தின் உள்ளே வண்ணம் தீட்டு! அல்லது வரை 🖍️', tapWhite: 'வெள்ளை இடத்தைத் தொடு!',
+    previewCert: 'சான்றிதழ் முன்னோட்டம்', resetProg: 'அனைத்தையும் மீட்டமை', dropHere: 'புத்தகத்தை இங்கே விடு!',
+    onlyPdf: 'PDF அல்லது படத்தைத் தேர்ந்தெடு.', loading: 'திறக்கிறது…', page: 'பக்கம்', of: '/', locked: 'பக்கங்களை முடித்தால் கிடைக்கும்!',
+    grownups: 'பெரியவர்கள்', confirmDel: 'இந்த புத்தகத்தை நீக்கவா?',
+  },
+};
+export const t = (k) => (S[settings.ui] && S[settings.ui][k]) || S.en[k] || k;
+
+export { PRAISE, SMALLPRAISE, OOPS } from './phrases.js';
