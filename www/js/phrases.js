@@ -20,10 +20,12 @@ export const PROMPTS = {
   odd: { en: 'Which one does not belong? Circle the odd one out in every row!', ta: 'எது வேறுபட்டது? ஒவ்வொரு வரிசையிலும் வேறுபட்ட படத்தைச் சுற்றி வட்டமிடு!' },
   missing: { en: 'Look carefully! Circle the pictures you find.', ta: 'கவனமாகப் பார்! கண்டுபிடித்த படங்களைச் சுற்றி வட்டமிடு.' },
   hunt: { en: 'Treasure hunt! Circle the pictures you can find.', ta: 'புதையல் வேட்டை! கண்ணில் படும் படங்களைச் சுற்றி வட்டமிடு.' },
-  read: { en: 'Listen to the story! Tap any line to hear it again.', ta: 'கதையைக் கேள்! எந்த வரியைத் தொட்டாலும் மீண்டும் கேட்கலாம்.' },
+  read: { en: 'Listen to the rhyme, then sing along!', ta: 'பாடலைக் கேள், பிறகு சேர்ந்து பாடு!' },
   quest: { en: 'Picture quest! Listen, then tap the picture I ask for.', ta: 'படப் போட்டி! கேட்டு, நான் கேட்கும் படத்தைத் தொடு.' },
 };
 export const QUEST = {
+  singNow: { en: 'Now you sing with me!', ta: 'இப்போது என்னோடு சேர்ந்து பாடு!' },
+  nextRhyme: { en: 'Next rhyme!', ta: 'அடுத்த பாடல்!' },
   readTap: { en: 'Tap a line to hear it!', ta: 'ஒரு வரியைத் தொட்டுக் கேள்!' },
   readDone: { en: 'Great reading!', ta: 'அருமையாகப் படித்தாய்!' },
   find: { en: 'Find the', ta: 'கண்டுபிடி' },

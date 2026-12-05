@@ -258,7 +258,8 @@ export function openStudio(root, { book, src, startPage = 0, progress, cat = '',
     });
     list.forEach((l) => labels.set(l.id, l)); labelsReady = true;
     const lang = cl.lang === 'ta' ? 'ta' : 'en';
-    const steps = cl.lesson && Array.isArray(cl.lesson.steps) ? cl.lesson.steps.filter((q) => q && q.type && q.say) : [];
+    if (cat === 'rhymes' && textLines().length >= 1) { if (info.mode !== 'read') applyMode({ mode: 'read', lang }); info.lang = lang; readPage(my); return; }
+    const steps = cl.mode === 'read' && cat === 'rhymes' ? [] : cl.lesson && Array.isArray(cl.lesson.steps) ? cl.lesson.steps.filter((q) => q && q.type && q.say) : [];
     if (steps.length) {
       const m = ['color', 'trace', 'free', 'read'].includes(cl.mode) ? cl.mode : 'free';
       if (m !== info.mode) applyMode({ mode: m, lang }); info.lang = lang; lesson = { steps, i: 0 };
@@ -273,6 +274,7 @@ export function openStudio(root, { book, src, startPage = 0, progress, cat = '',
   }
   async function startLabeling(my, base) {
     try {
+      if (cat === 'rhymes' && textLines().length >= 3) { claudeWait = false; stepText = ''; if (info.mode !== 'read') applyMode({ mode: 'read', lang: isTamil(items.map((q) => q.str).join('')) ? 'ta' : 'en' }); introSpeak(false); return; }
       if (claudeWait) { stepText = QUEST.thinking[qlang()]; updateHud(); }
       const cl = await claudeAnalyze(base, my);
       if (my !== loadToken) return;
@@ -476,6 +478,9 @@ export function openStudio(root, { book, src, startPage = 0, progress, cat = '',
     const wantCert = enough && !prog.cert;
     if (wantCert) prog.cert = Date.now();
     onSaveProgress(prog);
+    if (info.mode === 'read' && !lesson && !wantCert && pageIdx + 1 < N) { // rhymes: no popup, just on to the next page
+      const lt = loadToken; chip(QUEST.nextRhyme[qlang()]); await sleep(900); if (lt === loadToken) loadPage(pageIdx + 1); return;
+    }
     const nextIdx = nextTodo();
     const sub = info.mode === 'trace' ? QUEST.subtrace[qlang()] : info.mode === 'color' ? QUEST.subcolor[qlang()] : '';
     celebrate({
@@ -870,15 +875,19 @@ export function openStudio(root, { book, src, startPage = 0, progress, cat = '',
   }
   async function readPage(my) {
     const id = ++readSeq; const L = textLines().filter((l) => l.w * l.h > 0);
-    for (const l of L) { if (id !== readSeq || my !== loadToken) return; await speakLine(l); await sleep(150); }
+    const rounds = L.length >= 3 ? 2 : 1;
+    for (let r = 0; r < rounds; r++) {
+      if (r === 1) { flashBox = null; fxDraw(); await speakSeq([{ text: QUEST.singNow[qlang()], lang: qlang() }]); await sleep(300); }
+      for (const l of L) { if (id !== readSeq || my !== loadToken) return; await speakLine(l); await sleep(r ? 350 : 150); }
+    }
     if (id !== readSeq || my !== loadToken) return;
     flashBox = null; fxDraw(); interacted = true; readTaps = Math.max(readTaps, 3);
-    if (!completed && !lesson) { completed = true; await speakSeq([{ text: QUEST.readDone[qlang()], lang: qlang() }]); finishPage(); }
+    if (!completed && !lesson) { completed = true; finishPage(); }
   }
   function hearAt(p) {
     if (lesson && lessonTap(p)) { interacted = true; return; }
     const nx = p.x / cw, ny = p.y / ch, lang = info.lang === 'ta' ? 'ta' : 'en';
-    if (info.mode === 'read') { const L = textLines().find((l) => nx >= l.x - 0.02 && nx <= l.x + l.w + 0.02 && ny >= l.y - 0.015 && ny <= l.y + l.h + 0.015); if (L) { readTaps++; speakLine(L); interacted = true; updateHud(); if (readTaps >= 3 && !completed && !lesson) { completed = true; setTimeout(() => finishPage(), 1800); } } else introSpeak(true); return; }
+    if (info.mode === 'read') return; // rhymes: tapping words does nothing
     const hit = items.filter((i) => nx >= i.x - 0.01 && nx <= i.x + i.w + 0.01 && ny >= i.y - 0.01 && ny <= i.y + i.h + 0.01).sort((a, b) => a.w * a.h - b.w * b.h)[0];
     if (hit) { flashBox = { ...hit, t: performance.now() }; speak(hit.str, isTamil(hit.str) ? 'ta' : 'en'); sfx.pop(); (function f() { fxDraw(); if (performance.now() - flashBox.t < 900) requestAnimationFrame(f); else { flashBox = null; fxDraw(); } })(); }
     else introSpeak(true);
