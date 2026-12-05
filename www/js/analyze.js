@@ -78,8 +78,12 @@ export function analyzeVisual(canvas, textItems = []) {
   const { lab: regionMap, n: rn } = label(white, w, h);
   const area = new Int32Array(rn + 1);
   for (let i = 0; i < N; i++) if (regionMap[i]) area[regionMap[i]]++;
+  const rb = Array.from({ length: rn + 1 }, () => ({ x0: w, y0: h, x1: -1, y1: -1 }));
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const id = regionMap[y * w + x]; if (!id) continue; const o = rb[id]; if (x < o.x0) o.x0 = x; if (x > o.x1) o.x1 = x; if (y < o.y0) o.y0 = y; if (y > o.y1) o.y1 = y; }
   const regions = [];
-  for (let id = 1; id <= rn; id++) { const f = area[id] / N; if (f >= 0.0025 && f <= 0.55) regions.push({ id, frac: f }); }
+  for (let id = 1; id <= rn; id++) { const f = area[id] / N; if (f >= 0.0025 && f <= 0.55) regions.push({ id, frac: f, bb: rb[id] }); }
+  // a region that sits entirely inside a bigger region's box is a "hole" (the inside of a D, A, O, 8 ...): the letter itself is what gets coloured
+  for (const r of regions) r.inside = regions.some((o) => o !== r && o.frac > r.frac * 1.2 && o.bb.x0 <= r.bb.x0 + 1 && o.bb.y0 <= r.bb.y0 + 1 && o.bb.x1 >= r.bb.x1 - 1 && o.bb.y1 >= r.bb.y1 - 1);
 
   /* ----- picture objects ----- */
   const grown = dilate(ink, w, h, 2);

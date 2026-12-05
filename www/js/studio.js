@@ -131,7 +131,7 @@ export function openStudio(root, { book, src, startPage = 0, progress, cat = '',
 
   /* ---------- page loading ---------- */
   async function loadPage(i) {
-    const my = ++loadToken; readSeq++; readTaps = 0; flashBox = null; lesson = null; lessonBar.replaceChildren(); claudeWait = claudeBase() !== null;
+    const my = ++loadToken; readSeq++; readTaps = 0; flashBox = null; lesson = null; claudeInside = false; checks = 0; moreCount = 0; clearTimeout(checkTimer); lessonBar.replaceChildren(); claudeWait = claudeBase() !== null;
     await saveLayers();
     pageIdx = i; prog.last = i; onSaveProgress(prog);
     stage.classList.add('loading');
@@ -194,7 +194,9 @@ export function openStudio(root, { book, src, startPage = 0, progress, cat = '',
     mascot.replaceChildren(rnd([0, 1, 2]) === 0 ? icon('owl') : avatar(rnd(['bear', 'dog', 'bunny', 'panda', 'cat'])));
     updateHud();
   }
-  const sizable = () => vis.regions.filter((r) => r.frac >= 0.004 && r.frac <= 0.35);
+  let claudeInside = false;
+  const skipInside = () => claudeInside || ['alphabet', 'numbers'].includes(cat);
+  const sizable = () => vis.regions.filter((r) => r.frac >= 0.004 && r.frac <= 0.35 && !(skipInside() && r.inside));
 
   /* ---------- game picker: the child can switch the game on any page ---------- */
   function availableGames() {
@@ -270,6 +272,7 @@ export function openStudio(root, { book, src, startPage = 0, progress, cat = '',
     });
     list.forEach((l) => labels.set(l.id, l)); labelsReady = true;
     const lang = cl.lang === 'ta' ? 'ta' : 'en';
+    if (cl.ignoreInside) { claudeInside = true; updateHud(); }
     if (cat === 'rhymes' && textLines().length >= 1) { if (info.mode !== 'read') applyMode({ mode: 'read', lang }); info.lang = lang; readPage(my); return; }
     const steps = cl.mode === 'read' && cat === 'rhymes' ? [] : cl.lesson && Array.isArray(cl.lesson.steps) ? cl.lesson.steps.filter((q) => q && q.type && q.say) : [];
     if (steps.length) {
@@ -471,13 +474,14 @@ export function openStudio(root, { book, src, startPage = 0, progress, cat = '',
     titleEl.dataset.hud = hudText.textContent + (hudCount.textContent ? '  ' + hudCount.textContent : '');
   }
   async function afterAction() {
-    interacted = true; updateHud(); scheduleSave();
+    interacted = true; updateHud(); scheduleSave(); scheduleCheck();
     if (info.mode === 'color' && !completed && ratio() >= 1) { completed = true; await sleep(700); finishPage(); return; }
     if (manual()) { if (!nudged && ratio() >= 0.85) { nudged = true; chip('✅ ' + (qlang() === 'ta' ? 'முடிந்ததும் ✅ தொடு!' : 'Tap ✅ when you are finished!')); tell('traceDone'); } return; }
     if (!completed && ratio() >= 1) { completed = true; await sleep(450); finishPage(); }
   }
   async function onDone() {
     if (completed) return;
+    if (!lesson && claudeBase() !== null && moreCount < 2) { const r = await claudeCheck(true); if (r === 'done') return; if (r === 'more') { moreCount++; return; } }
     if (ratio() < 0.5) { sfx.oops(); chip('🖍️ ' + (qlang() === 'ta' ? 'இன்னும் கொஞ்சம் வண்ணம் தீட்டு!' : 'A little more first!'), false); speakSeq([{ text: QUEST.keep[qlang()], lang: qlang() }]); return; }
     completed = true; finishPage();
   }
@@ -860,6 +864,35 @@ export function openStudio(root, { book, src, startPage = 0, progress, cat = '',
     const nx = p.x / cw, ny = p.y / ch, t = st.target, pad = 0.03;
     if (nx >= t.x - pad && nx <= t.x + t.w + pad && ny >= t.y - pad && ny <= t.y + t.h + pad) { flashBox = { ...t, t: performance.now() }; fxDraw(); lessonNext(); } else { wrong++; oops(qlang()); }
     return true;
+  }
+
+
+  /* ---------- the teacher watches the child's work: Claude looks at the page and says if it is done, or what is left ---------- */
+  let checks = 0, checkTimer = 0, checking = false, moreCount = 0;
+  function compositeWork() {
+    const k = Math.min(1, 900 / cw), c = document.createElement('canvas'); c.width = Math.round(cw * k); c.height = Math.round(ch * k);
+    const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(paintC, 0, 0, c.width, c.height);
+    g.globalCompositeOperation = 'multiply'; g.drawImage(baseC, 0, 0, c.width, c.height); g.globalCompositeOperation = 'source-over'; g.drawImage(inkC, 0, 0, c.width, c.height); return c;
+  }
+  async function claudeCheck(manual) { // -> 'done' | 'more' | 'err'
+    const b = claudeBase(); if (b === null || completed || checking || lesson) return 'err';
+    if (!manual && checks >= 3) return 'err';
+    checking = true; checks++; const lt = loadToken, lang = qlang();
+    if (manual) chip(lang === 'ta' ? 'ஆசிரியர் பார்க்கிறார்…' : 'Teacher is looking…');
+    const ctl = new AbortController(), to = setTimeout(() => ctl.abort(), 120000);
+    try {
+      const res = await fetch(b + '/api/check', { method: 'POST', signal: ctl.signal, headers: { 'x-hp-key': window.__hpKey || '', 'x-hp-device': hpDevice() }, body: JSON.stringify({ title: book.title, cat, task: stepText || (PROMPTS[info.mode] || PROMPTS.color).en, text: items.map((i) => i.str).join(' ').slice(0, 300), image: compositeWork().toDataURL('image/jpeg', 0.8).split(',')[1] }) });
+      if (!res.ok) return 'err'; const r = await res.json(); if (lt !== loadToken || !r) return 'err';
+      const say = r.say && (r.say[lang] || r.say.en);
+      if (r.done) { completed = true; if (say) { stepText = say; updateHud(); await speak(say, lang); } if (lt === loadToken) finishPage(); return 'done'; }
+      if (say) { stepText = say; updateHud(); speak(say, lang); }
+      return 'more';
+    } catch { return 'err'; } finally { clearTimeout(to); checking = false; }
+  }
+  function scheduleCheck() {
+    clearTimeout(checkTimer);
+    if (!['color', 'free', 'trace'].includes(info.mode) || lesson || completed || claudeBase() === null || ratio() < 0.3) return;
+    checkTimer = setTimeout(() => claudeCheck(false), 4500);
   }
 
   /* ---------- reading mode: text pages (rhymes, stories) read aloud line by line ---------- */

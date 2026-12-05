@@ -39,8 +39,13 @@ Each step is one of:
 "say" is what you speak aloud: warm, very short sentences a 3-year-old understands, in BOTH "en" and "ta" (Tamil script). Do not mention "tap the button"; speak like a teacher.
 For "read" pages the child first hears the page read aloud, then you ask 1-3 "choose"/"tap"/"tell" questions about it.
 Also list the pictures (for tap targets) so the app can place them: english name (lowercase simple noun), tamil name, bounding box x,y,w,h as fractions (x,y top-left).
+Set "ignoreInside": true when the page is a big outlined letter/number/shape whose inner empty holes (inside of D, A, O, 8...) should NOT be coloured.
 Reply with ONLY compact JSON, no markdown:
-{"mode":"...","lang":"en|ta","summary":"one short sentence","pictures":[{"en":"apple","ta":"ஆப்பிள்","x":0.1,"y":0.2,"w":0.3,"h":0.25}],"lesson":{"steps":[ ... ]}}`;
+{"mode":"...","lang":"en|ta","ignoreInside":false,"summary":"one short sentence","pictures":[{"en":"apple","ta":"ஆப்பிள்","x":0.1,"y":0.2,"w":0.3,"h":0.25}],"lesson":{"steps":[ ... ]}}`;
+const CHECKPROMPT = (m, file) => `You are the teacher in "Happy Pages", a kids' app (ages 2-6). Use the Read tool to look at the page the child just worked on: ${file}
+Book: "${m.title || ''}". Shelf: "${m.cat || ''}". The child was asked to: ${JSON.stringify(m.task || 'colour or trace the page')}. Page text: ${JSON.stringify((m.text || '').slice(0, 400))}
+Judge the child's work like a kind teacher of toddlers: is it done well enough to move on? Be generous: about 80% coloured or traced is fine; ignore tiny gaps, wobbly lines, and the empty inside holes of outlined letters/numbers (they are not meant to be coloured). If something clear is missing, name exactly what.
+Reply with ONLY compact JSON, no markdown: {"done":true|false,"say":{"en":"one warm short sentence: praise if done, otherwise exactly what is left to do","ta":"the same in Tamil"}}`;
 const BOOKPROMPT = (m, file) => `You are the librarian of "Happy Pages", a kids' learning app (ages 2-6, English + Tamil). A parent just uploaded a book. Use the Read tool to look at this contact sheet of its pages (cover and sample pages): ${file}
 File name / title: "${m.title || ''}".
 Decide which shelf (category) the book belongs on, by what the book is really FOR:
@@ -63,7 +68,7 @@ function askClaude(m, kind) {
     let out = '', err = ''; const to = setTimeout(() => { cp.kill(); reject(new Error('timeout')); }, 120000);
     cp.stdout.on('data', (d) => (out += d)); cp.stderr.on('data', (d) => (err += d));
     cp.on('close', () => { clearTimeout(to); try { fs.unlinkSync(img); } catch {} const j = out.match(/\{[\s\S]*\}/); if (!j) return reject(new Error(err || 'no json')); try { JSON.parse(j[0]); } catch (e) { return reject(e); } fs.writeFileSync(cf, j[0]); resolve(j[0]); });
-    cp.stdin.end((kind === 'book' ? BOOKPROMPT : PROMPT)(m, path.join(cacheDir, key + '.jpg')));
+    cp.stdin.end((kind === 'book' ? BOOKPROMPT : kind === 'check' ? CHECKPROMPT : PROMPT)(m, path.join(cacheDir, key + '.jpg')));
   });
   const r = busy.then(run, run); busy = r.catch(() => {}); return r;
 }
@@ -81,10 +86,10 @@ http.createServer((req, res) => {
     cp.on('close', (c) => { if (c === 0 && fs.existsSync(f) && fs.statSync(f).size > 600) send(); else { res.writeHead(500, H); res.end(); } });
     return;
   }
-  if (req.method === 'POST' && (req.url === '/api/page' || req.url === '/api/book')) {
+  if (req.method === 'POST' && (req.url === '/api/page' || req.url === '/api/book' || req.url === '/api/check')) {
     const devs = (process.env.HP_DEVICES || '').split(',').map((x) => x.trim()).filter(Boolean), guarded = process.env.HP_SECRET || devs.length;
     if (guarded && !(process.env.HP_SECRET && req.headers['x-hp-key'] === process.env.HP_SECRET) && !devs.includes(String(req.headers['x-hp-device'] || ''))) { res.writeHead(401, { 'Access-Control-Allow-Origin': '*' }); return res.end('locked'); }
-    const kind = req.url === '/api/book' ? 'book' : 'page';
+    const kind = req.url === '/api/book' ? 'book' : req.url === '/api/check' ? 'check' : 'page';
     let body = ''; req.on('data', (d) => { body += d; if (body.length > 8e6) req.destroy(); });
     req.on('end', async () => {
       const H = { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': '*' };
