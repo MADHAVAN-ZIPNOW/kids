@@ -478,8 +478,8 @@ export function openStudio(root, { book, src, startPage = 0, progress, cat = '',
     const wantCert = enough && !prog.cert;
     if (wantCert) prog.cert = Date.now();
     onSaveProgress(prog);
-    if (info.mode === 'read' && !lesson && !wantCert && pageIdx + 1 < N) { // rhymes: no popup, just on to the next page
-      const lt = loadToken; chip(QUEST.nextRhyme[qlang()]); await sleep(900); if (lt === loadToken) loadPage(pageIdx + 1); return;
+    if (!wantCert && pageIdx + 1 < N) { // no popup after every page: a quick cheer, then on to the next page
+      const lt = loadToken; sfx.ding(); confetti(40); chip(qlang() === 'ta' ? 'அருமை! அடுத்த பக்கம்' : 'Great job! Next page'); try { await smallPraise(qlang()); } catch {} await sleep(500); if (lt === loadToken) loadPage(pageIdx + 1); return;
     }
     const nextIdx = nextTodo();
     const sub = info.mode === 'trace' ? QUEST.subtrace[qlang()] : info.mode === 'color' ? QUEST.subcolor[qlang()] : '';
@@ -829,7 +829,14 @@ export function openStudio(root, { book, src, startPage = 0, progress, cat = '',
       lessonBar.replaceChildren(...opts.map((o) => lbtn(sayOf(o), (e) => { if (o.correct) { e.target.classList.add('ok'); lessonNext(); } else { e.target.classList.add('no'); wrong++; oops(qlang()); } })));
     }
     else if (st.type === 'tap') { /* handled in hearAt */ }
-    else if (st.type === 'do') { lessonBar.replaceChildren(lbtn(ta ? 'முடிந்தது' : "I'm done!", () => lessonNext(), 'go')); }
+    else if (st.type === 'do') {
+      const ink0 = inkLen, fill0 = filled.size;
+      lessonBar.replaceChildren(lbtn(ta ? 'முடிந்தது' : "I'm done!", () => {
+        const worked = inkLen - ink0 > cw * 0.4 || filled.size > fill0;
+        if (!worked) { wrong++; oops(qlang()); chip(ta ? 'முதலில் செய்து பார்!' : 'Try it first!', false); return; }
+        lessonNext();
+      }, 'go'));
+    }
     else if (st.type === 'speak' || st.type === 'spell') {
       await sp; if (my !== loadToken || !lesson) return;
       const w = st.word || {}; lessonBar.replaceChildren(); await wordQuest({ id: -99, p: 1, i: -1, en: w.en || '', ta: w.ta || w.en || '', cat: '', cats: {}, alts: [] }); if (my === loadToken && lesson) lessonNext(false);
