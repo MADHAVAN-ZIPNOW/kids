@@ -1,6 +1,6 @@
 // studio.js — the interactive page: colouring, drawing/tracing, find-games, voiceover, celebrations
 import { h, $, store, settings, t, isTamil, rnd, sleep, noEmo , hpDevice } from './core.js';
-import { speak, speakSeq, stopSpeaking, langsFor } from './voice.js';
+import { speak, speakSeq, stopSpeaking, langsFor, preloadSpeech, playMelody, stopMelody } from './voice.js';
 import { canListen, listenOnce, matchesWord } from './listen.js';
 import { nameCrop, loadVocab } from './vision.js';
 import { QUEST } from './phrases.js';
@@ -446,11 +446,11 @@ export function openStudio(root, { book, src, startPage = 0, progress, cat = '',
     return tot ? got / tot : 0;
   }
   function ratio() {
-    if (info.mode === 'color') return Math.min(1, have() / need());
+    if (info.mode === 'color') return Math.min(1, Math.max(have() / need(), areaRatio() / 0.9)); // done when the shapes OR ~90% of the colourable area is coloured (a tiny leftover hole must not block the page)
     if (lesson) return Math.min(1, lesson.i / lesson.steps.length);
     if (info.mode === 'read') return Math.min(1, readTaps / 3);
     if (info.mode === 'trace') return Math.min(1, inkLen / (cw * 8));
-    if (info.mode === 'free') return Math.min(1, sizable().length >= 1 ? have() / need() : Math.max(have() / need(), inkLen / 6000));
+    if (info.mode === 'free') return Math.min(1, sizable().length >= 1 ? Math.max(have() / need(), areaRatio() / 0.9) : Math.max(have() / need(), inkLen / 6000));
     return Math.min(1, have() / need());
   }
   const manual = () => ['color', 'trace', 'free'].includes(info.mode);
@@ -887,17 +887,27 @@ export function openStudio(root, { book, src, startPage = 0, progress, cat = '',
     }
     return lines.map((l) => ({ ...l, str: l.str.replace(/\s+/g, ' ').trim() })).filter((l) => /[A-Za-z஀-௿]{2}/.test(l.str)).sort((a, b) => a.y - b.y || a.x - b.x);
   }
-  async function speakLine(L) {
+  // a simple cheerful tune for any line: one note per syllable, rising, rising higher, falling, then home
+  function autoMelody(str, idx) {
+    const sy = Math.max(2, Math.min(14, str.split(/\s+/).reduce((n, w) => n + Math.max(1, (w.toLowerCase().replace(/e$/, '').match(/[aeiouy]+|[஀-௿]/g) || []).length), 0)));
+    const scale = [60, 62, 64, 67, 69, 72], [a0, a1] = [[0, 3], [1, 4], [4, 2], [3, 0]][idx % 4];
+    return Array.from({ length: sy }, (_, k) => [scale[Math.max(0, Math.min(5, Math.round(a0 + (a1 - a0) * (k / Math.max(1, sy - 1))) + (k % 3 === 1 ? 1 : 0)))], k === sy - 1 ? 2 : 1]);
+  }
+  async function speakLine(L, idx = 0) {
     flashBox = { ...L, t: performance.now() }; fxDraw();
-    const t0 = performance.now(); await speak(L.str, isTamil(L.str) ? 'ta' : 'en');
-    if (performance.now() - t0 < 700) await sleep(900);
+    const t0 = performance.now(), mel = autoMelody(L.str, idx);
+    await Promise.all([speak(L.str, isTamil(L.str) ? 'ta' : 'en'), playMelody(mel)]);
+    if (performance.now() - t0 < 900) await sleep(900 - (performance.now() - t0));
   }
   async function readPage(my) {
     const id = ++readSeq; const L = textLines().filter((l) => l.w * l.h > 0);
     const rounds = L.length >= 3 ? 2 : 1;
+    stepText = qlang() === 'ta' ? 'பாடத் தயாராகிறேன்…' : 'Getting ready to sing…'; updateHud();
+    await preloadSpeech(L.map((l) => ({ text: l.str, lang: isTamil(l.str) ? 'ta' : 'en' })));
+    stepText = ''; updateHud(); if (id !== readSeq || my !== loadToken) return;
     for (let r = 0; r < rounds; r++) {
       if (r === 1) { flashBox = null; fxDraw(); await speakSeq([{ text: QUEST.singNow[qlang()], lang: qlang() }]); await sleep(300); }
-      for (const l of L) { if (id !== readSeq || my !== loadToken) return; await speakLine(l); await sleep(r ? 350 : 150); }
+      for (let li = 0; li < L.length; li++) { if (id !== readSeq || my !== loadToken) return; await speakLine(L[li], li); await sleep(r ? 350 : 150); }
     }
     if (id !== readSeq || my !== loadToken) return;
     flashBox = null; fxDraw(); interacted = true; readTaps = Math.max(readTaps, 3);
@@ -1023,7 +1033,8 @@ export function openStudio(root, { book, src, startPage = 0, progress, cat = '',
 
   /* ---------- navigation ---------- */
   async function go(d) { const n = pageIdx + d; if (n < 0 || n >= src.numPages) { sfx.oops(); return; } await loadPage(n); }
-  async function exit() { stopSpeaking(); await saveLayers(); ro.disconnect(); removeEventListener('resize', fit); onExit(); }
+  const halt = () => { loadToken++; readSeq++; lesson = null; completed = true; flashBox = null; try { lessonBar.replaceChildren(); } catch {} stopSpeaking(); stopMelody(); }; // leaving the page: nothing may keep reading, singing or planning
+  async function exit() { halt(); await saveLayers(); ro.disconnect(); removeEventListener('resize', fit); onExit(); }
   function pickPage() {
     const N = src.numPages, per = innerHeight < 560 ? 8 : innerWidth < 600 ? 12 : 15;
     let pg = Math.floor(pageIdx / per); const pages = Math.ceil(N / per);
@@ -1049,5 +1060,5 @@ export function openStudio(root, { book, src, startPage = 0, progress, cat = '',
 
   window.__hp = () => ({ dbg: { area: areaRatio(), rcount, areaOf, regions: vis && vis.regions.map((r) => [r.id, +r.frac.toFixed(3)]) }, pageWord: pageWord && pageWord.en + ':' + pageWord.ta, labels: [...labels.values()].map((l) => l.id + ':' + l.en + ':' + l.p.toFixed(2)), odd: vis && vis.rows.map((r) => r.odd), quest: quest.targets.map((q) => q.lab.en), info, vis: vis && { objects: vis.objects.map((o) => ({ id: o.id, row: o.row, x: +o.x.toFixed(3), y: +o.y.toFixed(3), w: +o.w.toFixed(3), h: +o.h.toFixed(3) })), regions: vis.regions.length, rows: vis.rows.length }, pairs, shadows, tool, have: have(), need: need(), items: items.length });
   loadPage(startPage);
-  return { exit, destroy() { ro.disconnect(); removeEventListener('resize', fit); stopSpeaking(); } };
+  return { exit, destroy() { halt(); ro.disconnect(); removeEventListener('resize', fit); } };
 }

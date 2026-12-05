@@ -731,3 +731,4 @@ body:has(.studio) #theme-bg{display:none}
 .rw-bar{display:block;height:9px;border-radius:99px;background:#f2e7c9;overflow:hidden}.rw-bar i{display:block;height:100%;background:linear-gradient(90deg,#ffd75e,#f5a623);border-radius:99px}
 .rw-sub{font-size:12px;font-weight:700;color:#6b7aa0}.rw-row.got{background:#fff6d6;box-shadow:0 3px 0 #f2c94c}.rw-row.got .rw-sub{color:#b36b00}
 .devcode{font-weight:800;font-size:13px;letter-spacing:.08em;color:#6b7aa0;background:#fff;border-radius:99px;padding:4px 12px;align-self:center}
+.home2 .plant{clip-path:inset(0 0 0 16%)}

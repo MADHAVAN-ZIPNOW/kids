@@ -45,10 +45,41 @@ function deviceSpeak(text, lang, my) {
   });
 }
 
+
+/* ---- new sentences (rhyme lines, Claude's lessons) in the same child voice: fetched ahead of time so singing never waits ---- */
+const speechCache = new Map();
+const ttsBase = () => (localStorage.getItem('hp.updurl') || '').replace(/\/$/, '') || (location.port === '5190' ? '' : 'https://happy-pages-ua36.onrender.com');
+export async function preloadSpeech(items, maxMs = 25000) {
+  const who = settings.voice === 'boy' ? 'boy' : 'girl', todo = items.filter((i) => !speechCache.has(who + '|' + i.lang + '|' + i.text));
+  const run = async () => { let k = 0; await Promise.all(Array.from({ length: 4 }, async () => { while (k < todo.length) { const i = todo[k++]; try { const r = await fetch(`${ttsBase()}/api/tts?v=${who}&l=${i.lang}&q=${encodeURIComponent(i.text)}`); if (r.ok) speechCache.set(who + '|' + i.lang + '|' + i.text, URL.createObjectURL(await r.blob())); } catch {} } })); };
+  await Promise.race([run(), new Promise((r) => setTimeout(r, maxMs))]);
+}
+/* ---- a little music-box tune under a rhyme line: notes = [[midiNote, beats], ...] ---- */
+let actx = null, playing = [];
+export function stopMelody() { playing.forEach((o) => { try { o.stop(); } catch {} }); playing = []; }
+export function playMelody(notes, beat = 0.42) {
+  return new Promise((res) => {
+    if (!settings.sound) return res();
+    try {
+      actx ||= new (window.AudioContext || window.webkitAudioContext)(); if (actx.state === 'suspended') actx.resume();
+      let t = actx.currentTime + 0.05;
+      for (const [m, b] of notes) {
+        const f = 440 * Math.pow(2, (m - 69) / 12), g = actx.createGain(), o = actx.createOscillator(), o2 = actx.createOscillator();
+        o.type = 'triangle'; o2.type = 'sine'; o.frequency.value = f; o2.frequency.value = f * 2;
+        g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.11, t + 0.02); g.gain.exponentialRampToValueAtTime(0.001, t + b * beat * 0.97);
+        o.connect(g); o2.connect(g); g.connect(actx.destination); o.start(t); o2.start(t); o.stop(t + b * beat); o2.stop(t + b * beat); playing.push(o, o2); t += b * beat;
+      }
+      setTimeout(res, Math.max(0, (t - actx.currentTime) * 1000));
+    } catch { res(); }
+  });
+}
+
 async function say(text, lang, my) {
   const who = settings.voice === 'boy' ? 'boy' : 'girl';
   const id = (await loadManifest(who))[lang + '|' + text];
   if (id) { try { return await playUrl(`voice/${who}/${id}`, my); } catch {} }
+  const cached = speechCache.get(who + '|' + lang + '|' + text);
+  if (cached) { try { return await playUrl(cached, my); } catch {} }
   if (navigator.onLine !== false && text.length < 400) { // new sentences (Claude's lessons, rhyme lines): the same child voice, made by the Happy Pages server
     const base = (localStorage.getItem('hp.updurl') || '').replace(/\/$/, '') || (location.port === '5190' ? '' : 'https://happy-pages-ua36.onrender.com');
     try { return await playUrl(`${base}/api/tts?v=${who}&l=${lang}&q=${encodeURIComponent(text)}`, my); } catch {}
@@ -60,7 +91,7 @@ async function say(text, lang, my) {
 }
 
 export function stopSpeaking() {
-  token++;
+  token++; try { stopMelody(); } catch {}
   try { synth && synth.cancel(); } catch {}
   if (current) { try { current.pause(); } catch {} current = null; }
   const n = native(); if (n) try { Promise.resolve(n.stop()).catch(() => {}); } catch {}
