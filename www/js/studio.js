@@ -1,5 +1,5 @@
 // studio.js — the interactive page: colouring, drawing/tracing, find-games, voiceover, celebrations
-import { h, $, store, settings, t, isTamil, rnd, sleep, noEmo } from './core.js';
+import { h, $, store, settings, t, isTamil, rnd, sleep, noEmo , hpDevice } from './core.js';
 import { speak, speakSeq, stopSpeaking, langsFor } from './voice.js';
 import { canListen, listenOnce, matchesWord } from './listen.js';
 import { nameCrop, loadVocab } from './vision.js';
@@ -242,7 +242,7 @@ export function openStudio(root, { book, src, startPage = 0, progress, cat = '',
       const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(base, 0, 0, c.width, c.height);
       const ctl = new AbortController(), to = setTimeout(() => ctl.abort(), 150000);
       try {
-        const res = await fetch(b + '/api/page', { method: 'POST', signal: ctl.signal, headers: { 'x-hp-key': window.__hpKey || '' }, body: JSON.stringify({ title: book.title, cat, image: c.toDataURL('image/jpeg', 0.82).split(',')[1], text: textLines().map((l) => l.str).join(' / ') }) });
+        const res = await fetch(b + '/api/page', { method: 'POST', signal: ctl.signal, headers: { 'x-hp-key': window.__hpKey || '', 'x-hp-device': hpDevice() }, body: JSON.stringify({ title: book.title, cat, image: c.toDataURL('image/jpeg', 0.82).split(',')[1], text: textLines().map((l) => l.str).join(' / ') }) });
         if (!res.ok) return null; r = await res.json(); if (!r || !r.mode) return null; store.set(key, r);
       } catch { return null; } finally { clearTimeout(to); }
     }

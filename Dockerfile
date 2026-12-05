@@ -5,6 +5,7 @@ RUN npm install -g @anthropic-ai/claude-code
 WORKDIR /app
 COPY server.js ./
 COPY www ./www
+COPY downloads ./downloads
 ENV NODE_ENV=production CACHE_DIR=/tmp/claude-cache
 EXPOSE 5190
 CMD ["node", "server.js"]

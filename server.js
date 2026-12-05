@@ -58,9 +58,10 @@ function askClaude(m, kind) {
   const r = busy.then(run, run); busy = r.catch(() => {}); return r;
 }
 http.createServer((req, res) => {
-  if (req.method === 'OPTIONS') { res.writeHead(204, { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'content-type,x-hp-key', 'Access-Control-Allow-Methods': 'POST,GET' }); return res.end(); }
+  if (req.method === 'OPTIONS') { res.writeHead(204, { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'content-type,x-hp-key,x-hp-device', 'Access-Control-Allow-Methods': 'POST,GET' }); return res.end(); }
   if (req.method === 'POST' && (req.url === '/api/page' || req.url === '/api/book')) {
-    if (process.env.HP_SECRET && req.headers['x-hp-key'] !== process.env.HP_SECRET) { res.writeHead(401, { 'Access-Control-Allow-Origin': '*' }); return res.end('locked'); }
+    const devs = (process.env.HP_DEVICES || '').split(',').map((x) => x.trim()).filter(Boolean), guarded = process.env.HP_SECRET || devs.length;
+    if (guarded && !(process.env.HP_SECRET && req.headers['x-hp-key'] === process.env.HP_SECRET) && !devs.includes(String(req.headers['x-hp-device'] || ''))) { res.writeHead(401, { 'Access-Control-Allow-Origin': '*' }); return res.end('locked'); }
     const kind = req.url === '/api/book' ? 'book' : 'page';
     let body = ''; req.on('data', (d) => { body += d; if (body.length > 8e6) req.destroy(); });
     req.on('end', async () => {
@@ -70,6 +71,14 @@ http.createServer((req, res) => {
     }); return;
   }
   let p = decodeURIComponent(req.url.split('?')[0]); if (p === '/') p = '/index.html';
+  if (p === '/HappyPages.apk') {
+    const dl = path.join(__dirname, 'downloads'), parts = fs.existsSync(dl) ? fs.readdirSync(dl).filter((n) => /^HappyPages\.apk\.part\d+$/.test(n)).sort((a, b) => +a.split('part')[1] - +b.split('part')[1]) : [];
+    if (parts.length) {
+      const total = parts.reduce((n, f) => n + fs.statSync(path.join(dl, f)).size, 0);
+      res.writeHead(200, { 'Content-Type': 'application/vnd.android.package-archive', 'Content-Length': total, 'Content-Disposition': 'attachment; filename=HappyPages.apk', 'Access-Control-Allow-Origin': '*' });
+      (function next(i) { if (i >= parts.length) return res.end(); const st = fs.createReadStream(path.join(dl, parts[i])); st.on('end', () => next(i + 1)); st.on('error', () => res.end()); st.pipe(res, { end: false }); })(0); return;
+    }
+  }
   if (p === '/HappyPages.apk') { const a = path.join(__dirname, '..', 'HappyPages.apk'); if (fs.existsSync(a)) { res.writeHead(200, { 'Content-Type': 'application/vnd.android.package-archive', 'Content-Disposition': 'attachment; filename=HappyPages.apk', 'Access-Control-Allow-Origin': '*' }); return fs.createReadStream(a).pipe(res); } }
   const f = path.join(root, p);
   if (!f.startsWith(root) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) { res.writeHead(404); return res.end('Not found'); }

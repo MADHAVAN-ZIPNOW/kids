@@ -109,3 +109,6 @@ const S = {
 export const t = (k) => (S[settings.ui] && S[settings.ui][k]) || S.en[k] || k;
 
 export { PRAISE, SMALLPRAISE, OOPS } from './phrases.js';
+
+/* this phone's code: the admin approves it once to let it use the Claude teacher */
+export function hpDevice() { let d = localStorage.getItem('hp.device'); if (!d) { d = Array.from(crypto.getRandomValues(new Uint8Array(5)), (b) => 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[b % 32]).join(''); localStorage.setItem('hp.device', d); } return d; }
