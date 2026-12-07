@@ -408,7 +408,7 @@ async function openBook(b) {
     let progress = await getProg(b.id);
     if (b.rhymePages && b.rhymePages.length && catOf(b) === 'rhymes' && !b.rhymeProg) { progress = { done: {}, last: 0, cert: 0 }; b.rhymeProg = true; await store.set(progKey(b.id), progress); await store.putBook(b); }   // the rhyme pages are numbered from 1 again
     loader.remove();
-    const start = catOf(b) === 'rhymes' && b.rhymePages ? 0 : Math.min(progress.last || 0, src.numPages - 1);   // a rhymes book always starts at its first rhyme
+    const start = catOf(b) === 'rhymes' ? 0 : Math.min(progress.last || 0, src.numPages - 1);   // a rhymes book always starts at its first rhyme
     window.ondragover = window.ondrop = window.ondragleave = null;
     studio = openStudio(root, {
       book: b, src, startPage: start, progress, cat: catOf(b),
