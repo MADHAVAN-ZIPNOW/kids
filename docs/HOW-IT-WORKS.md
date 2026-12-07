@@ -56,7 +56,7 @@ Cover, contents, preface and copyright pages get a short friendly step (named in
 - Tested in a desktop browser; the APK has not been tested on a physical phone.
 
 ## Singing rhymes (added after 1.5.9)
-- `GET /api/sing?v=girl|boy&l=en|ta&t=0-3&q=line` (`tools/sing.py`) sings one line: every word is spoken by the child voice, then re-voiced by Praat (`praat-parselmouth`) on one steady note of an original tune with a childlike voice colour, held for a beat, with vibrato (ffmpeg), then joined. The tune is the same beat as the backing music in `voice.js` (`startBeat`). It is not a copy of any real song.
+- `GET /api/sing?v=girl|boy&l=en|ta&t=0-3&q=line` (`tools/sing.py`) sings one whole line slowly and smoothly with the child voice (English: Ana, slowed; Tamil: Pallavi, slowed and lifted 1.5 by ffmpeg). The backing beat is played in the app by `startBeat` in `voice.js`. The app listens by microphone that the child sang before moving on.
 - The rhyme page: Claude sings a line, then "Your turn!", then the microphone listens (`listenForSinging` in `listen.js`: voice-activity only, nothing is recorded or sent). If the child made enough sound, "Lovely singing!" and the next line. If not, "Let us sing it together again!" and Claude sings again (up to 3 tries, then it moves on kindly). No microphone/permission: the child still gets a turn, no check.
 - After the last line the page finishes by itself.
 
