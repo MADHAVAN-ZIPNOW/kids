@@ -24,6 +24,10 @@ export const PROMPTS = {
   quest: { en: 'Picture quest! Listen, then tap the picture I ask for.', ta: 'படப் போட்டி! கேட்டு, நான் கேட்கும் படத்தைத் தொடு.' },
 };
 export const QUEST = {
+  singTurn: { en: 'Your turn! Sing it!', ta: 'இப்போது உன் முறை! பாடு!' },
+  singAgain: { en: 'Let us sing it together again!', ta: 'மறுபடி சேர்ந்து பாடலாம்!' },
+  singGood: { en: 'Lovely singing!', ta: 'அருமையாகப் பாடினாய்!' },
+  singKeep: { en: 'Good try! On to the next line!', ta: 'நல்ல முயற்சி! அடுத்த வரி!' },
   singNow: { en: 'Now you sing with me!', ta: 'இப்போது என்னோடு சேர்ந்து பாடு!' },
   nextRhyme: { en: 'Next rhyme!', ta: 'அடுத்த பாடல்!' },
   readTap: { en: 'Tap a line to hear it!', ta: 'ஒரு வரியைத் தொட்டுக் கேள்!' },

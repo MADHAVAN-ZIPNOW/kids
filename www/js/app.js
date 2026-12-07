@@ -127,6 +127,7 @@ const catOf = (b) => b.cat || BOOK_CAT[b.id] || (KEYWORDS.find(([, re]) => re.te
 
 async function home(cat) {
   if (studio) { studio.destroy(); studio = null; }
+  setTimeout(refileGuessed, 4000);
   stopSpeaking();
   const books = [...BUILTIN, ...(await store.books()).sort((a, b) => b.added - a.added)];
   const prog = {}; let totalStars = 0;
@@ -235,8 +236,8 @@ async function rewardsDialog(books, prog, totalStars) {
   const ta = settings.ui === 'ta';
   const metas = await Promise.all(books.map((b) => ensureMeta(b).catch(() => null)));
   const rows = books.map((b, k) => {
-    const pr = prog[b.id], done = Object.keys(pr.done).length, N = (metas[k] && metas[k].pages) || done || 1, need = Math.ceil(N * 0.7);
-    const stars = Object.values(pr.done).reduce((s, v) => s + v, 0), earned = !!pr.cert;
+    const pr = prog[b.id], done = Object.keys(pr.done).length, N = (b.rhymePages && b.rhymePages.length && catOf(b) === 'rhymes') ? b.rhymePages.length : ((metas[k] && metas[k].pages) || done || 1), need = Math.ceil(N * 0.7);
+    const stars = Object.values(pr.done).reduce((s, v) => s + v, 0); if (!pr.cert && done >= need && done > 0) { pr.cert = Date.now(); store.set(progKey(b.id), pr); } const earned = !!pr.cert;
     return h('button', { class: 'rw-row' + (earned ? ' got' : ''), onclick: () => { if (earned) { ov.remove(); showCertificate(b, pr); } } },
       h('span', { class: 'rw-main' }, h('span', { class: 'rw-t' }, b.title),
         h('span', { class: 'rw-bar' }, h('i', { style: `width:${Math.min(100, Math.round((done / N) * 100))}%` })),
@@ -274,7 +275,7 @@ async function handleFiles(files) {
     }
     for (const f of pdfs) made.push({ id: 'u-' + Date.now() + Math.random().toString(36).slice(2, 6), title: prettify(f.name), kind: 'pdf', blob: f, fp: '', added: Date.now() });
     if (imgs.length) { imgs.sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true })); made.push({ id: 'u-' + Date.now() + 'i', title: prettify(imgs[0].name) + (imgs.length > 1 ? '…' : ''), kind: 'img', blobs: imgs, added: Date.now() }); }
-    for (const b of made) { b.fp = await fingerprint(b.blob).catch(() => ''); await ensureMeta(b); await claudeShelf(b); await store.putBook(b); }
+    for (const b of made) { b.fp = await fingerprint(b.blob).catch(() => ''); await ensureMeta(b); const ok = await claudeShelf(b); if (!ok) { b.cat = await localShelf(b); b.catGuess = true; } if (b.cat === 'rhymes') await scanRhymes(b, (f, n) => { const h2 = loader.querySelector('h2'); if (h2) h2.textContent = (settings.ui === 'ta' ? 'பாடல் பக்கங்களைத் தேடுகிறேன்… ' : 'Finding the rhyme pages… ') + Math.min(n, f + 12) + '/' + n; }); await store.putBook(b); }
     loader.remove();
     if (!made.length && dupes.length) { await home(); dupeDialog(dupes[0]); return; }
     sfx.tada(); confetti(120);
@@ -290,7 +291,7 @@ async function handleFiles(files) {
 /* Claude (via the Happy Pages server on the parent's PC) looks at the new book and files it on the right shelf */
 const claudeBase = () => { const u = (localStorage.getItem('hp.updurl') || '').replace(/\/$/, ''); return u || (location.port === '5190' ? '' : 'https://happy-pages-ua36.onrender.com'); };
 async function claudeShelf(b) {
-  const base = claudeBase(); if (base === null) return;
+  const base = claudeBase(); if (base === null) return false;
   try {
     const src = await openSource(b), n = src.numPages, idx = [...new Set([0, 1, Math.floor(n / 3), Math.floor((2 * n) / 3), n - 1].filter((i) => i >= 0 && i < n))].slice(0, 5);
     const W = 300, c = document.createElement('canvas'); c.width = W * idx.length; c.height = Math.round(W * 1.42);
@@ -300,13 +301,72 @@ async function claudeShelf(b) {
     const ctl = new AbortController(), to = setTimeout(() => ctl.abort(), 150000);
     try {
       const res = await fetch(base + '/api/book', { method: 'POST', signal: ctl.signal, headers: { 'x-hp-key': window.__hpKey || '', 'x-hp-device': hpDevice() }, body: JSON.stringify({ title: b.title, image: c.toDataURL('image/jpeg', 0.8).split(',')[1] }) });
-      if (res.status === 401) { chip((settings.ui === 'ta' ? 'Claude ஆசிரியருக்கு நிர்வாகி அனுமதி தேவை. குறியீடு: ' : 'This phone needs the admin to approve the Claude teacher. Code: ') + hpDevice(), false); return; }
-      if (!res.ok) return; const r = await res.json();
-      if (r && CAT[r.category]) b.cat = r.category;
+      if (res.status === 401) { chip((settings.ui === 'ta' ? 'Claude ஆசிரியருக்கு நிர்வாகி அனுமதி தேவை. குறியீடு: ' : 'This phone needs the admin to approve the Claude teacher. Code: ') + hpDevice(), false); return false; }
+      if (!res.ok) return false; const r = await res.json();
+      if (!(r && CAT[r.category])) return false;
+      b.cat = r.category; b.catGuess = false; b.catDone = true;
       if (r && r.title && r.title.length < 60) b.title = r.title;
       if (r && r.summary) b.about = r.summary;
+      return true;
     } finally { clearTimeout(to); }
-  } catch (e) { console.warn('claudeShelf', e); }
+  } catch (e) { console.warn('claudeShelf', e); return false; }
+}
+/* No Claude (offline, sleeping server, phone not approved yet): still look at the pages ourselves so a drawing never lands on Stories */
+async function localShelf(b) {
+  const byTitle = KEYWORDS.find(([, re]) => re.test(b.title || ''));
+  if (byTitle) return byTitle[0];
+  try {
+    const src = await openSource(b), n = src.numPages, idx = [...new Set([0, Math.floor(n / 2), n - 1])].filter((i) => i >= 0 && i < n);
+    let words = 0, text = '', ink = 0, col = 0, px = 0;
+    for (const i of idx) {
+      const items = await src.text(i).catch(() => []); const str = items.map((x) => x.str).join(' '); text += ' ' + str; words += str.split(/\s+/).filter((w) => w.length > 1).length;
+      const c = await src.render(i, 160), d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data;
+      for (let k = 0; k < d.length; k += 4) { px++; const mx = Math.max(d[k], d[k + 1], d[k + 2]), mn = Math.min(d[k], d[k + 1], d[k + 2]); if (mx < 170) ink++; if (mx - mn > 60) col++; }
+    }
+    src.destroy && src.destroy();
+    const byText = KEYWORDS.find(([k, re]) => k !== 'stories' && (text.match(new RegExp(re.source, 'gi')) || []).length >= 2); if (byText && words > 6) return byText[0];
+    const perPage = words / idx.length;
+    if (perPage < 12) return 'drawing';                 // a picture with (almost) no words: a drawing / colouring page
+    if (perPage > 40) return 'stories';
+    return ink / px < 0.2 && col / px < 0.08 ? 'drawing' : 'stories';
+  } catch { return b.kind === 'img' ? 'drawing' : 'stories'; }
+}
+/* A rhymes book: Claude looks at all its pages (12 at a time) and keeps only the pages that really hold a rhyme. The others (cover, name boxes, notes, QR pages, exercises) are never shown. */
+async function scanRhymes(b, onProgress) {
+  const base = claudeBase(); if (base === null) return false;
+  const src = await openSource(b), n = src.numPages, keep = []; let ok = true;
+  try {
+    for (let f = 0; f < n && ok; f += 12) {
+      const idx = Array.from({ length: Math.min(12, n - f) }, (_, k) => f + k), W = 250, cols = 4, rows = Math.ceil(idx.length / cols);
+      const c = document.createElement('canvas'), H = Math.round(W * 1.42); c.width = W * cols; c.height = H * rows;
+      const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height);
+      for (let k = 0; k < idx.length; k++) {
+        const pc = await src.render(idx[k], W), x = (k % cols) * W, y = Math.floor(k / cols) * H; g.drawImage(pc, x, y, W, Math.min(H, pc.height * (W / pc.width)));
+        g.strokeStyle = '#999'; g.strokeRect(x, y, W, H); g.fillStyle = '#e02020'; g.fillRect(x, y, 46, 30); g.fillStyle = '#fff'; g.font = 'bold 22px sans-serif'; g.fillText(String(idx[k] + 1), x + 6, y + 23);
+      }
+      if (onProgress) onProgress(f, n);
+      try {
+        const ctl = new AbortController(), to = setTimeout(() => ctl.abort(), 100000);
+        const res = await fetch(base + '/api/scan', { method: 'POST', signal: ctl.signal, headers: { 'x-hp-key': window.__hpKey || '', 'x-hp-device': hpDevice() }, body: JSON.stringify({ title: b.title, from: f + 1, to: f + idx.length, image: c.toDataURL('image/jpeg', 0.8).split(',')[1] }) });
+        if (!res.ok) { ok = false; break; }
+        clearTimeout(to); const r = await res.json(); for (const p of r.rhymePages || []) if (Number.isInteger(p) && p >= f + 1 && p <= f + idx.length) keep.push(p - 1);
+      } catch { ok = false; }
+    }
+  } finally { src.destroy && src.destroy(); }
+  if (!ok || !keep.length) { b.scanTried = Date.now(); return false; }
+  b.rhymePages = [...new Set(keep)].sort((a, c) => a - c); return true;
+}
+// shows only the chosen pages as if they were the whole book (page numbers, progress and the certificate all count just these)
+const virtualSrc = (src, pages) => ({ ...src, numPages: pages.length, phys: (i) => pages[i], render: (i, w) => src.render(pages[i], w), text: (i) => src.text(pages[i]), ocr: src.ocr && ((i, ...a) => src.ocr(pages[i], ...a)) });
+let refiled = false;   // books filed by our own guess get Claude's opinion later, once Claude is reachable
+async function refileGuessed() {
+  if (refiled) return; refiled = true;
+  try {
+    for (const b of await store.books()) {
+      if (!(b.catGuess || (!b.catDone && (!b.cat || b.cat === 'stories')))) continue;
+      if (await claudeShelf(b)) await store.putBook(b); else break;
+    }
+  } catch {}
 }
 async function fingerprint(blob) {
   const buf = await blob.slice(0, 262144).arrayBuffer(), d = new Uint8Array(buf);
@@ -338,10 +398,17 @@ async function openBook(b) {
   const loader = h('div', { class: 'overlay' }, h('div', { class: 'popup' }, h('div', { class: 'popup-mascot spin' }, icon('learn')), h('h2', {}, t('loading'))));
   document.body.append(loader);
   try {
-    const src = await openSource(b);
-    const progress = await getProg(b.id);
+    let src = await openSource(b);
+    if (catOf(b) === 'rhymes' && !b.rhymePages && (b.blob || b.blobs) && Date.now() - (b.scanTried || 0) > 600000) {
+      loader.querySelector('h2').textContent = settings.ui === 'ta' ? 'பாடல் பக்கங்களைத் தேடுகிறேன்…' : 'Finding the rhyme pages…';
+      const h2 = loader.querySelector('h2'), say = settings.ui === 'ta' ? 'பாடல் பக்கங்களைத் தேடுகிறேன்… ' : 'Finding the rhyme pages… ';
+      if (await scanRhymes(b, (f, n) => { h2.textContent = say + Math.min(n, f + 12) + '/' + n; }) ) await store.putBook(b); else await store.putBook(b);
+    }
+    if (b.rhymePages && b.rhymePages.length && catOf(b) === 'rhymes') src = virtualSrc(src, b.rhymePages);
+    let progress = await getProg(b.id);
+    if (b.rhymePages && b.rhymePages.length && catOf(b) === 'rhymes' && !b.rhymeProg) { progress = { done: {}, last: 0, cert: 0 }; b.rhymeProg = true; await store.set(progKey(b.id), progress); await store.putBook(b); }   // the rhyme pages are numbered from 1 again
     loader.remove();
-    const start = Math.min(progress.last || 0, src.numPages - 1);
+    const start = catOf(b) === 'rhymes' && b.rhymePages ? 0 : Math.min(progress.last || 0, src.numPages - 1);   // a rhymes book always starts at its first rhyme
     window.ondragover = window.ondrop = window.ondragleave = null;
     studio = openStudio(root, {
       book: b, src, startPage: start, progress, cat: catOf(b),

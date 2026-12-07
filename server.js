@@ -10,7 +10,7 @@ const SHELF = {
   colors: 'COLORS shelf. Teach colour names: ask the child to tap the thing that is a named colour, choose the colour of a picture, then colour a specific thing with a specific colour (do) and say the colour word (speak). Mention colours that are really on the page.',
   shapes: 'SHAPES shelf. Teach shape names and properties: tap the circle/triangle/square, count the sides or corners (choose), find the shape hidden inside a picture (e.g. wheel = circle), trace or colour a shape (do), say the shape name (speak).',
   stories: 'STORIES shelf. Be a storyteller. Keep the page text read aloud (mode "read"), then ask 2-3 comprehension steps: who is in the story (tap the character), what happened or where (choose), what would you do (tell + choose), the lesson/moral in simple words. For picture-only pages, describe what is happening and ask the child to predict what comes next.',
-  rhymes: 'RHYMES shelf. The app sings the rhyme itself, so use mode "read" and no lesson steps.',
+  rhymes: 'RHYMES shelf. You are a singing teacher who decides PAGE BY PAGE. If the page holds a rhyme or song (its words may be printed text OR only inside the picture: read them from the image), use mode "read" and return "sing": the exact lines of that rhyme in order, one string per line, in the language the page is written in, corrected for typing mistakes, in reading order, top to bottom; if the page holds TWO OR MORE rhymes, return the lines of all of them one after the other; WITHOUT the titles, headings such as "I TERM ENGLISH", rhyme numbers, page number, QR codes, author, "kindly note" text, name/class boxes or instructions. If the page is NOT a rhyme (cover, "this book belongs to", name/class/section boxes, contents, notes for parents, copyright, blank, section divider) use mode "read", "sing": [] and ONE or TWO very short creative "tell" steps (for example "Look, a rhyme book! Let us sing together!" or "This page is for grown-ups. Come, next rhyme!"), and set "autoNext": true so the app moves on by itself. Never ask the child to tap or colour on a rhymes page.',
   games: 'GAMES shelf. Be a friendly game host. First explain the game in one or two simple sentences, then guide play: for matching/pairs use mode "pair", shadows "shadow", odd-one-out "odd", spot the missing/find items "missing" or "hunt", mazes/puzzles "free" with "do" steps and hints. Add encouragement ("Look carefully at the rows!") and a clue step if it is tricky. Pick the exact rule printed on the page.',
   drawing: 'DRAWING shelf. Be an art teacher: say exactly what to draw, trace or colour and with which colour ("colour the fly yellow, then give it blue wings"), give a creative challenge ("draw a smile on it", "add a sun"), use "do" steps with a short tip for pencil grip or where to start, then a "tell" praise. For tracing/pre-writing lines, guide the direction (top to bottom, left to right).',
 };
@@ -40,6 +40,7 @@ Each step is one of:
 For "read" pages the child first hears the page read aloud, then you ask 1-3 "choose"/"tap"/"tell" questions about it.
 Also list the pictures (for tap targets) so the app can place them: english name (lowercase simple noun), tamil name, bounding box x,y,w,h as fractions (x,y top-left).
 Set "ignoreInside": true when the page is a big outlined letter/number/shape whose inner empty holes (inside of D, A, O, 8...) should NOT be coloured.
+Rhymes shelf only: also return "sing" (array of the lines of the rhyme) and "autoNext" (true or false) exactly as the shelf style says; leave them out on other shelves.
 Reply with ONLY compact JSON, no markdown:
 {"mode":"...","lang":"en|ta","ignoreInside":false,"summary":"one short sentence","pictures":[{"en":"apple","ta":"ஆப்பிள்","x":0.1,"y":0.2,"w":0.3,"h":0.25}],"lesson":{"steps":[ ... ]}}`;
 const CHECKPROMPT = (m, file) => `You are the teacher in "Happy Pages", a kids' app (ages 2-6). Use the Read tool to look at the page the child just worked on: ${file}
@@ -56,19 +57,31 @@ Decide which shelf (category) the book belongs on, by what the book is really FO
 - "stories": story books, moral tales, picture stories
 - "rhymes": nursery rhymes, songs, poems
 - "games": puzzles, brain games, matching, mazes, odd-one-out, activity packs
-- "drawing": drawing, colouring pictures, pencil-control/pre-writing lines, art
+- "drawing": drawing, colouring pictures, line art or outline drawings meant to be coloured, hand drawings, sketches, pencil-control/pre-writing lines, art. A picture or photo of a drawing or a colouring page with little or no teaching text ALWAYS goes here (or "colors" only if it is clearly about learning colour names). Never put a drawing on "stories" just because it shows a character
 Reply with ONLY compact JSON, no markdown: {"category":"alphabet|numbers|colors|shapes|stories|rhymes|games|drawing","title":"a short nice title for the book, in the book's own language","language":"en|ta|mixed","summary":"one short sentence on what the book teaches"}`;
+const SCANPROMPT = (m, file) => `You are the librarian of "Happy Pages", a kids' app (ages 2-6, English + Tamil). Use the Read tool to look at this contact sheet: ${file}
+It shows pages ${m.from}-${m.to} of the rhyme book "${m.title || ''}", each with its page number printed in a red box in the corner.
+List the numbers of the pages that contain a RHYME, SONG or POEM for the child to sing (a page with two rhymes counts, and so does a page whose rhyme words are only inside the picture).
+Do NOT list: the cover, title pages, "this book belongs to" / name / class pages, contents, preface, notes for parents or teachers, copyright, credits, QR-code-only pages, advertisements, blank pages, exercise / activity / colouring / writing pages, answer pages.
+Reply with ONLY compact JSON, no markdown: {"rhymePages":[3,4,5]}`;
+let voiceJobs = 0;
+const voiceSlot = () => (voiceJobs < 4 ? (voiceJobs++, true) : false);
+const voiceDone = () => { voiceJobs = Math.max(0, voiceJobs - 1); };
+function pruneCache() { // audio older than 3 days, and any lesson cache older than 30 days, is removed so the disk never fills
+  try { const now = Date.now(); for (const n of fs.readdirSync(cacheDir)) { const f = path.join(cacheDir, n), age = now - fs.statSync(f).mtimeMs; if ((/^(tts|sing)-/.test(n) && age > 3 * 864e5) || (age > 30 * 864e5)) fs.unlinkSync(f); } } catch {}
+}
+pruneCache(); setInterval(pruneCache, 6 * 3600e3).unref();
 let busy = Promise.resolve();
 function askClaude(m, kind) {
-  const key = crypto.createHash('sha1').update((kind || 'page') + 'v3' + m.image.slice(0, 20000) + (m.title || '') + (m.cat || '')).digest('hex'), cf = path.join(cacheDir, key + '.json');
+  const key = crypto.createHash('sha1').update((kind || 'page') + 'v4' + m.image.slice(0, 20000) + (m.title || '') + (m.cat || '') + (m.from || '')).digest('hex'), cf = path.join(cacheDir, key + '.json');
   if (fs.existsSync(cf)) return Promise.resolve(fs.readFileSync(cf, 'utf8'));
   const run = () => new Promise((resolve, reject) => {
     const img = path.join(cacheDir, key + '.jpg'); fs.writeFileSync(img, Buffer.from(m.image, 'base64'));
-    const cp = spawn('claude', ['-p', '--allowedTools', 'Read', '--output-format', 'text'], { cwd: cacheDir, shell: true });
+    const cp = spawn('claude', ['-p', '--allowedTools', 'Read', '--output-format', 'text', ...(process.env.HP_MODEL ? ['--model', process.env.HP_MODEL] : [])], { cwd: cacheDir, shell: true });
     let out = '', err = ''; const to = setTimeout(() => { cp.kill(); reject(new Error('timeout')); }, 120000);
     cp.stdout.on('data', (d) => (out += d)); cp.stderr.on('data', (d) => (err += d));
     cp.on('close', () => { clearTimeout(to); try { fs.unlinkSync(img); } catch {} const j = out.match(/\{[\s\S]*\}/); if (!j) return reject(new Error(err || 'no json')); try { JSON.parse(j[0]); } catch (e) { return reject(e); } fs.writeFileSync(cf, j[0]); resolve(j[0]); });
-    cp.stdin.end((kind === 'book' ? BOOKPROMPT : kind === 'check' ? CHECKPROMPT : PROMPT)(m, path.join(cacheDir, key + '.jpg')));
+    cp.stdin.end((kind === 'book' ? BOOKPROMPT : kind === 'check' ? CHECKPROMPT : kind === 'scan' ? SCANPROMPT : PROMPT)(m, path.join(cacheDir, key + '.jpg')));
   });
   const r = busy.then(run, run); busy = r.catch(() => {}); return r;
 }
@@ -81,15 +94,29 @@ http.createServer((req, res) => {
     const f = path.join(cacheDir, 'tts-' + crypto.createHash('sha1').update(who + lang + text).digest('hex') + '.mp3');
     const send = () => { res.writeHead(200, { ...H, 'Content-Type': 'audio/mpeg', 'Cache-Control': 'public, max-age=31536000' }); fs.createReadStream(f).pipe(res); };
     if (fs.existsSync(f)) return send();
+    if (!voiceSlot()) { res.writeHead(503, { ...H, 'Retry-After': '3' }); return res.end(); }
     const cp = spawn(process.platform === 'win32' ? 'python' : 'python3', [path.join(__dirname, 'tools', 'tts.py'), who, lang, text, f]);
-    cp.on('error', () => { res.writeHead(500, H); res.end(); });
-    cp.on('close', (c) => { if (c === 0 && fs.existsSync(f) && fs.statSync(f).size > 600) send(); else { res.writeHead(500, H); res.end(); } });
+    cp.on('error', () => { voiceDone(); res.writeHead(500, H); res.end(); });
+    cp.on('close', (c) => { voiceDone(); if (c === 0 && fs.existsSync(f) && fs.statSync(f).size > 600) send(); else { res.writeHead(500, H); res.end(); } });
     return;
   }
-  if (req.method === 'POST' && (req.url === '/api/page' || req.url === '/api/book' || req.url === '/api/check')) {
+  if (req.method === 'GET' && req.url.startsWith('/api/sing')) { // one rhyme line sung (each word on a note of a tune) in the same child voice
+    const q = new URL(req.url, 'http://x').searchParams, text = (q.get('q') || '').slice(0, 300), lang = q.get('l') === 'ta' ? 'ta' : 'en', who = q.get('v') === 'boy' ? 'boy' : 'girl', tune = Math.abs(parseInt(q.get('t') || '0', 10) || 0) % 4;
+    const H = { 'Access-Control-Allow-Origin': '*' };
+    if (!text.trim()) { res.writeHead(400, H); return res.end(); }
+    const f = path.join(cacheDir, 'sing-' + crypto.createHash('sha1').update('s6' + who + lang + tune + text).digest('hex') + '.mp3');
+    const send = () => { res.writeHead(200, { ...H, 'Content-Type': 'audio/mpeg', 'Cache-Control': 'public, max-age=3600' }); fs.createReadStream(f).pipe(res); };
+    if (fs.existsSync(f)) return send();
+    if (!voiceSlot()) { res.writeHead(503, { ...H, 'Retry-After': '3' }); return res.end(); }
+    const cp = spawn(process.platform === 'win32' ? 'python' : 'python3', [path.join(__dirname, 'tools', 'sing.py'), who, lang, String(tune), text, f]);
+    cp.on('error', () => { voiceDone(); res.writeHead(500, H); res.end(); });
+    cp.on('close', (c) => { voiceDone(); if (c === 0 && fs.existsSync(f) && fs.statSync(f).size > 600) send(); else { res.writeHead(500, H); res.end(); } });
+    return;
+  }
+  if (req.method === 'POST' && (req.url === '/api/page' || req.url === '/api/book' || req.url === '/api/check' || req.url === '/api/scan')) {
     const devs = (process.env.HP_DEVICES || '').split(',').map((x) => x.trim()).filter(Boolean), guarded = process.env.HP_SECRET || devs.length;
     if (guarded && !(process.env.HP_SECRET && req.headers['x-hp-key'] === process.env.HP_SECRET) && !devs.includes(String(req.headers['x-hp-device'] || ''))) { res.writeHead(401, { 'Access-Control-Allow-Origin': '*' }); return res.end('locked'); }
-    const kind = req.url === '/api/book' ? 'book' : req.url === '/api/check' ? 'check' : 'page';
+    const kind = req.url === '/api/book' ? 'book' : req.url === '/api/check' ? 'check' : req.url === '/api/scan' ? 'scan' : 'page';
     let body = ''; req.on('data', (d) => { body += d; if (body.length > 8e6) req.destroy(); });
     req.on('end', async () => {
       const H = { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': '*' };

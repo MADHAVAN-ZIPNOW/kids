@@ -45,3 +45,37 @@ export function matchesWord(transcripts, word) {
     return sim >= (w.length <= 4 ? 0.6 : 0.62);
   });
 }
+
+/* ---- did the child sing? Voice-activity check on the microphone (no words needed, any language, free, nothing is recorded or sent) ---- */
+let mic = null;
+export async function micOpen() {
+  if (mic) return true;
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: false, autoGainControl: true } });
+    const ctx = new (window.AudioContext || window.webkitAudioContext)(), src = ctx.createMediaStreamSource(stream), an = ctx.createAnalyser();
+    an.fftSize = 1024; src.connect(an); mic = { stream, ctx, an, buf: new Float32Array(an.fftSize) };
+    return true;
+  } catch { return false; }
+}
+export function micClose() { if (!mic) return; try { mic.stream.getTracks().forEach((t) => t.stop()); mic.ctx.close(); } catch {} mic = null; }
+const level = () => { mic.an.getFloatTimeDomainData(mic.buf); let s = 0; for (const v of mic.buf) s += v * v; return Math.sqrt(s / mic.buf.length); };
+/** listens for `ms` milliseconds; resolves { heard, ms } where heard = the child made enough voice-like sound. cancel() ends it early. */
+export function listenForSinging(ms, onLevel) {
+  let stop = false; const cancel = () => { stop = true; };
+  const p = (async () => {
+    if (!mic) return { heard: false, ms: 0, noMic: true };
+    if (mic.ctx.state === 'suspended') try { await mic.ctx.resume(); } catch {}
+    const base = []; const t0 = performance.now(); let voiced = 0, frames = 0, run = 0, best = 0;
+    while (!stop && performance.now() - t0 < ms) {
+      await new Promise((r) => setTimeout(r, 50));
+      if (!mic) break;   // the page was left and the microphone closed
+      const v = level(), t = performance.now() - t0;
+      if (t < 350) { base.push(v); continue; }
+      const nb = base.length ? base.slice().sort((a, b) => a - b)[Math.floor(base.length / 2)] : 0.005, thr = Math.max(0.02, nb * 3);
+      frames++; if (v > thr) { voiced++; run++; best = Math.max(best, run); } else run = 0;
+      if (onLevel) onLevel(Math.min(1, v / (thr * 3)));
+    }
+    return { heard: voiced * 50 >= 500 && best * 50 >= 250 && voiced >= frames * 0.2, ms: voiced * 50 };
+  })();
+  p.cancel = cancel; return p;
+}

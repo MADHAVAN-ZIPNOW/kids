@@ -265,8 +265,8 @@ body.dragging .drop{display:grid}
 .pgrid .btn{display:flex;flex-direction:column;align-items:center;gap:4px;min-width:96px}
 
 /* scrollbars: thin, rounded, soft purple (no big grey bar, no arrows) */
-*{scrollbar-width:thin;scrollbar-color:#c4b5fd transparent}
-::-webkit-scrollbar{width:8px;height:8px}
+*{scrollbar-width:none;-ms-overflow-style:none}
+::-webkit-scrollbar{width:0;height:0;display:none}
 ::-webkit-scrollbar-track{background:transparent}
 ::-webkit-scrollbar-thumb{background:#c4b5fd;border-radius:99px}
 ::-webkit-scrollbar-thumb:hover{background:#a78bfa}
@@ -732,3 +732,15 @@ body:has(.studio) #theme-bg{display:none}
 .rw-sub{font-size:12px;font-weight:700;color:#6b7aa0}.rw-row.got{background:#fff6d6;box-shadow:0 3px 0 #f2c94c}.rw-row.got .rw-sub{color:#b36b00}
 .devcode{font-weight:800;font-size:13px;letter-spacing:.08em;color:#6b7aa0;background:#fff;border-radius:99px;padding:4px 12px;align-self:center}
 .home2 .plant{clip-path:inset(0 0 0 16%)}
+
+/* page-finished card: visible but never blocking */
+.donecard{position:fixed;left:50%;top:44%;transform:translate(-50%,-50%);z-index:60;background:#fffaf0;border:3px solid #ffd34d;border-radius:26px;padding:16px 28px;text-align:center;box-shadow:0 12px 34px rgba(30,40,80,.28);pointer-events:none;animation:dcin .35s ease-out}
+.donecard.out{opacity:0;transition:opacity .45s}
+.donecard .dc-stars{font-size:38px;color:#f5b700;letter-spacing:6px;line-height:1.1}
+.donecard .dc-t{font-weight:800;font-size:20px;color:#1d2b64;margin-top:2px}
+.donecard .dc-s{font-size:14px;color:#6b4430;margin-top:4px}
+@keyframes dcin{from{transform:translate(-50%,-50%) scale(.6);opacity:0}to{transform:translate(-50%,-50%) scale(1);opacity:1}}
+
+/* no scrollbars or arrow strips anywhere in the app */
+*::-webkit-scrollbar,*::-webkit-scrollbar-button,*::-webkit-scrollbar-thumb,*::-webkit-scrollbar-track{display:none;width:0;height:0;background:transparent}
+html,body{scrollbar-width:none}

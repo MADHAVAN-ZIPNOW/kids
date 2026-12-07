@@ -1,7 +1,7 @@
 // studio.js — the interactive page: colouring, drawing/tracing, find-games, voiceover, celebrations
 import { h, $, store, settings, t, isTamil, rnd, sleep, noEmo , hpDevice } from './core.js';
-import { speak, speakSeq, stopSpeaking, langsFor, preloadSpeech, playMelody, stopMelody } from './voice.js';
-import { canListen, listenOnce, matchesWord } from './listen.js';
+import { speak, speakSeq, stopSpeaking, langsFor, preloadSpeech, preloadSing, singLine, playMelody, stopMelody, startBeat, stopBeat } from './voice.js';
+import { canListen, listenOnce, matchesWord, micOpen, micClose, listenForSinging } from './listen.js';
 import { nameCrop, loadVocab } from './vision.js';
 import { QUEST } from './phrases.js';
 import { icon } from './icons.js';
@@ -162,7 +162,7 @@ export function openStudio(root, { book, src, startPage = 0, progress, cat = '',
     if (info.mode === 'color' && interacted && ratio() >= 1 && !completed) { completed = true; setTimeout(() => { if (my === loadToken) finishPage(); }, 900); }
     if (!items.length) {
       // image-only page: read it in the background (Tamil + English) to learn what it is
-      ocrPage(base, `${book.id}:${i}`).then((res) => {
+      ocrPage(base, `${book.id}:p${src.phys ? src.phys(i) : i}`).then((res) => {
         if (my !== loadToken || !res) return;
         items = res.items; looseItems = res.loose || [];
         const c = classify(vis, items, res.text);
@@ -238,7 +238,7 @@ export function openStudio(root, { book, src, startPage = 0, progress, cat = '',
   let notApprovedShown = false;
   async function claudeFetchPage(idx, base, textStr, silent) {
     const b = claudeBase(); if (b === null) return null;
-    const key = `cl3:${book.id}:${idx}`; let r = await store.get(key); if (r) return r;
+    const key = `cl5:${book.id}:${src.phys ? src.phys(idx) : idx}`; let r = await store.get(key); if (r) return r;
     const k = Math.min(1, 900 / base.width), c = document.createElement('canvas'); c.width = Math.round(base.width * k); c.height = Math.round(base.height * k);
     const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(base, 0, 0, c.width, c.height);
     const ctl = new AbortController(), to = setTimeout(() => ctl.abort(), 150000);
@@ -273,7 +273,17 @@ export function openStudio(root, { book, src, startPage = 0, progress, cat = '',
     list.forEach((l) => labels.set(l.id, l)); labelsReady = true;
     const lang = cl.lang === 'ta' ? 'ta' : 'en';
     if (cl.ignoreInside) { claudeInside = true; updateHud(); }
-    if (cat === 'rhymes' && textLines().length >= 1) { if (info.mode !== 'read') applyMode({ mode: 'read', lang }); info.lang = lang; readPage(my); return; }
+    if (cat === 'rhymes') { // Claude decides page by page: a rhyme is sung; a cover / name box / notes page gets a short friendly line and the book moves on by itself
+      if (info.mode !== 'read') applyMode({ mode: 'read', lang }); info.lang = lang; interacted = true;
+      const sing = (Array.isArray(cl.sing) ? cl.sing : []).map((x) => String((x && (x[lang] || x.en || x.ta)) || x || '').replace(/\s+/g, ' ').trim()).filter((x) => x.length > 1);
+      if (sing.length) { readPage(my, sing); return; }
+      if (book.rhymePages && book.rhymePages.length && textLines().filter((l) => /\p{L}{3}/u.test(l.str)).length >= 3) { readPage(my); return; }   // the book was already filtered: this IS a rhyme page
+      const says = ((cl.lesson && cl.lesson.steps) || []).map((q) => q && q.say && (q.say[lang] || q.say.en || q.say.ta)).filter(Boolean).slice(0, 2);
+      stepText = says[0] || ''; updateHud();
+      if (says.length) await speakSeq(says.map((t) => ({ text: t, lang: isTamil(t) ? 'ta' : 'en' })));
+      if (my !== loadToken) return;
+      await sleep(500); if (my === loadToken && !completed) { completed = true; finishPage(); } return;
+    }
     const steps = cl.mode === 'read' && cat === 'rhymes' ? [] : cl.lesson && Array.isArray(cl.lesson.steps) ? cl.lesson.steps.filter((q) => q && q.type && q.say) : [];
     if (steps.length) {
       const m = ['color', 'trace', 'free', 'read'].includes(cl.mode) ? cl.mode : 'free';
@@ -289,14 +299,14 @@ export function openStudio(root, { book, src, startPage = 0, progress, cat = '',
   }
   async function startLabeling(my, base) {
     try {
-      if (cat === 'rhymes' && textLines().length >= 3) { claudeWait = false; stepText = ''; if (info.mode !== 'read') applyMode({ mode: 'read', lang: isTamil(items.map((q) => q.str).join('')) ? 'ta' : 'en' }); introSpeak(false); return; }
       if (claudeWait) { stepText = QUEST.thinking[qlang()]; updateHud(); }
       const cl = await claudeAnalyze(base, my);
       if (my !== loadToken) return;
       claudeWait = false; stepText = '';
       if (cl) { await applyClaude(cl, my); return; }
+      if (cat === 'rhymes' && textLines().length >= 3) { stepText = ''; if (info.mode !== 'read') applyMode({ mode: 'read', lang: isTamil(items.map((q) => q.str).join('')) ? 'ta' : 'en' }); readPage(my); return; }
       introSpeak(false);
-      const key = `lab4:${book.id}:${pageIdx}`;
+      const key = `lab5:${book.id}:${src.phys ? src.phys(pageIdx) : pageIdx}`;
       let list = await store.get(key);
       if (!list) {
         list = [];
@@ -495,7 +505,7 @@ export function openStudio(root, { book, src, startPage = 0, progress, cat = '',
     if (wantCert) prog.cert = Date.now();
     onSaveProgress(prog);
     if (!wantCert && pageIdx + 1 < N) { // no popup after every page: a quick cheer, then on to the next page
-      const lt = loadToken; sfx.ding(); confetti(40); chip(qlang() === 'ta' ? 'அருமை! அடுத்த பக்கம்' : 'Great job! Next page'); try { await smallPraise(qlang()); } catch {} await sleep(500); if (lt === loadToken) loadPage(pageIdx + 1); return;
+      const lt = loadToken; sfx.ding(); confetti(60); doneCard(stars, doneN, N); try { await smallPraise(qlang()); } catch {} await sleep(500); if (lt === loadToken) loadPage(pageIdx + 1); return;
     }
     const nextIdx = nextTodo();
     const sub = info.mode === 'trace' ? QUEST.subtrace[qlang()] : info.mode === 'color' ? QUEST.subcolor[qlang()] : '';
@@ -506,6 +516,13 @@ export function openStudio(root, { book, src, startPage = 0, progress, cat = '',
       onAgain: () => resetPage(),
     });
     if (doneN >= N && !wantCert && prog.cert) { /* final page of a finished book */ setTimeout(() => {}, 0); }
+  }
+  // a clear little "page finished" card (not a blocking popup): stars + how far the book is, then the next page opens by itself
+  function doneCard(stars, doneN, N) {
+    const ta = qlang() === 'ta', need = Math.ceil(N * 0.7);
+    const card = h('div', { class: 'donecard' }, h('div', { class: 'dc-stars' }, '★'.repeat(stars) + '☆'.repeat(3 - stars)), h('div', { class: 'dc-t' }, ta ? 'அருமை! பக்கம் முடிந்தது' : 'Well done! Page finished'),
+      h('div', { class: 'dc-s' }, ta ? `${doneN} / ${N} பக்கங்கள் · சான்றிதழுக்கு ${need}` : `${doneN} / ${N} pages · certificate at ${need}`));
+    document.body.append(card); setTimeout(() => card.classList.add('out'), 1900); setTimeout(() => card.remove(), 2400);
   }
   function nextTodo() {
     const N = src.numPages;
@@ -932,17 +949,48 @@ export function openStudio(root, { book, src, startPage = 0, progress, cat = '',
     await Promise.all([speak(L.str, isTamil(L.str) ? 'ta' : 'en'), playMelody(mel)]);
     if (performance.now() - t0 < 900) await sleep(900 - (performance.now() - t0));
   }
-  async function readPage(my) {
-    const id = ++readSeq; const L = textLines().filter((l) => l.w * l.h > 0);
-    const rounds = L.length >= 3 ? 2 : 1;
-    stepText = qlang() === 'ta' ? 'பாடத் தயாராகிறேன்…' : 'Getting ready to sing…'; updateHud();
-    await preloadSpeech(L.map((l) => ({ text: l.str, lang: isTamil(l.str) ? 'ta' : 'en' })));
-    stepText = ''; updateHud(); if (id !== readSeq || my !== loadToken) return;
-    for (let r = 0; r < rounds; r++) {
-      if (r === 1) { flashBox = null; fxDraw(); await speakSeq([{ text: QUEST.singNow[qlang()], lang: qlang() }]); await sleep(300); }
-      for (let li = 0; li < L.length; li++) { if (id !== readSeq || my !== loadToken) return; await speakLine(L[li], li); await sleep(r ? 350 : 150); }
+  // printed headings (I TERM ENGLISH, RHYME TIME) and bare numbers are not part of the song
+  const isHeading = (t) => { const w = t.replace(/\(\s*\d+\s*\)/g, '').trim().split(/\s+/).filter((x) => /\p{L}/u.test(x)); return !w.length || (w.length <= 5 && w.every((x) => x === x.toUpperCase() && x !== x.toLowerCase())) || /^(page|pg)/i.test(t); };
+  async function readPage(my, sung) {
+    const id = ++readSeq, ql = qlang(); let L;
+    if (sung && sung.length) { // lines chosen by Claude; find each one on the page so it can be highlighted
+      const tl = textLines(), tok = (x) => new Set(x.toLowerCase().replace(/[^\p{L}\p{M}\s]/gu, ' ').split(/\s+/).filter(Boolean));
+      L = sung.map((str) => { const A = tok(str); let best = null, bs = 0.45; for (const l of tl) { const B = tok(l.str), n = [...A].filter((w) => B.has(w)).length / Math.max(1, Math.min(A.size, B.size)); if (n > bs) { bs = n; best = l; } } return best ? { ...best, str } : { str, x: 0, y: 0, w: 0, h: 0 }; });
+    } else L = textLines().filter((l) => l.w * l.h > 0 && !isHeading(l.str));
+    const alive = () => id === readSeq && my === loadToken;
+    const lang = (l) => (isTamil(l.str) ? 'ta' : 'en');
+    stepText = ql === 'ta' ? 'பாடத் தயாராகிறேன்…' : 'Getting ready to sing…'; updateHud();
+    const micOk = await micOpen();
+    const prompts = ['singTurn', 'singAgain', 'singGood', 'singKeep', 'singNow'].map((k) => ({ text: QUEST[k][ql], lang: ql }));
+    const items4 = L.map((l, i) => ({ text: l.str, lang: lang(l), tune: i }));
+    await Promise.all([preloadSing(items4.slice(0, 3), 20000), preloadSpeech(prompts)]);   // start as soon as the first lines are ready ...
+    preloadSing(items4.slice(3), 120000);                                                  // ... the rest is made while the first lines are sung
+    stepText = ''; updateHud(); if (!alive()) { micClose(); return; }
+    const sing = async (l, i) => {
+      flashBox = l.w * l.h > 0 ? { ...l, t: performance.now() } : null; fxDraw();
+      const t0 = performance.now(), beat = startBeat(); let ok = false;
+      try { ok = await singLine(l.str, lang(l), i); if (!ok) await speak(l.str, lang(l)); } finally { beat(); }
+      if (performance.now() - t0 < 700) await sleep(700 - (performance.now() - t0));
+    };
+    // two lines at a time: Claude sings them, then it is the child's turn (kept short, so a whole page takes minutes, not half an hour)
+    for (let g = 0; g < L.length; g += 2) {
+      const grp = L.slice(g, g + 2), words = grp.reduce((n, l) => n + l.str.split(/\s+/).length, 0), win = Math.min(10000, 1500 + words * 480);
+      for (let k = 0; k < grp.length; k++) { if (!alive()) { micClose(); return; } await sing(grp[k], g + k); }
+      if (!alive()) { micClose(); return; }
+      if (!micOk) { await sleep(win * 0.7); continue; }   // no microphone: the child still gets a turn
+      let sang = false;
+      for (let tries = 0; tries < 2 && !sang && alive(); tries++) {
+        stepText = ql === 'ta' ? 'உன் முறை! பாடு!' : 'Your turn! Sing!'; updateHud(); sfx.pop();
+        if (g === 0 && !tries) await speakSeq([{ text: QUEST.singTurn[ql], lang: ql }]);
+        if (tries) { await speakSeq([{ text: QUEST.singAgain[ql], lang: ql }]); for (let k = 0; k < grp.length && alive(); k++) await sing(grp[k], g + k); if (!alive()) break; }
+        const r = await listenForSinging(win); sang = r.heard;
+      }
+      stepText = ''; updateHud(); if (!alive()) break;
+      if (sang) { sfx.ding(); if ((g / 2) % 3 === 0) await speakSeq([{ text: QUEST.singGood[ql], lang: ql }]); }
+      await sleep(200);
     }
-    if (id !== readSeq || my !== loadToken) return;
+    micClose();
+    if (!alive()) return;
     flashBox = null; fxDraw(); interacted = true; readTaps = Math.max(readTaps, 3);
     if (!completed && !lesson) { completed = true; finishPage(); }
   }
@@ -1066,7 +1114,7 @@ export function openStudio(root, { book, src, startPage = 0, progress, cat = '',
 
   /* ---------- navigation ---------- */
   async function go(d) { const n = pageIdx + d; if (n < 0 || n >= src.numPages) { sfx.oops(); return; } await loadPage(n); }
-  const halt = () => { loadToken++; readSeq++; lesson = null; completed = true; flashBox = null; try { lessonBar.replaceChildren(); } catch {} stopSpeaking(); stopMelody(); }; // leaving the page: nothing may keep reading, singing or planning
+  const halt = () => { loadToken++; readSeq++; lesson = null; completed = true; flashBox = null; try { lessonBar.replaceChildren(); } catch {} stopSpeaking(); stopMelody(); stopBeat(); micClose(); }; // leaving the page: nothing may keep reading, singing or planning
   async function exit() { halt(); await saveLayers(); ro.disconnect(); removeEventListener('resize', fit); onExit(); }
   function pickPage() {
     const N = src.numPages, per = innerHeight < 560 ? 8 : innerWidth < 600 ? 12 : 15;

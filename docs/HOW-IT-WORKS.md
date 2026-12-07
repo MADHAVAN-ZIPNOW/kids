@@ -54,3 +54,18 @@ Cover, contents, preface and copyright pages get a short friendly step (named in
 - The GitHub repo `kids` is public and contains the sample PDFs in `www/books`.
 - Claude can misjudge a very busy page; it falls back to what the page text says.
 - Tested in a desktop browser; the APK has not been tested on a physical phone.
+
+## Singing rhymes (added after 1.5.9)
+- `GET /api/sing?v=girl|boy&l=en|ta&t=0-3&q=line` (`tools/sing.py`) sings one line: every word is spoken by the child voice, then re-voiced by Praat (`praat-parselmouth`) on one steady note of an original tune with a childlike voice colour, held for a beat, with vibrato (ffmpeg), then joined. The tune is the same beat as the backing music in `voice.js` (`startBeat`). It is not a copy of any real song.
+- The rhyme page: Claude sings a line, then "Your turn!", then the microphone listens (`listenForSinging` in `listen.js`: voice-activity only, nothing is recorded or sent). If the child made enough sound, "Lovely singing!" and the next line. If not, "Let us sing it together again!" and Claude sings again (up to 3 tries, then it moves on kindly). No microphone/permission: the child still gets a turn, no check.
+- After the last line the page finishes by itself.
+
+## Shelf filing
+- Claude chooses the shelf (`/api/book`). A picture of a drawing or colouring page goes to Drawing.
+- If Claude cannot be reached (offline, sleeping server, phone not approved) the app looks at the pages itself (`localShelf` in `app.js`: title words, page text, how much ink/colour) so a drawing is never put on Stories. Such books carry `catGuess` and are shown to Claude again later; a wrong shelf is then corrected.
+
+## Page finished
+A small card ("Well done", stars, pages done / needed for the certificate) shows for 2 seconds, then the next page opens. The certificate popup comes at 70%. The Rewards screen awards a certificate for any book that already has 70% done.
+
+## Voice picker
+`/voices.html` plays candidate child voices (Tamil A-F, English G-L) so the admin can choose one; the chosen setting is then baked into the recorded clips (`tools/gen_voice.py`), `tools/tts.py` and `tools/sing.py`.

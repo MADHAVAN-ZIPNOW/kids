@@ -54,6 +54,50 @@ export async function preloadSpeech(items, maxMs = 25000) {
   const run = async () => { let k = 0; await Promise.all(Array.from({ length: 4 }, async () => { while (k < todo.length) { const i = todo[k++]; try { const r = await fetch(`${ttsBase()}/api/tts?v=${who}&l=${i.lang}&q=${encodeURIComponent(i.text)}`); if (r.ok) speechCache.set(who + '|' + i.lang + '|' + i.text, URL.createObjectURL(await r.blob())); } catch {} } })); };
   await Promise.race([run(), new Promise((r) => setTimeout(r, maxMs))]);
 }
+/* ---- a rhyme line SUNG by the child voice (every word on a note of a tune), made by the server; falls back to speaking ---- */
+const singCache = new Map();
+const singKey = (who, lang, tune, text) => `${who}|${lang}|${tune}|${text}`;
+export async function preloadSing(items, maxMs = 30000) {
+  const who = settings.voice === 'boy' ? 'boy' : 'girl', todo = items.filter((i) => !singCache.has(singKey(who, i.lang, i.tune, i.text)));
+  const run = async () => { let k = 0; await Promise.all(Array.from({ length: 3 }, async () => { while (k < todo.length) { const i = todo[k++]; try { const r = await fetch(`${ttsBase()}/api/sing?n=6&v=${who}&l=${i.lang}&t=${i.tune}&q=${encodeURIComponent(i.text)}`); if (r.ok) singCache.set(singKey(who, i.lang, i.tune, i.text), URL.createObjectURL(await r.blob())); } catch {} } })); };
+  await Promise.race([run(), new Promise((r) => setTimeout(r, maxMs))]);
+}
+/** sing one line; resolves true when the sung clip played, false when it had to fall back to plain speaking */
+export async function singLine(text, lang, tune) {
+  if (!settings.sound) return false;
+  stopSpeaking(); const my = token, who = settings.voice === 'boy' ? 'boy' : 'girl', k = singKey(who, lang, tune, text);
+  let url = singCache.get(k);
+  for (let a = 0; a < 2 && !url && navigator.onLine !== false; a++) { try { const r = await fetch(`${ttsBase()}/api/sing?n=6&v=${who}&l=${lang}&t=${tune}&q=${encodeURIComponent(text)}`); if (r.ok) { url = URL.createObjectURL(await r.blob()); singCache.set(k, url); } } catch {} }
+  if (url) { try { await playUrl(url, my); return true; } catch {} }
+  await say(text, lang, my); return false;
+}
+/* ---- a Tamil-style backing for the sung lines: tanpura-like drone, a thavil/dholak-like beat and veena-like plucks on the Mohanam scale. startBeat() returns a stop function ---- */
+let beatOff = null;
+export function stopBeat() { if (beatOff) { const f = beatOff; beatOff = null; f(); } }
+export function startBeat(bpm = 60) {
+  if (!settings.sound) return () => {};
+  stopBeat();
+  try {
+    actx ||= new (window.AudioContext || window.webkitAudioContext)(); if (actx.state === 'suspended') actx.resume();
+    const ac = actx, master = ac.createGain(); master.gain.value = 0.5; master.connect(ac.destination);
+    const beat = 60 / bpm, step = beat / 2; let next = ac.currentTime + 0.05, n = 0, dead = false; const nodes = [];
+    const drone = (f) => { const o = ac.createOscillator(), g = ac.createGain(), lp = ac.createBiquadFilter(); o.type = 'sawtooth'; o.frequency.value = f; lp.type = 'lowpass'; lp.frequency.value = 520; g.gain.value = 0.035; o.connect(lp); lp.connect(g); g.connect(master); o.start(); nodes.push(o); };
+    drone(146.8); drone(220); drone(293.7);                              // D, A, D: sa-pa-sa
+    const thump = (t, f, vol) => { const o = ac.createOscillator(), g = ac.createGain(); o.frequency.setValueAtTime(f * 2, t); o.frequency.exponentialRampToValueAtTime(f, t + 0.08); g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.22); o.connect(g); g.connect(master); o.start(t); o.stop(t + 0.25); };
+    const tick = (t, vol) => { const len = ac.sampleRate * 0.05, b = ac.createBuffer(1, len, ac.sampleRate), d = b.getChannelData(0); for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / len); const s = ac.createBufferSource(), hp = ac.createBiquadFilter(), g = ac.createGain(); s.buffer = b; hp.type = 'highpass'; hp.frequency.value = 3200; g.gain.value = vol; s.connect(hp); hp.connect(g); g.connect(master); s.start(t); };
+    const pluck = (t, midi, dur) => { const f = 440 * Math.pow(2, (midi - 69) / 12), o = ac.createOscillator(), o2 = ac.createOscillator(), g = ac.createGain(); o.type = 'triangle'; o2.type = 'sine'; o.frequency.value = f; o2.frequency.value = f * 2.01; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.08, t + 0.01); g.gain.exponentialRampToValueAtTime(0.001, t + dur); o.connect(g); o2.connect(g); g.connect(master); o.start(t); o2.start(t); o.stop(t + dur); o2.stop(t + dur); };
+    const SC = [62, 64, 66, 69, 71, 74, 71, 69, 66, 64, 66, 69];          // D major pentatonic (Mohanam): a lilting phrase
+    const BEAT = [1, 0, 0.55, 0, 0.9, 0, 0.55, 0.4], PL = [1, 0, 1, 1, 0, 1, 1, 0];
+    const timer = setInterval(() => {
+      if (dead) return;
+      while (next < ac.currentTime + 0.4) { const k = n % 8;
+        if (BEAT[k] > 0.8) thump(next, 95, 0.55); else if (BEAT[k] > 0.5) thump(next, 150, 0.22); if (k % 2 === 1 || k === 4) tick(next, 0.07);
+        if (PL[k]) pluck(next, SC[(n >> 1) % SC.length] + (k === 7 ? 12 : 0), step * 1.8);
+        next += step; n++; }
+    }, 120);
+    return (beatOff = () => { dead = true; clearInterval(timer); try { master.gain.setTargetAtTime(0, ac.currentTime, 0.08); } catch {} setTimeout(() => nodes.forEach((o) => { try { o.stop(); } catch {} }), 400); });
+  } catch { return () => {}; }
+}
 /* ---- a little music-box tune under a rhyme line: notes = [[midiNote, beats], ...] ---- */
 let actx = null, playing = [];
 export function stopMelody() { playing.forEach((o) => { try { o.stop(); } catch {} }); playing = []; }
