@@ -275,7 +275,7 @@ async function handleFiles(files) {
     }
     for (const f of pdfs) made.push({ id: 'u-' + Date.now() + Math.random().toString(36).slice(2, 6), title: prettify(f.name), kind: 'pdf', blob: f, fp: '', added: Date.now() });
     if (imgs.length) { imgs.sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true })); made.push({ id: 'u-' + Date.now() + 'i', title: prettify(imgs[0].name) + (imgs.length > 1 ? '…' : ''), kind: 'img', blobs: imgs, added: Date.now() }); }
-    for (const b of made) { b.fp = await fingerprint(b.blob).catch(() => ''); await ensureMeta(b); const ok = await claudeShelf(b); if (!ok) { b.cat = await localShelf(b); b.catGuess = true; } await store.putBook(b); }
+    for (const b of made) { b.fp = await fingerprint(b.blob).catch(() => ''); await ensureMeta(b); const ok = await claudeShelf(b); if (!ok) { b.cat = await localShelf(b); b.catGuess = true; } if (b.cat === 'rhymes') { try { await scanRhymes(b, (f, n) => { const h2 = loader.querySelector('h2'); if (h2) h2.textContent = (settings.ui === 'ta' ? 'பாடல் பக்கங்களைத் தேடுகிறேன்… ' : 'Finding the first rhyme… ') + Math.min(n, f + 12) + '/' + n; }); } catch {} } await store.putBook(b); }
     loader.remove();
     if (!made.length && dupes.length) { await home(); dupeDialog(dupes[0]); return; }
     sfx.tada(); confetti(120);
@@ -408,15 +408,35 @@ async function delBook(b) {
   await store.delBook(b.id); await store.del(progKey(b.id)); await store.del('meta:' + b.id); home();
 }
 
+/* No Claude to ask? Skip the front pages (cover, "this book belongs to", notes, contents) by reading their text; a picture-only page is never skipped blindly. */
+async function localRhymeStart(src) {
+  const FRONT = /belongs|name\s*:|class\s*:|\bsec\b|kindly|parents|contents|index|preface|copyright|rhymes book|junior nursery|www\.|\.com|certificate|acknowledg|redistribute|free to copy|licen[cs]e|appropriate credit|table of|sl\.?\s*no|page number|all rights|published|edition|isbn|introduction|dedicat|foreword|how to use|about this book|teachers? note|\bterm\s*\d|author|printed|\bpart\s*[a-z0-9]\b/i;
+  try {
+    for (let i = 0; i < Math.min(src.numPages, 10); i++) {
+      const its = await src.text(i).catch(() => []), str = its.map((x) => x.str).join(' ');
+      if (!its.length) continue;                       // no text layer: cannot tell, look at the next page
+      if (FRONT.test(str)) continue;                   // front matter
+      if (str.split(/\s+/).filter((w) => w.length > 1).length >= 6) return i;   // the first page with real words
+    }
+  } catch {}
+  return 0;
+}
+
 /* ---------- open a book ---------- */
 async function openBook(b) {
   const loader = h('div', { class: 'overlay' }, h('div', { class: 'popup' }, h('div', { class: 'popup-mascot spin' }, icon('learn')), h('h2', {}, t('loading'))));
   document.body.append(loader);
   try {
     let src = await openSource(b);
+    // a rhymes book opens on its FIRST REAL RHYME (the cover, 'this book belongs to', notes... come before it); every page is still there, in order, with ◀ to go back
+    if (catOf(b) === 'rhymes' && !(b.rhymePages && b.rhymePages.length) && Date.now() - (b.scanTried || 0) > 600000) {
+      const h2 = loader.querySelector('h2'), say = settings.ui === 'ta' ? 'பாடல் பக்கங்களைத் தேடுகிறேன்… ' : 'Finding the first rhyme… ';
+      h2.textContent = say; try { await scanRhymes(b, (f, n) => { h2.textContent = say + Math.min(n, f + 12) + '/' + n; }); } catch {} await store.putBook(b);
+    }
     let progress = await getProg(b.id);
+    let start = 0;
+    if (catOf(b) === 'rhymes') start = b.rhymePages && b.rhymePages.length ? Math.max(0, Math.min(...b.rhymePages, src.numPages - 1)) : await localRhymeStart(src);
     loader.remove();
-    const start = 0;   // every book opens on its FIRST page (cover and front pages included) and goes page by page in order
     window.ondragover = window.ondrop = window.ondragleave = null;
     studio = openStudio(root, {
       book: b, src, startPage: start, progress, cat: catOf(b),

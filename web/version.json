@@ -1,1 +1,4 @@
-{"version": "1.5.18", "notes": ["Saying a word: the microphone no longer gets stuck after wrong tries", "Colouring pages are never finished or scolded too early", "The speaker button repeats the instruction instead of restarting the page"]}
+{
+  "version": "1.5.19",
+  "notes": "Rhymes books open on the first real rhyme; colouring finishes the moment the whole letter is coloured; live singing praise."
+}
