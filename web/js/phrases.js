@@ -54,6 +54,7 @@ export const QUEST = {
   subtrace: { en: 'Look at your beautiful writing!', ta: 'எவ்வளவு அழகா எழுதினாய்!' },
   subcolor: { en: 'What beautiful colours!', ta: 'என்ன அழகான வண்ணங்கள்!' },
   tapColour: { en: 'First, pick a colour!', ta: 'முதலில் ஒரு நிறத்தைத் தேர்ந்தெடு!' },
+  colorGoDraw: { en: 'Now scribble inside the shape to colour it all!', ta: 'இப்போது வடிவத்துக்குள் தீட்டி முழுவதும் வண்ணம் தீட்டு!' },
   colorGo: { en: 'Now tap the shape to colour it!', ta: 'இப்போது வடிவத்தைத் தொட்டு வண்ணம் தீட்டு!' },
   colorMore: { en: 'Great! Now colour the next shape.', ta: 'அருமை! அடுத்த வடிவத்துக்கு வண்ணம் தீட்டு.' },
   traceGo: { en: 'Put your finger on the dots and follow the letter!', ta: 'புள்ளிகளின் மேல் விரலை வைத்து, எழுத்தை எழுது!' },

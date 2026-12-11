@@ -81,7 +81,7 @@ export function openStudio(root, { book, src, startPage = 0, progress, cat = '',
   }
   function pickSwatch(c) {
     color = c; let told = false;
-    if (!pickedColor && ['color', 'free'].includes(info && info.mode)) { pickedColor = true; if (tool === 'fill' || tool === 'draw') { tellWithColor(c, 'colorGo'); told = true; } }
+    if (!pickedColor && ['color', 'free'].includes(info && info.mode)) { pickedColor = true; if (tool === 'fill' || tool === 'draw') { tellWithColor(c, tool === 'draw' ? 'colorGoDraw' : 'colorGo'); told = true; } }
     if (info && info.mode === 'trace') { tool !== 'draw' ? setTool('draw') : drawPalette(); if (!pickedColor) { pickedColor = true; tellWithColor(c, 'traceGo'); told = true; } }
     else if (tool === 'erase' || tool === 'find' || tool === 'hear' || tool === 'rainbow' || tool === 'sticker') setTool(prevPaint()); else drawPalette();
     sfx.pop(); if (!told) reactNow([colPart(c), RK('rLovelyColour')], { action: 'picked a colour', colour: colEn(c) });
@@ -111,7 +111,7 @@ export function openStudio(root, { book, src, startPage = 0, progress, cat = '',
       const r = vis.rows.findIndex((row, k) => !rowsDone.has(k) && row.odd != null); if (r < 0) return;
       setGuide(O.filter((o) => o.row === r).map((o) => o.id), r); return tell(rowsDone.size ? 'oddNext' : 'oddRow');
     }
-    if (m === 'color' || m === 'free') { setGuide(null); return tell(pickedColor ? 'colorGo' : 'tapColour'); }
+    if (m === 'color' || m === 'free') { setGuide(null); return tell(pickedColor ? (tool === 'draw' ? 'colorGoDraw' : 'colorGo') : 'tapColour'); }
     if (m === 'trace') { setGuide(null); return tell('traceGo'); }
     if (m === 'hunt' || m === 'missing') { setGuide(null); return tell('circleIt'); }
   }
@@ -524,6 +524,7 @@ export function openStudio(root, { book, src, startPage = 0, progress, cat = '',
     stage.dataset.tool = id; ui.dataset.tool = id;
     drawPalette(); fxDraw();
     if (!silent) sfx.pop();
+    if (!silent && pickedColor && info && ['color', 'free'].includes(info.mode) && (id === 'fill' || id === 'draw') && !completed) { stepText = QUEST[id === 'draw' ? 'colorGoDraw' : 'colorGo'][qlang()]; updateHud(); }   // the line under the title always matches the tool in the child's hand
   }
 
   /* ---------- live coach: judges every stroke the moment the finger lifts and tells the child what to fix ---------- */

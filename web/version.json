@@ -1,8 +1,8 @@
 {
-  "version": "1.5.19",
+  "version": "1.5.20",
   "notes": [
+    "Colouring: the line under the title now matches the tool in your hand (scribble for Draw, tap for Colour).",
     "Rhymes books now open on the first real rhyme (cover and front pages skipped, every page still in order).",
-    "Colouring: the bar fills and the pop-up comes as soon as the whole letter is coloured.",
-    "While you sing, Claude now praises exactly what you sang, live."
+    "Colouring: the bar fills and the pop-up comes as soon as the whole letter is coloured."
   ]
 }
