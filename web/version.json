@@ -1,4 +1,8 @@
 {
   "version": "1.5.19",
-  "notes": "Rhymes books open on the first real rhyme; colouring finishes the moment the whole letter is coloured; live singing praise."
+  "notes": [
+    "Rhymes books now open on the first real rhyme (cover and front pages skipped, every page still in order).",
+    "Colouring: the bar fills and the pop-up comes as soon as the whole letter is coloured.",
+    "While you sing, Claude now praises exactly what you sang, live."
+  ]
 }
