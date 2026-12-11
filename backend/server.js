@@ -40,13 +40,17 @@ Each step is one of:
 For "read" pages the child first hears the page read aloud, then you ask 1-3 "choose"/"tap"/"tell" questions about it.
 Also list the pictures (for tap targets) so the app can place them: english name (lowercase simple noun), tamil name, bounding box x,y,w,h as fractions (x,y top-left).
 Set "ignoreInside": true when the page is a big outlined letter/number/shape whose inner empty holes (inside of D, A, O, 8...) should NOT be coloured.
+WRITING-PRACTICE pages (a big letter/number to trace, then rows of empty boxes or lines where the child writes it again): also return "writeBoxes": the bounding box {x,y,w,h} (fractions of the image, x,y = top-left) of EVERY box/cell the child is meant to write in, INCLUDING cells that hold a faint grey letter to trace over, but NOT the big letter at the top, not the Name/Date lines, not pictures. List them in reading order (row by row, left to right, top to bottom) so the app can number them 1, 2, 3... and tell the child exactly how many boxes to fill. Leave "writeBoxes" out (or empty) on pages without such boxes.
 Rhymes shelf only: also return "sing" (array of the lines of the rhyme) and "autoNext" (true or false) exactly as the shelf style says; leave them out on other shelves.
 Reply with ONLY compact JSON, no markdown:
-{"mode":"...","lang":"en|ta","ignoreInside":false,"summary":"one short sentence","pictures":[{"en":"apple","ta":"ஆப்பிள்","x":0.1,"y":0.2,"w":0.3,"h":0.25}],"lesson":{"steps":[ ... ]}}`;
-const CHECKPROMPT = (m, file) => `You are the teacher in "Happy Pages", a kids' app (ages 2-6). Use the Read tool to look at the page the child just worked on: ${file}
-Book: "${m.title || ''}". Shelf: "${m.cat || ''}". The child was asked to: ${JSON.stringify(m.task || 'colour or trace the page')}. Page text: ${JSON.stringify((m.text || '').slice(0, 400))}
-Judge the child's work like a kind teacher of toddlers: is it done well enough to move on? Be generous: about 80% coloured or traced is fine; ignore tiny gaps, wobbly lines, and the empty inside holes of outlined letters/numbers (they are not meant to be coloured). If something clear is missing, name exactly what.
-Reply with ONLY compact JSON, no markdown: {"done":true|false,"say":{"en":"one warm short sentence: praise if done, otherwise exactly what is left to do","ta":"the same in Tamil"}}`;
+{"mode":"...","lang":"en|ta","ignoreInside":false,"summary":"one short sentence","pictures":[{"en":"apple","ta":"ஆப்பிள்","x":0.1,"y":0.2,"w":0.3,"h":0.25}],"writeBoxes":[{"x":0.1,"y":0.6,"w":0.14,"h":0.07}],"lesson":{"steps":[ ... ]}}`;
+const CHECKPROMPT = (m, file) => `You are the LIVE teacher in "Happy Pages", a kids' app (ages 2-6, English + Tamil), sitting beside the child. Use the Read tool to look at the page the child is working on right now: ${file}
+The child's own strokes are drawn on top of the printed page (usually in red or another bright colour). Book: "${m.title || ''}". Shelf: "${m.cat || ''}". The child was asked to: ${JSON.stringify(m.task || 'colour or trace the page')}. Page text: ${JSON.stringify((m.text || '').slice(0, 400))}.${m.boxes ? ' The page has ' + m.boxes.total + ' writing boxes; the app counts ' + m.boxes.done + ' of them as already filled.' : ''}${m.problem ? ' The app just noticed: ' + JSON.stringify(m.problem) + '.' : ''}
+WATCH THE REAL STROKES like a teacher and find the real mistakes: lines that leave the box or leave the dotted letter, scribbles across several boxes, writing too big or too small, wrong shape or direction, boxes skipped, going over the printed lines. If there is a mistake, say exactly what to fix in ONE short spoken sentence, naming the mistake ("You went outside the box - write inside the box", "You left the dotted line - follow the dots slowly", "That was too fast - write slowly"). If the work is good, say what to do next (the next box, the next part of the letter). Never give empty praise.
+"progress": your honest estimate (0-100) of how much of the TASK is truly finished - not how much ink there is. Scribbles over the letter or over the boxes do NOT count as finished work.
+"done": true ONLY if the task is genuinely complete (about 85% or more is really done: the big letter is traced all around, every box has a letter written inside it).
+"say.ta" must be natural spoken Tamil a teacher would say to a small child (like "வெளியே போகாதே, பெட்டிக்கு உள்ளே எழுது", "மெதுவா, பொறுமையா எழுது"), never a word-for-word translation.
+Reply with ONLY compact JSON, no markdown: {"done":true|false,"progress":0-100,"say":{"en":"one short sentence","ta":"the same in Tamil"}}`;
 const BOOKPROMPT = (m, file) => `You are the librarian of "Happy Pages", a kids' learning app (ages 2-6, English + Tamil). A parent just uploaded a book. Use the Read tool to look at this contact sheet of its pages (cover and sample pages): ${file}
 File name / title: "${m.title || ''}".
 Decide which shelf (category) the book belongs on, by what the book is really FOR:
@@ -80,7 +84,7 @@ React to EXACTLY what they did, in one short sentence (at most 12 words) a 3-yea
 Reply with ONLY compact JSON: {"say":{"en":"...","ta":"... (the same in Tamil script)"}}`;
 let busy = Promise.resolve();
 function askClaude(m, kind) {
-  const key = crypto.createHash('sha1').update((kind || 'page') + 'v4' + m.image.slice(0, 20000) + (m.title || '') + (m.cat || '') + (m.from || '')).digest('hex'), cf = path.join(cacheDir, key + '.json');
+  const key = crypto.createHash('sha1').update((kind || 'page') + 'v5' + m.image.slice(0, 20000) + (m.title || '') + (m.cat || '') + (m.from || '')).digest('hex'), cf = path.join(cacheDir, key + '.json');
   if (fs.existsSync(cf)) return Promise.resolve(fs.readFileSync(cf, 'utf8'));
   const run = () => new Promise((resolve, reject) => {
     const img = path.join(cacheDir, key + '.jpg'); fs.writeFileSync(img, Buffer.from(m.image, 'base64'));

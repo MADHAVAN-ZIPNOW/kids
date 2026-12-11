@@ -23,6 +23,12 @@ export function h(tag, attrs = {}, ...kids) {
 }
 export const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 export const rnd = (a) => a[Math.floor(Math.random() * a.length)];
+/** a fair shuffle (Fisher-Yates). With mustDiffer it never returns the original order, so a puzzle is never handed over already solved */
+export function shuffle(arr, mustDiffer = false) {
+  const a = [...arr]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
+  if (mustDiffer && a.length > 1 && a.every((x, i) => x === arr[i])) a.push(a.shift());
+  return a;
+}
 export const isTamil = (s) => /[஀-௿]/.test(s || '');
 
 /* ---------- IndexedDB ---------- */

@@ -1,5 +1,5 @@
 // studio.js — the interactive page: colouring, drawing/tracing, find-games, voiceover, celebrations
-import { h, $, store, settings, t, isTamil, rnd, sleep, noEmo , hpDevice } from './core.js';
+import { h, $, store, settings, t, isTamil, rnd, sleep, noEmo , hpDevice, shuffle } from './core.js';
 import { speak, speakSeq, react, reactLive, isSpeaking, stopSpeaking, langsFor, preloadSpeech, preloadSing, singLine, playMelody, stopMelody, startBeat, stopBeat } from './voice.js';
 import { canListen, listenOnce, matchesWord, micOpen, micClose, listenForSinging } from './listen.js';
 import { nameCrop, loadVocab } from './vision.js';
@@ -25,6 +25,8 @@ export function openStudio(root, { book, src, startPage = 0, progress, cat = '',
   let tool = 'fill', color = COLORS[0], sticker = STICKERS[0], sizeI = 1, penI = 0, wrong = 0, completed = false, interacted = false;
   let inkLen = 0, filled = new Set(), found = new Set(), pending = [], rowsDone = new Set(), lines = [], pairs = [], shadows = [], hintPulse = null;
   let history = [], loadToken = 0, saveTimer = null;
+  let claudeProg = null, goodInk = 0, nearMask = null, lastCoach = 0, coachAt = {}, okStrokes = 0, lastCheckAt = 0;   // Claude's verified progress, the child's on-target ink, live coaching state
+  let wboxes = [], wInk = [], wTimer = 0;   // writing-practice boxes Claude found on this page, and how much the child has written in each
   let labels = new Map(), labelsReady = false, quest = { targets: [], i: 0 }, pageWord = null, wordDone = false, busy = false, nudged = false;
   let cover = null, rcount = {}, areaOf = {}, looseItems = [];
   const qlang = () => (settings.ui === 'ta' ? 'ta' : 'en');   // ONE language for the whole app: the one chosen in Settings (voice + words)
@@ -66,8 +68,9 @@ export function openStudio(root, { book, src, startPage = 0, progress, cat = '',
     if (len < 40) return; strokes++;
     if (tool === 'erase') return reactNow([RK('rErase')], { action: 'rubbed something out with the eraser' });
     if (tool === 'rainbow') return strokes % 3 === 1 ? reactNow([RK('rRainbow')], { action: 'drew with the rainbow pen' }) : undefined;
-    if (strokes % 2 === 0) return;
-    reactNow([RK((info && info.mode === 'trace' ? 'rTrace' : 'rDraw') + (1 + (strokes >> 1) % 3))], info && info.mode === 'trace' ? { action: 'traced a line with the finger', colour: colEn(color), strokes } : { action: 'drew a line', colour: colEn(color), strokes });
+    if (info && (info.mode === 'trace' || wboxes.length)) return;     // while tracing / writing, only real corrections from the live coach (no empty praise)
+    if (strokes % 3 !== 0) return;
+    reactNow([], { action: 'drew a line', colour: colEn(color), strokes });
   }
   function tellWithColor(c, key) {
     const lang = qlang(); stepText = QUEST[key][lang]; updateHud(); const cp = colPart(c);
@@ -179,7 +182,7 @@ export function openStudio(root, { book, src, startPage = 0, progress, cat = '',
 
   /* ---------- page loading ---------- */
   async function loadPage(i) {
-    const my = ++loadToken; readSeq++; readTaps = 0; flashBox = null; lesson = null; claudeInside = false; checks = 0; moreCount = 0; clearTimeout(checkTimer); lessonBar.replaceChildren(); claudeWait = claudeBase() !== null;
+    const my = ++loadToken; readSeq++; readTaps = 0; flashBox = null; lesson = null; claudeInside = false; claudeProg = null; goodInk = 0; nearMask = null; okStrokes = 0; wboxes = []; wInk = []; clearInterval(wTimer); checks = 0; moreCount = 0; clearTimeout(checkTimer); lessonBar.replaceChildren(); claudeWait = claudeBase() !== null;
     await saveLayers();
     pageIdx = i; prog.last = i; onSaveProgress(prog);
     stage.classList.add('loading');
@@ -321,6 +324,7 @@ export function openStudio(root, { book, src, startPage = 0, progress, cat = '',
     list.forEach((l) => labels.set(l.id, l)); labelsReady = true;
     const lang = cl.lang === 'ta' ? 'ta' : 'en';
     if (cl.ignoreInside) { claudeInside = true; updateHud(); }
+    setupWriteBoxes(cl.writeBoxes, lang);
     if (cat === 'rhymes') { // Claude decides page by page: a rhyme is sung; a cover / name box / notes page gets a short friendly line and the book moves on by itself
       if (info.mode !== 'read') applyMode({ mode: 'read', lang }); info.lang = lang; interacted = true;
       const sing = (Array.isArray(cl.sing) ? cl.sing : []).map((x) => String((x && (x[lang] || x.en || x.ta)) || x || '').replace(/\s+/g, ' ').trim()).filter((x) => x.length > 1);
@@ -432,7 +436,7 @@ export function openStudio(root, { book, src, startPage = 0, progress, cat = '',
     if (info.mode === 'odd') { computeOdd(); if (!interacted) setTimeout(() => nextStep(), 200); }
     else if ((info.mode === 'hunt' || info.mode === 'missing') && L.length >= (L.some((l) => l.claude) || ['alphabet', 'numbers', 'colors', 'shapes', 'stories'].includes(cat) ? 1 : 3) && !interacted) {
       const seen = new Set(), targets = [];
-      for (const l of L.filter((q) => q.p >= 0.5).sort(() => Math.random() - 0.5)) if (!seen.has(l.i)) { seen.add(l.i); targets.push({ lab: l }); }
+      for (const l of shuffle(L.filter((q) => q.p >= 0.5))) if (!seen.has(l.i)) { seen.add(l.i); targets.push({ lab: l }); }
       if (targets.length >= (L.some((l) => l.claude) || ['alphabet', 'numbers', 'colors', 'shapes', 'stories'].includes(cat) ? 1 : 2)) { quest = { targets: targets.slice(0, 5), i: 0 }; info.mode = 'quest'; applyUi(); askTarget(); }
     } else if (info.mode === 'trace' && !pageWord && labels.size) {
       const best = pickWordForTrace();
@@ -478,6 +482,76 @@ export function openStudio(root, { book, src, startPage = 0, progress, cat = '',
     if (!silent) sfx.pop();
   }
 
+  /* ---------- live coach: judges every stroke the moment the finger lifts and tells the child what to fix ---------- */
+  function buildNear() {
+    const S = 4, gw = Math.ceil(cw / S), gh = Math.ceil(ch / S), dark = new Uint8Array(gw * gh);
+    for (let y = 0; y < ch; y++) { const row = y * cw, gy = (y / S) | 0; for (let x = 0; x < cw; x++) if (baseLum[row + x] < 150) dark[gy * gw + ((x / S) | 0)] = 1; }
+    const R = 6, tmp = new Uint8Array(gw * gh), out = new Uint8Array(gw * gh);
+    for (let y = 0; y < gh; y++) { let c = 0; for (let x = -R; x < gw; x++) { if (x + R < gw) c += dark[y * gw + x + R]; if (x - R - 1 >= 0) c -= dark[y * gw + x - R - 1]; if (x >= 0) tmp[y * gw + x] = c > 0 ? 1 : 0; } }
+    for (let x = 0; x < gw; x++) { let c = 0; for (let y = -R; y < gh; y++) { if (y + R < gh) c += tmp[(y + R) * gw + x]; if (y - R - 1 >= 0) c -= tmp[(y - R - 1) * gw + x]; if (y >= 0) out[y * gw + x] = c > 0 ? 1 : 0; } }
+    nearMask = { out, gw, S };
+  }
+  const nearInk = (p) => { if (!nearMask) buildNear(); const gx = Math.min(nearMask.gw - 1, Math.max(0, (p.x / nearMask.S) | 0)), gy = Math.max(0, (p.y / nearMask.S) | 0); return nearMask.out[gy * nearMask.gw + gx] === 1; };
+  const COACH = {
+    boxOut: { en: 'You went outside the box. Write inside the box!', ta: 'பெட்டிக்கு வெளியே போய்விட்டாய். பெட்டிக்கு உள்ளே எழுது!' },
+    offLine: { en: 'You left the dotted line. Follow the dots slowly!', ta: 'புள்ளிக் கோட்டை விட்டு வெளியே போய்விட்டாய். புள்ளிகளின் மேலேயே மெதுவாக எழுது!' },
+    scribble: { en: 'Slowly, slowly! Write one neat letter.', ta: 'மெதுவா, பொறுமையா எழுது! ஒரு அழகான எழுத்து எழுது.' },
+    wrongBox: { en: 'Not that box. Write in box', ta: 'அந்தப் பெட்டி இல்லை. இந்தப் பெட்டியில் எழுது:' },
+    good: { en: 'Yes, just like that! Keep going.', ta: 'ஆமா, அப்படித்தான்! தொடர்ந்து எழுது.' },
+  };
+  function coach(kind, extra) {
+    const now = performance.now(), l = qlang(); if (now - lastCoach < 2200 || (coachAt[kind] && now - coachAt[kind] < 5000)) return false;
+    lastCoach = coachAt[kind] = now; const text = COACH[kind][l] + (extra ? ' ' + extra : '');
+    stepText = text; updateHud(); chip((kind === 'good' ? '👍 ' : '⚠️ ') + text, kind === 'good'); sfx[kind === 'good' ? 'pop' : 'oops'](); speakSeq([{ text, lang: l }], l, true); return true;
+  }
+  function judgeStroke(pp) {
+    if (!['trace', 'free', 'color'].includes(info.mode) || pp.len < cw * 0.04 || completed) return;
+    const pts = pp.pts; let verdict = null, extra = '';
+    if (wboxes.length) {
+      const inB = (p, b) => p.x / cw >= b.x - 0.006 && p.x / cw <= b.x + b.w + 0.006 && p.y / ch >= b.y - 0.006 && p.y / ch <= b.y + b.h + 0.006;
+      const k0 = wboxes.findIndex((b) => inB(pts[0], b));
+      if (k0 >= 0) { const b = wboxes[k0]; const out = pts.filter((p) => !inB(p, b)).length / pts.length; if (out > 0.25) verdict = 'boxOut'; else { const cur = wCur(); if (cur >= 0 && k0 > cur && !boxDone(k0)) { verdict = 'wrongBox'; extra = String(cur + 1); } } }
+      else if (pts.filter((p) => !wboxes.some((b) => inB(p, b))).length / pts.length > 0.6) verdict = 'boxOut';
+    } else if (info.mode === 'trace') { const off = pts.filter((p) => !nearInk(p)).length / pts.length; if (off > 0.45) verdict = 'offLine'; }
+    const xs = pts.map((p) => p.x), ys = pts.map((p) => p.y), diag = Math.hypot(Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys));
+    if (!verdict && pp.len > Math.max(cw * 0.3, diag * 5)) verdict = 'scribble';
+    if (verdict) { coach(verdict, extra); return; }
+    goodInk += pp.len; okStrokes++; if (okStrokes % 4 === 0) coach('good');
+  }
+
+  /* ---------- writing boxes: Claude shows exactly which boxes to write in, numbers them, and the page ends when the last one is filled ---------- */
+  const boxDone = (i) => wInk[i] >= Math.max(wboxes[i].w * cw, wboxes[i].h * ch) * 0.8;
+  const wCount = () => wboxes.filter((_, i) => boxDone(i)).length;
+  const wCur = () => wboxes.findIndex((_, i) => !boxDone(i));
+  const boxText = () => { const n = wCount(), N = wboxes.length, l = qlang(); return n >= N ? '' : l === 'ta' ? `${N} பெட்டிகளில் ${n + 1}-வது பெட்டியில் எழுது` : `Write in box ${n + 1} of ${N}`; };
+  function setupWriteBoxes(raw, lang) {
+    const wb = (Array.isArray(raw) ? raw : []).map((b) => ({ x: +b.x, y: +b.y, w: +b.w, h: +b.h })).filter((b) => b.w > 0.02 && b.h > 0.01 && b.w < 0.6 && b.h < 0.3 && b.x >= 0 && b.y >= 0 && b.x + b.w <= 1.02 && b.y + b.h <= 1.02).slice(0, 60);
+    if (wb.length < 2) return;
+    const rows = []; for (const b of [...wb].sort((a, c) => a.y - c.y)) { const r = rows.find((q) => Math.abs(q.y - b.y) < Math.max(b.h, q.h) * 0.5); if (r) r.items.push(b); else rows.push({ y: b.y, h: b.h, items: [b] }); }
+    wboxes = rows.flatMap((r) => r.items.sort((a, c) => a.x - c.x)); wInk = wboxes.map(() => 0);
+    stepText = boxText(); updateHud(); fxDraw();
+    clearInterval(wTimer); wTimer = setInterval(() => { if (!wboxes.length || !stage.isConnected) return clearInterval(wTimer); if (!ptr) fxDraw(); }, 140);
+    const N = wboxes.length, my = loadToken;
+    setTimeout(() => { if (my === loadToken && !isSpeaking()) reactLive([{ text: lang === 'ta' ? `எழுதுவதற்கு ${N} பெட்டிகள் உள்ளன. முதல் பெட்டியில் எழுது!` : `There are ${N} boxes to fill. Write in the first box!`, lang }]); }, 700);
+  }
+  function writeTally(pts) {
+    if (!wboxes.length || completed) return; const before = wCount();
+    for (let k = 1; k < pts.length; k++) {
+      const a = pts[k - 1], b = pts[k], mx = (a.x + b.x) / (2 * cw), my = (a.y + b.y) / (2 * ch), i = wboxes.findIndex((q) => mx >= q.x - 0.004 && mx <= q.x + q.w + 0.004 && my >= q.y - 0.004 && my <= q.y + q.h + 0.004);
+      if (i >= 0) wInk[i] += Math.hypot(b.x - a.x, b.y - a.y);
+    }
+    const now = wCount(); if (now <= before) return;
+    const N = wboxes.length, left = N - now, l = qlang(); sfx.ding(); chip('✍️ ' + now + '/' + N);
+    if (left === 0 && claudeBase() !== null) { stepText = ''; updateHud(); fxDraw(); verifyDone(); return; }   // all boxes counted: Claude checks they really hold writing
+    if (left === 0) {
+      completed = true; stepText = ''; updateHud(); fxDraw(); confetti(60);
+      speakSeq([{ text: l === 'ta' ? `அருமை! ${N} பெட்டிகளையும் முடித்துவிட்டாய்!` : `Wonderful! You filled all ${N} boxes!`, lang: l }], l, true).then(() => sleep(500)).then(() => { if (completed) finishPage(); });
+      return;
+    }
+    stepText = boxText(); updateHud(); fxDraw(); lastReact = 0;
+    reactNow([{ text: l === 'ta' ? `${now}-வது பெட்டி முடிந்தது! இன்னும் ${left} மீதம்.` : `Box ${now} done! ${left} more to go.`, lang: l }], { action: 'finished writing in a box', boxNumber: now, boxesTotal: N, boxesLeft: left });
+  }
+
   /* ---------- progress / HUD ---------- */
   function need() {
     switch (info.mode) {
@@ -508,11 +582,19 @@ export function openStudio(root, { book, src, startPage = 0, progress, cat = '',
     for (const r of sizable()) { const a = areaOf[r.id] || r.frac * W * H; tot += a; got += filled.has(r.id) ? a : Math.min(a, rcount[r.id] || 0); }
     return tot ? got / tot : 0;
   }
-  function ratio() {
+  /** the bar and the finish line: while Claude is reachable, a colouring / tracing / writing page can only be finished by Claude's own check of the real work */
+  function ratio() { const r = rawRatio(); return manual() && !lesson && !completed && claudeBase() !== null ? Math.min(r, 0.95) : r; }
+  async function verifyDone() {
+    if (checking || completed) return; clearTimeout(checkTimer); const lt = loadToken, r = await claudeCheck(true);
+    if (r === 'err' && lt === loadToken && !completed && rawRatio() >= 1) { completed = true; await sleep(300); finishPage(); }   // Claude unreachable: the app's own count decides
+  }
+  function rawRatio() {
     if (info.mode === 'color') return Math.min(1, Math.max(have() / need(), areaRatio() / 0.9)); // done when the shapes OR ~90% of the colourable area is coloured (a tiny leftover hole must not block the page)
     if (lesson) return Math.min(1, lesson.i / lesson.steps.length);
     if (info.mode === 'read') return Math.min(1, readTaps / 3);
-    if (info.mode === 'trace') return Math.min(1, inkLen / (cw * 8));
+    if (wboxes.length && info.mode !== 'color') return wCount() / wboxes.length;
+    if (info.mode === 'trace') return claudeProg !== null ? claudeProg : Math.min(0.85, goodInk / (cw * 5));   // only ink that stays on the letter counts, and only Claude's check can fill the bar
+    if (info.mode === 'free' && claudeProg !== null && !sizable().length) return claudeProg;
     if (info.mode === 'free') return Math.min(1, sizable().length >= 1 ? Math.max(have() / need(), areaRatio() / 0.9) : Math.max(have() / need(), inkLen / 6000));
     return Math.min(1, have() / need());
   }
@@ -535,7 +617,7 @@ export function openStudio(root, { book, src, startPage = 0, progress, cat = '',
   }
   async function afterAction() {
     interacted = true; updateHud(); scheduleSave(); scheduleCheck();
-    if (info.mode === 'color' && !completed && ratio() >= 1) { completed = true; await sleep(700); finishPage(); return; }
+    if (info.mode === 'color' && !completed && rawRatio() >= 1) { if (claudeBase() !== null) { verifyDone(); return; } completed = true; await sleep(700); finishPage(); return; }
     if (manual()) { if (!nudged && ratio() >= 0.85) { nudged = true; chip('✅ ' + (qlang() === 'ta' ? 'முடிந்ததும் ✅ தொடு!' : 'Tap ✅ when you are finished!')); tell('traceDone'); } return; }
     if (!completed && ratio() >= 1) { completed = true; await sleep(450); finishPage(); }
   }
@@ -554,10 +636,7 @@ export function openStudio(root, { book, src, startPage = 0, progress, cat = '',
     const wantCert = enough && !prog.cert;
     if (wantCert) prog.cert = Date.now();
     onSaveProgress(prog);
-    if (!wantCert && pageIdx + 1 < N) { // no popup after every page: a quick cheer, then on to the next page
-      const lt = loadToken; sfx.ding(); confetti(60); doneCard(stars, doneN, N); try { await smallPraise(qlang()); } catch {} await sleep(500); if (lt === loadToken) loadPage(pageIdx + 1); return;
-    }
-    const nextIdx = nextTodo();
+    const nextIdx = pageIdx + 1 < N ? pageIdx + 1 : nextTodo();   // pages always go in order
     const sub = info.mode === 'trace' ? QUEST.subtrace[qlang()] : info.mode === 'color' ? QUEST.subcolor[qlang()] : '';
     celebrate({
       lang: qlang(), stars, sub, big: wantCert,
@@ -581,7 +660,7 @@ export function openStudio(root, { book, src, startPage = 0, progress, cat = '',
   }
   function resetPage() {
     pc.fillStyle = '#fff'; pc.fillRect(0, 0, cw, ch); ic.clearRect(0, 0, cw, ch);
-    inkLen = 0; filled = new Set(); found = new Set(); pending = []; rowsDone = new Set(); lines = []; history = []; completed = false; wrong = 0; cover = null; rcount = {}; quest.i = 0; wordDone = false; nudged = false;
+    inkLen = 0; filled = new Set(); found = new Set(); pending = []; rowsDone = new Set(); lines = []; history = []; completed = false; wrong = 0; cover = null; rcount = {}; quest.i = 0; wordDone = false; nudged = false; claudeProg = null; goodInk = 0; okStrokes = 0; wInk = wboxes.map(() => 0); if (wboxes.length) stepText = boxText();
     updateHud(); fxDraw(); scheduleSave(); if (lesson) { lesson.i = 0; lesson.done = false; runStep(); } else if (info.mode === 'quest') askTarget();
   }
 
@@ -688,7 +767,7 @@ export function openStudio(root, { book, src, startPage = 0, progress, cat = '',
   const toXY = (e) => { const r = fxC.getBoundingClientRect(); return { x: ((e.clientX - r.left) / r.width) * cw, y: ((e.clientY - r.top) / r.height) * ch, sx: e.clientX, sy: e.clientY }; };
   fxC.addEventListener('pointerdown', (e) => {
     e.preventDefault(); if (busy) return; fxC.setPointerCapture(e.pointerId);
-    const p = toXY(e); ptr = { pts: [p], len: 0, hue: Math.random() * 360 };
+    const p = toXY(e); ptr = { pts: [p], len: 0, hue: Math.random() * 360, t0: performance.now() };
     if ((tool === 'draw' || tool === 'rainbow') && (info.mode === 'color' || (info.mode === 'free' && sizable().length >= 1)) && vis && vis.regions.length) {
       ptr.mask = buildMask(p.x, p.y);
       if (!ptr.mask) { ptr.skip = true; chip('👆 ' + (qlang() === 'ta' ? 'வடிவத்துக்கு உள்ளே தொடங்கு!' : 'Start inside a shape!'), false); reactNow([RK('rStartInside')], { action: 'tried to colour outside any shape' }); return; }
@@ -716,7 +795,7 @@ export function openStudio(root, { book, src, startPage = 0, progress, cat = '',
     const last = pp.pts[pp.pts.length - 1];
     if (tool === 'fill' && pp.len < 14) { if (floodFill(pp.pts[0].x, pp.pts[0].y, color)) { sfx.splash(); sparkle(last.sx, last.sy, ['✨', '💦', '🌟']); reactFill(pp.pts[0]); afterAction(); } }
     else if (tool === 'sticker' && pp.len < 14) { snap(['ink']); { const S = Math.round(cw * 0.13), im = stickImg(sticker); ic.drawImage(im, last.x - S / 2, last.y - S / 2, S, S); } inkLen += 700; sfx.pop(); reactNow([RK('rSticker')], { action: 'put a sticker on the page' }); sparkle(last.sx, last.sy); afterAction(); }
-    else if (tool === 'draw' || tool === 'rainbow' || tool === 'erase') { if (tool !== 'erase') brushEnd(); reactStroke(pp.len); inkLen += tool === 'erase' ? 0 : pp.len; if (tool !== 'erase' && ['color', 'free'].includes(info.mode)) recountPaint(); if (tool !== 'erase' && pp.len > 20 && Math.random() < 0.25) sparkle(last.sx, last.sy, ['✨', '⭐']); afterAction(); }
+    else if (tool === 'draw' || tool === 'rainbow' || tool === 'erase') { if (tool !== 'erase') brushEnd(); if (tool !== 'erase') { writeTally(pp.pts); judgeStroke(pp); } reactStroke(pp.len); inkLen += tool === 'erase' ? 0 : pp.len; if (tool !== 'erase' && ['color', 'free'].includes(info.mode)) recountPaint(); if (tool !== 'erase' && pp.len > 20 && Math.random() < 0.25) sparkle(last.sx, last.sy, ['✨', '⭐']); afterAction(); }
     else if (tool === 'find') findGesture(pp);
     else if (tool === 'hear') hearAt(pp.pts[0]);
     fxDraw();
@@ -908,15 +987,18 @@ export function openStudio(root, { book, src, startPage = 0, progress, cat = '',
     const sp = stepSpeak(st), my = loadToken;
     if (st.type === 'tell') { await sp; if (my === loadToken && lesson) lessonBar.replaceChildren(lbtn(ta ? 'அடுத்து' : 'Next', () => lessonNext(false), 'go')); }
     else if (st.type === 'choose') {
-      const opts = (st.options || []).slice(0, 4);
+      const opts = shuffle((st.options || []).slice(0, 4), true);   // the right answer is not always first
       lessonBar.replaceChildren(...opts.map((o) => lbtn(sayOf(o), (e) => { if (o.correct) { e.target.classList.add('ok'); lessonNext(); } else { e.target.classList.add('no'); wrong++; oops(qlang()); } })));
     }
     else if (st.type === 'tap') { /* handled in hearAt */ }
     else if (st.type === 'do') {
       const ink0 = inkLen, fill0 = filled.size;
-      lessonBar.replaceChildren(lbtn(ta ? 'முடிந்தது' : "I'm done!", () => {
+      lessonBar.replaceChildren(lbtn(ta ? 'முடிந்தது' : "I'm done!", async (e) => {
         const worked = inkLen - ink0 > cw * 0.4 || filled.size > fill0;
         if (!worked) { wrong++; oops(qlang()); chip(ta ? 'முதலில் செய்து பார்!' : 'Try it first!', false); return; }
+        const btn = e.currentTarget; btn.disabled = true;
+        const r = await claudeCheck(true, true, sayOf(st.say));   // Claude looks at the real work before the lesson moves on
+        btn.disabled = false; if (r === 'more') return;
         lessonNext();
       }, 'go'));
     }
@@ -941,25 +1023,28 @@ export function openStudio(root, { book, src, startPage = 0, progress, cat = '',
     const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(paintC, 0, 0, c.width, c.height);
     g.globalCompositeOperation = 'multiply'; g.drawImage(baseC, 0, 0, c.width, c.height); g.globalCompositeOperation = 'source-over'; g.drawImage(inkC, 0, 0, c.width, c.height); return c;
   }
-  async function claudeCheck(manual) { // -> 'done' | 'more' | 'err'
-    const b = claudeBase(); if (b === null || completed || checking || lesson) return 'err';
-    if (!manual && checks >= 3) return 'err';
-    checking = true; checks++; const lt = loadToken, lang = qlang();
+  async function claudeCheck(manual, step, task) { // -> 'done' | 'more' | 'err'   (step = checking one lesson step, not the whole page)
+    const b = claudeBase(); if (b === null || completed || checking || (lesson && !step)) return 'err';
+    if (!manual && (checks >= 60 || ptr)) return 'err';
+    checking = true; checks++; lastCheckAt = Date.now(); const lt = loadToken, lang = qlang(), inkAt = inkLen;
     if (manual) chip(lang === 'ta' ? 'ஆசிரியர் பார்க்கிறார்…' : 'Teacher is looking…');
     const ctl = new AbortController(), to = setTimeout(() => ctl.abort(), 120000);
     try {
-      const res = await fetch(b + '/api/check', { method: 'POST', signal: ctl.signal, headers: { 'x-hp-key': window.__hpKey || '', 'x-hp-device': hpDevice() }, body: JSON.stringify({ title: book.title, cat, task: stepText || (PROMPTS[info.mode] || PROMPTS.color).en, text: items.map((i) => i.str).join(' ').slice(0, 300), image: compositeWork().toDataURL('image/jpeg', 0.8).split(',')[1] }) });
+      const res = await fetch(b + '/api/check', { method: 'POST', signal: ctl.signal, headers: { 'x-hp-key': window.__hpKey || '', 'x-hp-device': hpDevice() }, body: JSON.stringify({ title: book.title, cat, task: task || stepText || (PROMPTS[info.mode] || PROMPTS.color).en, boxes: wboxes.length ? { total: wboxes.length, done: wCount() } : undefined, text: items.map((i) => i.str).join(' ').slice(0, 300), image: compositeWork().toDataURL('image/jpeg', 0.8).split(',')[1] }) });
       if (!res.ok) return 'err'; const r = await res.json(); if (lt !== loadToken || !r) return 'err';
-      const say = r.say && (r.say[lang] || r.say.en);
-      if (r.done) { completed = true; if (say) { stepText = say; updateHud(); await speak(say, lang); } if (lt === loadToken) finishPage(); return 'done'; }
-      if (say) { stepText = say; updateHud(); speak(say, lang); }
+      if (step) { const sy = r.say && String(r.say[lang] || r.say.en || '').trim(); if (sy) speakSeq([{ text: sy, lang }], lang, true); return r.done ? 'done' : 'more'; }
+      if (typeof r.progress === 'number') { claudeProg = Math.max(0, Math.min(r.done ? 1 : 0.95, r.progress / 100)); updateHud(); }   // the yellow bar now shows what Claude saw, not how much ink there is
+      const say = r.say && String(r.say[lang] || r.say.en || '').trim();
+      if (r.done) { completed = true; claudeProg = 1; updateHud(); if (say) { stepText = say; updateHud(); await speakSeq([{ text: say, lang }], lang, true); } if (lt === loadToken) finishPage(); return 'done'; }
+      if (say && (manual || (!ptr && performance.now() - lastCoach > 2500))) { stepText = say; updateHud(); speakSeq([{ text: say, lang }], lang, true); }
       return 'more';
-    } catch { return 'err'; } finally { clearTimeout(to); checking = false; }
+    } catch { return 'err'; } finally { clearTimeout(to); checking = false; if (lt === loadToken && !completed && inkLen > inkAt + cw * 0.15) scheduleCheck(); }
   }
-  function scheduleCheck() {
+  function scheduleCheck() {   // Claude watches after every pause in the child's drawing
     clearTimeout(checkTimer);
-    if (!['color', 'free', 'trace'].includes(info.mode) || lesson || completed || claudeBase() === null || ratio() < 0.3) return;
-    checkTimer = setTimeout(() => claudeCheck(false), 4500);
+    if (!['color', 'free', 'trace'].includes(info.mode) || lesson || completed || claudeBase() === null || inkLen < cw * 0.2) return;
+    const wait = Math.max(2500, 9000 - (Date.now() - lastCheckAt));
+    checkTimer = setTimeout(() => claudeCheck(false), wait);
   }
 
   /* ---------- reading mode: text pages (rhymes, stories) read aloud line by line ---------- */
@@ -1088,6 +1173,15 @@ export function openStudio(root, { book, src, startPage = 0, progress, cat = '',
     if (pulseIds) { const k = 0.5 + 0.5 * Math.sin((pulseT || 0) / 90); for (const id of pulseIds) { const o = vis.objects[id]; if (o) box(o, `rgba(255,170,0,${0.4 + 0.6 * k})`, 30 * k + 6); } }
     if (pulsePoint) { const k = 0.5 + 0.5 * Math.sin((pulseT || 0) / 100); fc.save(); fc.strokeStyle = '#f97316'; fc.lineWidth = cw * 0.01; fc.beginPath(); fc.arc(pulsePoint.x, pulsePoint.y, cw * (0.035 + 0.03 * k), 0, 7); fc.stroke(); fc.fillStyle = '#fb923c'; fc.beginPath(); fc.arc(pulsePoint.x, pulsePoint.y, cw * 0.012, 0, 7); fc.fill(); fc.restore(); }
     if (flashBox) { fc.save(); fc.strokeStyle = '#f97316'; fc.lineWidth = cw * 0.006; rr(fc, flashBox.x * cw - 8, flashBox.y * ch - 8, flashBox.w * cw + 16, flashBox.h * ch + 16, 14); fc.stroke(); fc.restore(); }
+    if (wboxes.length) { // numbered writing boxes: done = green tick, the one to write in now = glowing orange, the rest = teal dashes
+      const cur = wCur(), k = 0.5 + 0.5 * Math.sin(performance.now() / 260), R = cw * 0.014;
+      wboxes.forEach((b, i) => {
+        const d = boxDone(i), c = i === cur, col = d ? '#22c55e' : c ? '#f97316' : 'rgba(20,150,150,.9)';
+        fc.save(); fc.lineWidth = cw * (c ? 0.007 : 0.004); fc.strokeStyle = c ? `rgba(249,115,22,${0.55 + 0.45 * k})` : col; if (!d && !c) fc.setLineDash([cw * 0.01, cw * 0.008]); if (c) { fc.shadowColor = '#f97316'; fc.shadowBlur = 18 * k + 4; }
+        rr(fc, b.x * cw - 3, b.y * ch - 3, b.w * cw + 6, b.h * ch + 6, 10); fc.stroke(); fc.restore();
+        fc.save(); fc.fillStyle = col; fc.beginPath(); fc.arc(b.x * cw + R * 0.4, b.y * ch + R * 0.4, R, 0, 7); fc.fill(); fc.fillStyle = '#fff'; fc.font = `bold ${R * 1.15}px sans-serif`; fc.textAlign = 'center'; fc.textBaseline = 'middle'; fc.fillText(d ? '\u2713' : String(i + 1), b.x * cw + R * 0.4, b.y * ch + R * 0.4 + 1); fc.restore();
+      });
+    }
     if (ptr && tool === 'find' && ptr.pts.length > 1) { // glowing lasso trail
       fc.save(); fc.strokeStyle = '#ff6bd6'; fc.lineWidth = cw * 0.009; fc.lineCap = 'round'; fc.lineJoin = 'round'; fc.shadowColor = '#ff6bd6'; fc.shadowBlur = 18; fc.beginPath();
       ptr.pts.forEach((p, i) => (i ? fc.lineTo(p.x, p.y) : fc.moveTo(p.x, p.y))); fc.stroke(); fc.restore();
@@ -1124,7 +1218,7 @@ export function openStudio(root, { book, src, startPage = 0, progress, cat = '',
         const slots = h('div', { class: 'q-slots' }, letters.map(() => h('span', { class: 'q-slot' })));
         const tiles = h('div', { class: 'q-tiles' });
         let pos = 0;
-        const order = letters.map((l, i) => ({ l, i })).sort(() => Math.random() - 0.5);
+        const order = shuffle(letters.map((l, i) => ({ l, i })), true);   // never shown in the right order
         order.forEach(({ l }) => {
           const b = h('button', { class: 'q-tile', onclick: async () => {
             if (b.disabled) return;
