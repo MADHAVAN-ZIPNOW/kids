@@ -430,7 +430,7 @@ async function openBook(b) {
 /* ---------- settings / onboarding ---------- */
 function settingsDialog(first) {
   const name = h('input', { class: 'inp', type: 'text', maxlength: 18, value: settings.name, placeholder: t('yourName'), autocomplete: 'off' });
-  let th = settings.theme || 'garden', av = avatarKey(settings.avatar), vc = settings.voice, ui = settings.ui, snd = settings.sound, tc = settings.teach || 'auto';
+  let th = settings.theme || 'garden', av = avatarKey(settings.avatar), vc = settings.voice, ui = settings.ui, snd = settings.sound;
   const avRow = h('div', { class: 'avrow' });
   const ta0 = settings.ui === 'ta';
   const mascotBox = h('div', { class: 'popup-mascot' }, avatar(av));
@@ -440,12 +440,11 @@ function settingsDialog(first) {
       h('button', { class: 'seg who' + (vc === 'girl' ? ' on' : ''), onclick: () => { vc = 'girl'; settings.voice = 'girl'; saveSettings(); draw(); demo(); } }, kid('girl', 'sm'), h('span', {}, t('girl'))),
       h('button', { class: 'seg who' + (vc === 'boy' ? ' on' : ''), onclick: () => { vc = 'boy'; settings.voice = 'boy'; saveSettings(); draw(); demo(); } }, kid('boy', 'sm'), h('span', {}, t('boy'))));
     lbtns.replaceChildren(
-      h('button', { class: 'seg' + (ui === 'en' ? ' on' : ''), onclick: () => { ui = 'en'; settings.ui = 'en'; draw(); } }, 'English'),
-      h('button', { class: 'seg' + (ui === 'ta' ? ' on' : ''), onclick: () => { ui = 'ta'; settings.ui = 'ta'; draw(); } }, 'தமிழ்'));
+      h('button', { class: 'seg' + (ui === 'en' ? ' on' : ''), onclick: () => { ui = 'en'; settings.ui = settings.teach = 'en'; saveSettings(); draw(); demo(); } }, 'English'),
+      h('button', { class: 'seg' + (ui === 'ta' ? ' on' : ''), onclick: () => { ui = 'ta'; settings.ui = settings.teach = 'ta'; saveSettings(); draw(); demo(); } }, 'தமிழ்'));
     thbtns.replaceChildren(
       h('button', { class: 'theme' + (th === 'custom' ? ' on' : ''), onclick: () => pickOwn() }, h('span', { class: 'th-pic', style: 'background:#f1ecff' }, icon('plus')), h('span', { class: 'th-n' }, ta0 ? 'என் படம்' : 'My photo')),
       ...Object.entries(THEMES).map(([k, v]) => h('button', { class: 'theme' + (th === k ? ' on' : ''), onclick: () => { th = k; settings.theme = k; applyTheme(); draw(); sfx.pop(); } }, h('span', { class: 'th-pic', style: `background:${v.bg}` }, piece(THEME_ART[k][0])), h('span', { class: 'th-n' }, v.name))));
-    tbtns.replaceChildren(...[['auto', t('auto')], ['en', 'English'], ['ta', 'தமிழ்'], ['both', t('both')]].map(([k, l]) => h('button', { class: 'seg' + (tc === k ? ' on' : ''), onclick: () => { tc = k; settings.teach = k; draw(); } }, l)));
     sbtn.replaceChildren(h('button', { class: 'seg snd' + (snd ? ' on' : ''), onclick: () => { snd = !snd; settings.sound = snd; draw(); if (snd) sfx.pop(); } }, icon('speaker'), h('span', {}, snd ? 'ON' : 'OFF')));
   };
   const pickOwn = () => {
@@ -474,11 +473,11 @@ function settingsDialog(first) {
     f.click();
   };
   const demo = () => speak(QUEST.hello[ui], ui);
-  const vbtns = h('div', { class: 'segs' }), lbtns = h('div', { class: 'segs' }), tbtns = h('div', { class: 'segs' }), thbtns = h('div', { class: 'segs wrapsegs' }), sbtn = h('div', { class: 'segs' });
+  const vbtns = h('div', { class: 'segs' }), lbtns = h('div', { class: 'segs' }), thbtns = h('div', { class: 'segs wrapsegs' }), sbtn = h('div', { class: 'segs' });
   draw();
   let ov; const close = () => ov.remove();
   const save = () => {
-    settings.name = name.value.trim(); settings.avatar = av; settings.voice = vc; settings.ui = ui; settings.sound = snd; settings.teach = tc; settings.theme = th; saveSettings(); close(); sfx.ding(); home();
+    settings.name = name.value.trim(); settings.avatar = av; settings.voice = vc; settings.ui = ui; settings.sound = snd; settings.teach = ui; settings.theme = th; saveSettings(); close(); sfx.ding(); home();
     if (first) speak(QUEST.hello[ui], ui);
   };
   // three small steps (no scrolling): 1 you, 2 languages, 3 look & grown-ups — ◀ ▶ at the bottom
@@ -492,7 +491,7 @@ function settingsDialog(first) {
     h('button', { class: 'btn alt sm', onclick: async () => { if (!confirm(t('resetProg') + '?')) return; for (const k of ['b-abc', 'b-vidya', 'b-chunnu', 'b-dream', 'b-tiny']) await store.del(progKey(k)); for (const b of await store.books()) await store.del(progKey(b.id)); close(); home(); } }, t('resetProg'))) : null;
   const panels = [
     () => [name, avRow, lab(ta0 ? 'குரல்' : 'Voice'), vbtns],
-    () => [lab(t('language')), lbtns, lab(t('teachLang')), tbtns, lab(t('sound')), sbtn],
+    () => [lab(t('language')), lbtns, lab(t('sound')), sbtn],
     () => [lab(ta0 ? 'பின்னணி' : 'Background'), thbtns, grownBox],
   ];
   const body = h('div', { class: 'form-body' }), nav = h('div', { class: 'popup-btns' });
@@ -527,7 +526,7 @@ function settingsDialog(first) {
           h('div', { class: 'pf-stat' }, icon('cup'), sStars, h('span', {}, ta0 ? 'நட்சத்திரங்கள்' : 'Stars')))));
     const right = h('div', { class: 'pf-right' },
       avRow,
-      row(ta0 ? 'குரல்' : 'Voice', vbtns), row(t('language'), lbtns), row(t('teachLang'), tbtns), row(t('sound'), sbtn),
+      row(ta0 ? 'குரல்' : 'Voice', vbtns), row(t('language'), lbtns), row(t('sound'), sbtn),
       h('label', { class: 'pf-bl' }, ta0 ? 'பின்னணி' : 'Background'), thbtns, grownBox);
     const ovw = h('div', { class: 'overlay' }, h('div', { class: 'popup profile' },
       !first ? h('button', { class: 'pf-x', onclick: close }, icon('close')) : null,

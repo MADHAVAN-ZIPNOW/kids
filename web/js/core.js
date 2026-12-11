@@ -69,7 +69,8 @@ export const settings = {
   teach: 'auto', // auto (page language) | en | ta | both
   ...JSON.parse(localStorage.getItem('hp.settings') || '{}'),
 };
-export function saveSettings() { localStorage.setItem('hp.settings', JSON.stringify(settings)); }
+settings.teach = settings.ui === 'ta' ? 'ta' : 'en';   // one language for everything: the app language chosen in Settings
+export function saveSettings() { settings.teach = settings.ui === 'ta' ? 'ta' : 'en'; localStorage.setItem('hp.settings', JSON.stringify(settings)); }
 
 /* ---------- strings ---------- */
 const S = {

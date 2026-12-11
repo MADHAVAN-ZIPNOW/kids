@@ -27,11 +27,7 @@ export function openStudio(root, { book, src, startPage = 0, progress, cat = '',
   let history = [], loadToken = 0, saveTimer = null;
   let labels = new Map(), labelsReady = false, quest = { targets: [], i: 0 }, pageWord = null, wordDone = false, busy = false, nudged = false;
   let cover = null, rcount = {}, areaOf = {}, looseItems = [];
-  const qlang = () => {
-    if (info && info.langOverride) return info.langOverride === 'ta' ? 'ta' : 'en';
-    if (settings.teach === 'en' || settings.teach === 'ta') return settings.teach;
-    return info && info.lang === 'ta' ? 'ta' : 'en';
-  };
+  const qlang = () => (settings.ui === 'ta' ? 'ta' : 'en');   // ONE language for the whole app: the one chosen in Settings (voice + words)
   /* ---- the voice reacts to what the child does (colour picked, shape coloured, line drawn ...) ---- */
   let fills = 0, strokes = 0, lastReact = 0;
   const RK = (k) => ({ text: QUEST[k][qlang()], lang: qlang() });
@@ -527,7 +523,7 @@ export function openStudio(root, { book, src, startPage = 0, progress, cat = '',
     if (info.mode === 'quest' && quest.targets[quest.i]) txt = `${QUEST.find[lang]} ${wordOf(quest.targets[quest.i].lab)} !`;
     hudText.textContent = txt;
     langBtn.textContent = lang === 'ta' ? 'தமிழ்' : 'EN';
-    langBtn.style.display = ['quest', 'trace'].includes(info.mode) || pageWord ? '' : 'none';
+    langBtn.style.display = 'none';   // the language is set once in Settings
     wordBtn.style.display = pageWord ? '' : 'none';
     if (pageWord) wordBtn.textContent = `${letterOf(pageWord) ? letterOf(pageWord) + ' · ' : ''}${wordOf(pageWord)}`;
     doneBtn.style.display = manual() ? '' : 'none';
@@ -842,10 +838,10 @@ export function openStudio(root, { book, src, startPage = 0, progress, cat = '',
     if (!vis.objects.length) return;
     const sel = selectObjects(pp);
     const last = pp.pts[pp.pts.length - 1];
-    if (!sel.length) { if (pp.len >= 14) chip('⭕ ' + (info.lang === 'ta' ? 'படத்தைச் சுற்றி வட்டமிடு' : 'Circle a picture!'), false); return; }
+    if (!sel.length) { if (pp.len >= 14) chip('⭕ ' + (qlang() === 'ta' ? 'படத்தைச் சுற்றி வட்டமிடு' : 'Circle a picture!'), false); return; }
     const mode = info.mode;
-    if (sel.length > (mode === 'pair' ? 2 : 1)) { chip('⭕ ' + (info.lang === 'ta' ? 'ஒரு படத்தை மட்டும் சுற்று' : 'Circle just one picture!'), false); sfx.oops(); return; }
-    const lang = info.lang === 'ta' ? 'ta' : 'en';
+    if (sel.length > (mode === 'pair' ? 2 : 1)) { chip('⭕ ' + (qlang() === 'ta' ? 'ஒரு படத்தை மட்டும் சுற்று' : 'Circle just one picture!'), false); sfx.oops(); return; }
+    const lang = qlang();
     if (mode === 'pair') {
       for (const o of sel) { if (found.has(o.id)) continue; const k = pending.indexOf(o.id); if (k >= 0) pending.splice(k, 1); else pending.push(o.id); }
       sfx.pop();
@@ -1050,7 +1046,7 @@ export function openStudio(root, { book, src, startPage = 0, progress, cat = '',
   }
   function hearAt(p) {
     if (lesson && lessonTap(p)) { interacted = true; return; }
-    const nx = p.x / cw, ny = p.y / ch, lang = info.lang === 'ta' ? 'ta' : 'en';
+    const nx = p.x / cw, ny = p.y / ch, lang = qlang();
     if (info.mode === 'read') return; // rhymes: tapping words does nothing
     const hit = items.filter((i) => nx >= i.x - 0.01 && nx <= i.x + i.w + 0.01 && ny >= i.y - 0.01 && ny <= i.y + i.h + 0.01).sort((a, b) => a.w * a.h - b.w * b.h)[0];
     if (hit) { flashBox = { ...hit, t: performance.now() }; speak(hit.str, isTamil(hit.str) ? 'ta' : 'en'); sfx.pop(); (function f() { fxDraw(); if (performance.now() - flashBox.t < 900) requestAnimationFrame(f); else { flashBox = null; fxDraw(); } })(); }

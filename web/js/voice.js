@@ -175,4 +175,4 @@ export const speak = (text, lang) => speakSeq([{ text, lang }]);
 export const hasVoice = () => true;
 
 /** speak the same message in the chosen teaching language(s). build(lang) -> parts */
-export function langsFor(primary) { return settings.teach === 'both' ? [primary, primary === 'ta' ? 'en' : 'ta'] : [primary]; }
+export function langsFor(primary) { return [primary]; }   // one language only (the one chosen in Settings)
