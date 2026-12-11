@@ -289,7 +289,7 @@ async function handleFiles(files) {
 }
 
 /* Claude (via the Happy Pages server on the parent's PC) looks at the new book and files it on the right shelf */
-const claudeBase = () => { const u = (localStorage.getItem('hp.updurl') || '').replace(/\/$/, ''); return u || (location.port === '5190' ? '' : 'https://happy-pages-ua36.onrender.com'); };
+const claudeBase = () => { const u = (localStorage.getItem('hp.updurl') || '').replace(/\/$/, ''); return u || (location.port === '5190' ? '' : 'https://happy-pages-emyq.onrender.com'); };
 async function claudeShelf(b) {
   const base = claudeBase(); if (base === null) return false;
   try {

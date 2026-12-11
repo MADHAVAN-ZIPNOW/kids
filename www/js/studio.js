@@ -234,7 +234,7 @@ export function openStudio(root, { book, src, startPage = 0, progress, cat = '',
 
   /* ---------- naming the pictures (offline AI) ---------- */
   /* ---------- Claude (via the Happy Pages server on the parent's PC): understands what the book is for ---------- */
-  const claudeBase = () => { const u = (localStorage.getItem('hp.updurl') || '').replace(/\/$/, ''); return u || (location.port === '5190' ? '' : 'https://happy-pages-ua36.onrender.com'); };
+  const claudeBase = () => { const u = (localStorage.getItem('hp.updurl') || '').replace(/\/$/, ''); return u || (location.port === '5190' ? '' : 'https://happy-pages-emyq.onrender.com'); };
   let notApprovedShown = false;
   async function claudeFetchPage(idx, base, textStr, silent) {
     const b = claudeBase(); if (b === null) return null;

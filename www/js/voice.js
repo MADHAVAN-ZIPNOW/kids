@@ -48,7 +48,7 @@ function deviceSpeak(text, lang, my) {
 
 /* ---- new sentences (rhyme lines, Claude's lessons) in the same child voice: fetched ahead of time so singing never waits ---- */
 const speechCache = new Map();
-const ttsBase = () => (localStorage.getItem('hp.updurl') || '').replace(/\/$/, '') || (location.port === '5190' ? '' : 'https://happy-pages-ua36.onrender.com');
+const ttsBase = () => (localStorage.getItem('hp.updurl') || '').replace(/\/$/, '') || (location.port === '5190' ? '' : 'https://happy-pages-emyq.onrender.com');
 export async function preloadSpeech(items, maxMs = 25000) {
   const who = settings.voice === 'boy' ? 'boy' : 'girl', todo = items.filter((i) => !speechCache.has(who + '|' + i.lang + '|' + i.text));
   const run = async () => { let k = 0; await Promise.all(Array.from({ length: 4 }, async () => { while (k < todo.length) { const i = todo[k++]; try { const r = await fetch(`${ttsBase()}/api/tts?v=${who}&l=${i.lang}&q=${encodeURIComponent(i.text)}`); if (r.ok) speechCache.set(who + '|' + i.lang + '|' + i.text, URL.createObjectURL(await r.blob())); } catch {} } })); };
@@ -125,7 +125,7 @@ async function say(text, lang, my) {
   const cached = speechCache.get(who + '|' + lang + '|' + text);
   if (cached) { try { return await playUrl(cached, my); } catch {} }
   if (navigator.onLine !== false && text.length < 400) { // new sentences (Claude's lessons, rhyme lines): the same child voice, made by the Happy Pages server
-    const base = (localStorage.getItem('hp.updurl') || '').replace(/\/$/, '') || (location.port === '5190' ? '' : 'https://happy-pages-ua36.onrender.com');
+    const base = (localStorage.getItem('hp.updurl') || '').replace(/\/$/, '') || (location.port === '5190' ? '' : 'https://happy-pages-emyq.onrender.com');
     try { return await playUrl(`${base}/api/tts?v=${who}&l=${lang}&q=${encodeURIComponent(text)}`, my); } catch {}
   }
   if (navigator.onLine !== false && text.length < 190) {
