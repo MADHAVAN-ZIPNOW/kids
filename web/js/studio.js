@@ -1,6 +1,6 @@
 // studio.js — the interactive page: colouring, drawing/tracing, find-games, voiceover, celebrations
 import { h, $, store, settings, t, isTamil, rnd, sleep, noEmo , hpDevice } from './core.js';
-import { speak, speakSeq, stopSpeaking, langsFor, preloadSpeech, preloadSing, singLine, playMelody, stopMelody, startBeat, stopBeat } from './voice.js';
+import { speak, speakSeq, react, reactLive, isSpeaking, stopSpeaking, langsFor, preloadSpeech, preloadSing, singLine, playMelody, stopMelody, startBeat, stopBeat } from './voice.js';
 import { canListen, listenOnce, matchesWord, micOpen, micClose, listenForSinging } from './listen.js';
 import { nameCrop, loadVocab } from './vision.js';
 import { QUEST } from './phrases.js';
@@ -32,6 +32,58 @@ export function openStudio(root, { book, src, startPage = 0, progress, cat = '',
     if (settings.teach === 'en' || settings.teach === 'ta') return settings.teach;
     return info && info.lang === 'ta' ? 'ta' : 'en';
   };
+  /* ---- the voice reacts to what the child does (colour picked, shape coloured, line drawn ...) ---- */
+  let fills = 0, strokes = 0, lastReact = 0;
+  const RK = (k) => ({ text: QUEST[k][qlang()], lang: qlang() });
+  const colEn = (c) => { const q = QUEST['col_' + String(c).slice(1).toLowerCase()]; return q ? q.en.toLowerCase() : 'a colour'; };
+  const colPart = (c) => { const q = QUEST['col_' + String(c).slice(1).toLowerCase()]; return q ? { text: q[qlang()], lang: qlang() } : null; };
+  let reactBusy = false, reactGen = 0;
+  /** LIVE voice-over: Claude writes the reaction from what the child just did and it is voiced fresh; if Claude cannot be reached a short local line is voiced instead */
+  async function reactNow(parts, did) {
+    const t = performance.now(); if (t - lastReact < 1500 || reactBusy || isSpeaking()) return; lastReact = t;
+    const fallback = parts.filter(Boolean), lang = qlang(), gen = ++reactGen, pg = loadToken;
+    const still = () => gen === reactGen && pg === loadToken && !isSpeaking();
+    if (did && claudeBase() !== null) {
+      reactBusy = true;
+      try {
+        const ctl = new AbortController(), to = setTimeout(() => ctl.abort(), 9000);
+        const res = await fetch(claudeBase() + '/api/react', { method: 'POST', signal: ctl.signal, headers: { 'x-hp-key': window.__hpKey || '', 'x-hp-device': hpDevice() },
+          body: JSON.stringify({ name: settings.name, book: book.title, page: pageIdx + 1, shelf: cat, mode: info && info.mode, did, text: items.map((q) => q.str).join(' ').slice(0, 200), task: stepText }) }).finally(() => clearTimeout(to));
+        if (res.ok) { const r = await res.json(), say = r && r.say && String(r.say[lang] || r.say.en || r.say.ta || '').trim(); if (say) { reactBusy = false; if (still()) { stepText = say; updateHud(); reactLive([{ text: say, lang: isTamil(say) ? 'ta' : lang }]); } return; } }
+      } catch {}
+      reactBusy = false;
+    }
+    if (still() && fallback.length) reactLive(fallback);
+  }
+  function labelAt(p) {
+    if (!vis || !labels) return null; const fx = p.x / cw, fy = p.y / ch; let best = null, ba = 9;
+    for (const o of vis.objects) if (fx >= o.x && fx <= o.x + o.w && fy >= o.y && fy <= o.y + o.h && o.w * o.h < ba) { ba = o.w * o.h; best = o; }
+    const l = best && labels.get(best.id); return l && l.p >= 0.35 ? l : null;
+  }
+  function reactFill(p) {
+    fills++; const lab = labelAt(p), cp = colPart(color);
+    if (fills % 6 === 0) return reactNow([RK('rKeepColouring')], { action: 'keeps colouring', shapesColouredSoFar: fills, colour: colEn(color) });
+    if (lab && cp && (lab.en || lab.ta)) return reactNow([RK('rYouMade'), { text: wordOf(lab), lang: qlang() }, cp], { action: 'coloured a picture', picture: lab.en || lab.ta, colour: colEn(color), shapesColouredSoFar: fills });
+    reactNow([cp, RK('rBeautiful')], { action: 'coloured a shape', colour: colEn(color), shapesColouredSoFar: fills });
+  }
+  function reactStroke(len) {
+    if (len < 40) return; strokes++;
+    if (tool === 'erase') return reactNow([RK('rErase')], { action: 'rubbed something out with the eraser' });
+    if (tool === 'rainbow') return strokes % 3 === 1 ? reactNow([RK('rRainbow')], { action: 'drew with the rainbow pen' }) : undefined;
+    if (strokes % 2 === 0) return;
+    reactNow([RK((info && info.mode === 'trace' ? 'rTrace' : 'rDraw') + (1 + (strokes >> 1) % 3))], info && info.mode === 'trace' ? { action: 'traced a line with the finger', colour: colEn(color), strokes } : { action: 'drew a line', colour: colEn(color), strokes });
+  }
+  function tellWithColor(c, key) {
+    const lang = qlang(); stepText = QUEST[key][lang]; updateHud(); const cp = colPart(c);
+    return speakSeq([cp, ...langsFor(lang).map((l) => ({ text: QUEST[key][l], lang: l }))].filter(Boolean));
+  }
+  function pickSwatch(c) {
+    color = c; let told = false;
+    if (!pickedColor && ['color', 'free'].includes(info && info.mode)) { pickedColor = true; if (tool === 'fill' || tool === 'draw') { tellWithColor(c, 'colorGo'); told = true; } }
+    if (info && info.mode === 'trace') { tool !== 'draw' ? setTool('draw') : drawPalette(); if (!pickedColor) { pickedColor = true; tellWithColor(c, 'traceGo'); told = true; } }
+    else if (tool === 'erase' || tool === 'find' || tool === 'hear' || tool === 'rainbow' || tool === 'sticker') setTool(prevPaint()); else drawPalette();
+    sfx.pop(); if (!told) reactNow([colPart(c), RK('rLovelyColour')], { action: 'picked a colour', colour: colEn(c) });
+  }
   /* ---- step-by-step guidance: banner text + glowing targets + spoken instruction (EN / TA / both) ---- */
   let stepText = '', guideIds = null, guideRow = null, gRaf = 0, pickedColor = false;
   function setGuide(ids, row) {
@@ -93,7 +145,7 @@ export function openStudio(root, { book, src, startPage = 0, progress, cat = '',
   function drawPalette() {
     palette.replaceChildren();
     if (tool === 'sticker') STICKERS.forEach((s) => palette.append(h('button', { class: 'swatch emo' + (s === sticker ? ' sel' : ''), onclick: () => { sticker = s; drawPalette(); } }, piece(s))));
-    else COLORS.forEach((c) => palette.append(h('button', { class: 'swatch' + (c === color ? ' sel' : ''), style: `background:${c}`, onclick: () => { color = c; if (!pickedColor && ['color', 'free'].includes(info && info.mode)) { pickedColor = true; if (tool === 'fill' || tool === 'draw') tell('colorGo'); } if (info && info.mode === 'trace') { tool !== 'draw' ? setTool('draw') : drawPalette(); tell('traceGo'); } else if (tool === 'erase' || tool === 'find' || tool === 'hear' || tool === 'rainbow' || tool === 'sticker') setTool(prevPaint()); else drawPalette(); sfx.pop(); } })));
+    else COLORS.forEach((c) => palette.append(h('button', { class: 'swatch' + (c === color ? ' sel' : ''), style: `background:${c}`, onclick: () => pickSwatch(c) })));
     penbar.style.display = tool === 'draw' || tool === 'rainbow' || tool === 'erase' ? '' : 'none';
     if (tool === 'draw' || tool === 'rainbow' || tool === 'erase') {
       const sizes = h('div', { class: 'pen-row' }, SIZES.map((_, i) => h('button', { class: 'swatch size' + (i === sizeI ? ' sel' : ''), title: 'Pen size', style: `--sz:${6 + i * 5}px`, onclick: () => { sizeI = i; drawPalette(); sfx.pop(); } }, h('i'))));
@@ -282,7 +334,9 @@ export function openStudio(root, { book, src, startPage = 0, progress, cat = '',
       stepText = says[0] || ''; updateHud();
       if (says.length) await speakSeq(says.map((t) => ({ text: t, lang: isTamil(t) ? 'ta' : 'en' })));
       if (my !== loadToken) return;
-      await sleep(500); if (my === loadToken && !completed) { completed = true; finishPage(); } return;
+      // a cover / name page is never skipped: the child taps the arrow when ready
+      prog.done[pageIdx] = Math.max(prog.done[pageIdx] || 0, 1); onSaveProgress(prog);
+      if (my === loadToken) { stepText = QUEST.rNextPage[lang]; updateHud(); await speakSeq([{ text: QUEST.rNextPage[lang], lang }]); } return;
     }
     const steps = cl.mode === 'read' && cat === 'rhymes' ? [] : cl.lesson && Array.isArray(cl.lesson.steps) ? cl.lesson.steps.filter((q) => q && q.type && q.say) : [];
     if (steps.length) {
@@ -561,7 +615,7 @@ export function openStudio(root, { book, src, startPage = 0, progress, cat = '',
     if (history.length > 12) history.shift();
   }
   function undo() {
-    const s = history.pop();
+    const s = history.pop(); if (s) reactNow([RK('rUndo')], { action: 'pressed undo' });
     if (!s) { if (interacted && ['color', 'free', 'trace'].includes(info.mode)) { resetPage(); sfx.pop(); chip('↩️ ' + (qlang() === 'ta' ? 'புதிதாக!' : 'Fresh page!')); } else chip('↩️', false); return; }
     for (const { l, d } of s) (l === 'paint' ? pc : ic).putImageData(d, 0, 0);
     if (['color', 'free'].includes(info.mode)) { filled = new Set(); recountPaint(); }
@@ -641,7 +695,7 @@ export function openStudio(root, { book, src, startPage = 0, progress, cat = '',
     const p = toXY(e); ptr = { pts: [p], len: 0, hue: Math.random() * 360 };
     if ((tool === 'draw' || tool === 'rainbow') && (info.mode === 'color' || (info.mode === 'free' && sizable().length >= 1)) && vis && vis.regions.length) {
       ptr.mask = buildMask(p.x, p.y);
-      if (!ptr.mask) { ptr.skip = true; chip('👆 ' + (qlang() === 'ta' ? 'வடிவத்துக்கு உள்ளே தொடங்கு!' : 'Start inside a shape!'), false); return; }
+      if (!ptr.mask) { ptr.skip = true; chip('👆 ' + (qlang() === 'ta' ? 'வடிவத்துக்கு உள்ளே தொடங்கு!' : 'Start inside a shape!'), false); reactNow([RK('rStartInside')], { action: 'tried to colour outside any shape' }); return; }
     }
     if (tool === 'draw' || tool === 'rainbow' || tool === 'erase') {
       snap(tool === 'erase' ? ['ink', 'paint'] : ['ink']);
@@ -664,9 +718,9 @@ export function openStudio(root, { book, src, startPage = 0, progress, cat = '',
   const end = (e) => {
     if (!ptr) return; const pp = ptr; ptr = null;
     const last = pp.pts[pp.pts.length - 1];
-    if (tool === 'fill' && pp.len < 14) { if (floodFill(pp.pts[0].x, pp.pts[0].y, color)) { sfx.splash(); sparkle(last.sx, last.sy, ['✨', '💦', '🌟']); afterAction(); } }
-    else if (tool === 'sticker' && pp.len < 14) { snap(['ink']); { const S = Math.round(cw * 0.13), im = stickImg(sticker); ic.drawImage(im, last.x - S / 2, last.y - S / 2, S, S); } inkLen += 700; sfx.pop(); sparkle(last.sx, last.sy); afterAction(); }
-    else if (tool === 'draw' || tool === 'rainbow' || tool === 'erase') { if (tool !== 'erase') brushEnd(); inkLen += tool === 'erase' ? 0 : pp.len; if (tool !== 'erase' && ['color', 'free'].includes(info.mode)) recountPaint(); if (tool !== 'erase' && pp.len > 20 && Math.random() < 0.25) sparkle(last.sx, last.sy, ['✨', '⭐']); afterAction(); }
+    if (tool === 'fill' && pp.len < 14) { if (floodFill(pp.pts[0].x, pp.pts[0].y, color)) { sfx.splash(); sparkle(last.sx, last.sy, ['✨', '💦', '🌟']); reactFill(pp.pts[0]); afterAction(); } }
+    else if (tool === 'sticker' && pp.len < 14) { snap(['ink']); { const S = Math.round(cw * 0.13), im = stickImg(sticker); ic.drawImage(im, last.x - S / 2, last.y - S / 2, S, S); } inkLen += 700; sfx.pop(); reactNow([RK('rSticker')], { action: 'put a sticker on the page' }); sparkle(last.sx, last.sy); afterAction(); }
+    else if (tool === 'draw' || tool === 'rainbow' || tool === 'erase') { if (tool !== 'erase') brushEnd(); reactStroke(pp.len); inkLen += tool === 'erase' ? 0 : pp.len; if (tool !== 'erase' && ['color', 'free'].includes(info.mode)) recountPaint(); if (tool !== 'erase' && pp.len > 20 && Math.random() < 0.25) sparkle(last.sx, last.sy, ['✨', '⭐']); afterAction(); }
     else if (tool === 'find') findGesture(pp);
     else if (tool === 'hear') hearAt(pp.pts[0]);
     fxDraw();

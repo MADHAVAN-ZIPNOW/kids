@@ -8,7 +8,7 @@ if (synth) { voices = synth.getVoices(); synth.onvoiceschanged = () => (voices =
 const native = () => window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform() && window.Capacitor.Plugins && window.Capacitor.Plugins.TextToSpeech;
 
 const manifests = {}; // girl / boy -> { 'lang|text': file }
-const loadManifest = (who) => (manifests[who] ||= fetch(`voice/${who}/manifest.json`).then((r) => r.json()).catch(() => ({})));
+const loadManifest = (who) => (manifests[who] ||= fetch(`voice/${who}/manifest.json`).then((r) => r.json()).catch(() => { delete manifests[who]; return {}; }));   // a failed load is retried next time, never cached
 loadManifest('girl'); loadManifest('boy');
 
 // browsers only allow sound after a touch: unlock it on the very first one
@@ -29,17 +29,24 @@ function playUrl(url, my) {
   });
 }
 
+const FEMALE = /female|woman|zira|susan|hazel|heera|aria|jenny|samantha|ana\b|priya|pallavi|swara|neerja|kalpana|sangeeta|veena|google.*(female)|natasha|sonia|libby/i;
+const MALE = /\bmale\b|\bman\b|david|mark|ravi|hemant|prabhat|valluvar|guy|ryan|james|george|richard|christopher|rishi|sam\b|google.*(male)/i;
+const voiceNow = () => (settings.voice === 'boy' ? 'boy' : 'girl');
+function pickDeviceVoice(lang, boy) {
+  const list = voices.filter((v) => v.lang.toLowerCase().startsWith(lang));
+  const gender = list.filter((v) => (boy ? MALE : FEMALE).test(v.name) && !(boy ? FEMALE : MALE).test(v.name));
+  return gender[0] || null;                      // never guess the other gender: no match -> default voice with a pitch that suits the choice
+}
 function deviceSpeak(text, lang, my) {
-  const girl = settings.voice === 'girl';
+  const boy = voiceNow() === 'boy';
   const n = native();
-  if (n) return n.speak({ text, lang: lang === 'ta' ? 'ta-IN' : 'en-IN', rate: 0.9, pitch: girl ? 1.5 : 1.15, volume: 1, category: 'ambient' }).catch(() => {});
+  if (my !== token) return Promise.resolve();
+  if (n) return n.speak({ text, lang: lang === 'ta' ? 'ta-IN' : 'en-IN', rate: 0.9, pitch: boy ? 0.75 : 1.5, volume: 1, category: 'ambient' }).catch(() => {});
   if (!synth) return Promise.resolve();
   return new Promise((resolve) => {
-    if (my !== token) return resolve();
     const u = new SpeechSynthesisUtterance(text);
-    const list = voices.filter((v) => v.lang.toLowerCase().startsWith(lang));
-    const v = list[0]; if (v) { u.voice = v; u.lang = v.lang; } else u.lang = lang === 'ta' ? 'ta-IN' : 'en-IN';
-    u.pitch = girl ? 1.5 : 1.1; u.rate = 0.9;
+    const v = pickDeviceVoice(lang, boy); if (v) { u.voice = v; u.lang = v.lang; } else u.lang = lang === 'ta' ? 'ta-IN' : 'en-IN';
+    u.pitch = boy ? 0.7 : 1.5; u.rate = 0.9;
     u.onend = u.onerror = () => resolve();
     synth.speak(u);
   });
@@ -50,7 +57,7 @@ function deviceSpeak(text, lang, my) {
 const speechCache = new Map();
 const ttsBase = () => (localStorage.getItem('hp.updurl') || '').replace(/\/$/, '') || (location.port === '5190' ? '' : 'https://happy-pages-emyq.onrender.com');
 export async function preloadSpeech(items, maxMs = 25000) {
-  const who = settings.voice === 'boy' ? 'boy' : 'girl', todo = items.filter((i) => !speechCache.has(who + '|' + i.lang + '|' + i.text));
+  const who = voiceNow(), todo = items.filter((i) => !speechCache.has(who + '|' + i.lang + '|' + i.text));
   const run = async () => { let k = 0; await Promise.all(Array.from({ length: 4 }, async () => { while (k < todo.length) { const i = todo[k++]; try { const r = await fetch(`${ttsBase()}/api/tts?v=${who}&l=${i.lang}&q=${encodeURIComponent(i.text)}`); if (r.ok) speechCache.set(who + '|' + i.lang + '|' + i.text, URL.createObjectURL(await r.blob())); } catch {} } })); };
   await Promise.race([run(), new Promise((r) => setTimeout(r, maxMs))]);
 }
@@ -58,14 +65,14 @@ export async function preloadSpeech(items, maxMs = 25000) {
 const singCache = new Map();
 const singKey = (who, lang, tune, text) => `${who}|${lang}|${tune}|${text}`;
 export async function preloadSing(items, maxMs = 30000) {
-  const who = settings.voice === 'boy' ? 'boy' : 'girl', todo = items.filter((i) => !singCache.has(singKey(who, i.lang, i.tune, i.text)));
+  const who = voiceNow(), todo = items.filter((i) => !singCache.has(singKey(who, i.lang, i.tune, i.text)));
   const run = async () => { let k = 0; await Promise.all(Array.from({ length: 3 }, async () => { while (k < todo.length) { const i = todo[k++]; try { const r = await fetch(`${ttsBase()}/api/sing?n=6&v=${who}&l=${i.lang}&t=${i.tune}&q=${encodeURIComponent(i.text)}`); if (r.ok) singCache.set(singKey(who, i.lang, i.tune, i.text), URL.createObjectURL(await r.blob())); } catch {} } })); };
   await Promise.race([run(), new Promise((r) => setTimeout(r, maxMs))]);
 }
 /** sing one line; resolves true when the sung clip played, false when it had to fall back to plain speaking */
 export async function singLine(text, lang, tune) {
   if (!settings.sound) return false;
-  stopSpeaking(); const my = token, who = settings.voice === 'boy' ? 'boy' : 'girl', k = singKey(who, lang, tune, text);
+  stopSpeaking(); const my = token, who = voiceNow(), k = singKey(who, lang, tune, text);
   let url = singCache.get(k);
   for (let a = 0; a < 2 && !url && navigator.onLine !== false; a++) { try { const r = await fetch(`${ttsBase()}/api/sing?n=6&v=${who}&l=${lang}&t=${tune}&q=${encodeURIComponent(text)}`); if (r.ok) { url = URL.createObjectURL(await r.blob()); singCache.set(k, url); } } catch {} }
   if (url) { try { await playUrl(url, my); return true; } catch {} }
@@ -118,20 +125,22 @@ export function playMelody(notes, beat = 0.42) {
   });
 }
 
-async function say(text, lang, my) {
-  const who = settings.voice === 'boy' ? 'boy' : 'girl';
-  const id = (await loadManifest(who))[lang + '|' + text];
-  if (id) { try { return await playUrl(`voice/${who}/${id}`, my); } catch {} }
-  const cached = speechCache.get(who + '|' + lang + '|' + text);
-  if (cached) { try { return await playUrl(cached, my); } catch {} }
-  if (navigator.onLine !== false && text.length < 400) { // new sentences (Claude's lessons, rhyme lines): the same child voice, made by the Happy Pages server
-    const base = (localStorage.getItem('hp.updurl') || '').replace(/\/$/, '') || (location.port === '5190' ? '' : 'https://happy-pages-emyq.onrender.com');
-    try { return await playUrl(`${base}/api/tts?v=${who}&l=${lang}&q=${encodeURIComponent(text)}`, my); } catch {}
+async function say(text, lang, my, fresh) {
+  const who = voiceNow(), live = () => my === token;       // one voice for the whole sentence, and nothing ever plays after it was stopped
+  const id = fresh ? null : (await loadManifest(who))[lang + '|' + text];   // fresh = a live sentence made just now: never a stored clip
+  if (!live()) return;
+  if (id) { try { return await playUrl(`voice/${who}/${id}`, my); } catch { if (!live()) return; } }
+  const cached = fresh ? null : speechCache.get(who + '|' + lang + '|' + text);
+  if (cached) { try { return await playUrl(cached, my); } catch { if (!live()) return; } }
+  if (navigator.onLine !== false && text.length < 400) { // new sentences (Claude's lessons, rhyme lines, reactions): the same child voice, made by the Happy Pages server
+    const base = ttsBase();
+    for (let a = 0; a < 3; a++) {
+      if (!live()) return;
+      try { return await playUrl(`${base}/api/tts?v=${who}&l=${lang}&q=${encodeURIComponent(text)}`, my); } catch { if (!live()) return; await new Promise((r) => setTimeout(r, 700)); }
+    }
   }
-  if (navigator.onLine !== false && text.length < 190) {
-    try { return await playUrl(`https://translate.google.com/translate_tts?ie=UTF-8&tl=${lang}&client=tw-ob&q=${encodeURIComponent(text)}`, my); } catch {}
-  }
-  return deviceSpeak(text, lang, my);
+  if (!live()) return;
+  return deviceSpeak(text, lang, my);                       // (the old Google fallback was always a woman's voice, even for the boy: removed)
 }
 
 export function stopSpeaking() {
@@ -142,14 +151,23 @@ export function stopSpeaking() {
 }
 
 /** parts: array of strings or {text, lang}; spoken one after another */
-export async function speakSeq(parts, defLang) {
+let speakingTok = 0;
+export const isSpeaking = () => speakingTok !== 0 && speakingTok === token;
+export async function speakSeq(parts, defLang, fresh) {
   if (!settings.sound) return;
-  stopSpeaking(); const my = token;
+  stopSpeaking(); const my = token; speakingTok = my;
+  try { await runSeq(parts, defLang, my, fresh); } finally { if (speakingTok === my) speakingTok = 0; }
+}
+/** a short spoken reaction to what the child just did: never cuts off an instruction that is still being spoken */
+export function react(parts, defLang) { if (!settings.sound || isSpeaking()) return Promise.resolve(false); return speakSeq(parts, defLang).then(() => true); }
+/** speak a sentence that was written live (by Claude, from what the child just did): voiced fresh, never from a stored clip */
+export function reactLive(parts, defLang) { if (!settings.sound || isSpeaking()) return Promise.resolve(false); return speakSeq(parts, defLang, true).then(() => true); }
+async function runSeq(parts, defLang, my, fresh) {
   for (const p of parts) {
     if (my !== token) return;
     const text = ((p.text ?? p) + '').replace(/\s+/g, ' ').trim(); if (!text) continue;
     const lang = p.lang || defLang || (isTamil(text) ? 'ta' : 'en');
-    await say(text, lang, my);
+    await say(text, lang, my, fresh);
     if (my === token && parts.length > 1) await new Promise((r) => setTimeout(r, 120));
   }
 }

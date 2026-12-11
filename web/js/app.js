@@ -1,6 +1,6 @@
 // app.js — home screen, bookshelf, upload, settings, certificate
 import { h, $, store, settings, saveSettings, t, sleep, rnd, isTamil , hpDevice } from './core.js';
-import { speak, stopSpeaking } from './voice.js';
+import { speak, speakSeq, stopSpeaking } from './voice.js';
 import { QUEST } from './phrases.js';
 import { sfx, confetti, chip, celebrate } from './fx.js';
 import { openSource } from './source.js';
@@ -236,7 +236,7 @@ async function rewardsDialog(books, prog, totalStars) {
   const ta = settings.ui === 'ta';
   const metas = await Promise.all(books.map((b) => ensureMeta(b).catch(() => null)));
   const rows = books.map((b, k) => {
-    const pr = prog[b.id], done = Object.keys(pr.done).length, N = (b.rhymePages && b.rhymePages.length && catOf(b) === 'rhymes') ? b.rhymePages.length : ((metas[k] && metas[k].pages) || done || 1), need = Math.ceil(N * 0.7);
+    const pr = prog[b.id], done = Object.keys(pr.done).length, N = (metas[k] && metas[k].pages) || done || 1, need = Math.ceil(N * 0.7);
     const stars = Object.values(pr.done).reduce((s, v) => s + v, 0); if (!pr.cert && done >= need && done > 0) { pr.cert = Date.now(); store.set(progKey(b.id), pr); } const earned = !!pr.cert;
     return h('button', { class: 'rw-row' + (earned ? ' got' : ''), onclick: () => { if (earned) { ov.remove(); showCertificate(b, pr); } } },
       h('span', { class: 'rw-main' }, h('span', { class: 'rw-t' }, b.title),
@@ -275,17 +275,32 @@ async function handleFiles(files) {
     }
     for (const f of pdfs) made.push({ id: 'u-' + Date.now() + Math.random().toString(36).slice(2, 6), title: prettify(f.name), kind: 'pdf', blob: f, fp: '', added: Date.now() });
     if (imgs.length) { imgs.sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true })); made.push({ id: 'u-' + Date.now() + 'i', title: prettify(imgs[0].name) + (imgs.length > 1 ? '…' : ''), kind: 'img', blobs: imgs, added: Date.now() }); }
-    for (const b of made) { b.fp = await fingerprint(b.blob).catch(() => ''); await ensureMeta(b); const ok = await claudeShelf(b); if (!ok) { b.cat = await localShelf(b); b.catGuess = true; } if (b.cat === 'rhymes') await scanRhymes(b, (f, n) => { const h2 = loader.querySelector('h2'); if (h2) h2.textContent = (settings.ui === 'ta' ? 'பாடல் பக்கங்களைத் தேடுகிறேன்… ' : 'Finding the rhyme pages… ') + Math.min(n, f + 12) + '/' + n; }); await store.putBook(b); }
+    for (const b of made) { b.fp = await fingerprint(b.blob).catch(() => ''); await ensureMeta(b); const ok = await claudeShelf(b); if (!ok) { b.cat = await localShelf(b); b.catGuess = true; } await store.putBook(b); }
     loader.remove();
     if (!made.length && dupes.length) { await home(); dupeDialog(dupes[0]); return; }
     sfx.tada(); confetti(120);
+    if (made.length) await shelfMoment(made[0]);            // Claude puts the book on its shelf (you see it fly there and hear which shelf)
     await home(made.length ? catOf(made[0]) : undefined);
     chip('🎉 ' + (settings.ui === 'ta' ? 'புத்தகம் தயார்!' : 'Your book is ready!'));
-    speak(QUEST.ready[settings.ui], settings.ui);
+    speakSeq([{ text: QUEST.rLetsPlay[settings.ui], lang: settings.ui }]);
     if (dupes.length) dupeDialog(dupes[0]);
   } catch (e) {
     console.error(e); loader.remove(); chip('😕 ' + t('onlyPdf'), false);
   }
+}
+
+/* after an upload: the new book flies onto the shelf Claude chose, and the voice says which shelf it is */
+async function shelfMoment(b) {
+  const cat = catOf(b), c = CAT[cat], ta = settings.ui === 'ta', name = ta ? c[2] : c[1];
+  const book = h('div', { class: 'fly-book', style: `--c:${c[3]}` }, h('img', { src: `art/c_${cat}.jpg`, alt: '' }), h('span', {}, b.title || ''));
+  const shelf = h('div', { class: 'fly-shelf', style: `--c:${c[3]}` }, h('img', { src: `art/c_${cat}.jpg`, alt: '', class: 'cat-ic' }), h('b', {}, name));
+  const msg = h('h2', {}, (ta ? 'Claude உன் புத்தகத்தை இங்கே வைத்தது: ' : 'Claude put your book on the shelf: ') + name);
+  const ov = h('div', { class: 'overlay shelfmoment' }, h('div', { class: 'popup' }, msg, h('div', { class: 'fly-stage' }, book, shelf)));
+  document.body.append(ov);
+  requestAnimationFrame(() => requestAnimationFrame(() => ov.classList.add('go')));
+  const catKey = 'cat_' + cat;
+  await Promise.all([speakSeq([{ text: QUEST.rBookOnShelf[settings.ui], lang: settings.ui }, { text: QUEST[catKey][settings.ui], lang: settings.ui }]), sleep(2600)]);
+  ov.remove();
 }
 
 /* Claude (via the Happy Pages server on the parent's PC) looks at the new book and files it on the right shelf */
@@ -399,16 +414,9 @@ async function openBook(b) {
   document.body.append(loader);
   try {
     let src = await openSource(b);
-    if (catOf(b) === 'rhymes' && !b.rhymePages && (b.blob || b.blobs) && Date.now() - (b.scanTried || 0) > 600000) {
-      loader.querySelector('h2').textContent = settings.ui === 'ta' ? 'பாடல் பக்கங்களைத் தேடுகிறேன்…' : 'Finding the rhyme pages…';
-      const h2 = loader.querySelector('h2'), say = settings.ui === 'ta' ? 'பாடல் பக்கங்களைத் தேடுகிறேன்… ' : 'Finding the rhyme pages… ';
-      if (await scanRhymes(b, (f, n) => { h2.textContent = say + Math.min(n, f + 12) + '/' + n; }) ) await store.putBook(b); else await store.putBook(b);
-    }
-    if (b.rhymePages && b.rhymePages.length && catOf(b) === 'rhymes') src = virtualSrc(src, b.rhymePages);
     let progress = await getProg(b.id);
-    if (b.rhymePages && b.rhymePages.length && catOf(b) === 'rhymes' && !b.rhymeProg) { progress = { done: {}, last: 0, cert: 0 }; b.rhymeProg = true; await store.set(progKey(b.id), progress); await store.putBook(b); }   // the rhyme pages are numbered from 1 again
     loader.remove();
-    const start = catOf(b) === 'rhymes' ? 0 : Math.min(progress.last || 0, src.numPages - 1);   // a rhymes book always starts at its first rhyme
+    const start = 0;   // every book opens on its FIRST page (cover and front pages included) and goes page by page in order
     window.ondragover = window.ondrop = window.ondragleave = null;
     studio = openStudio(root, {
       book: b, src, startPage: start, progress, cat: catOf(b),
@@ -429,8 +437,8 @@ function settingsDialog(first) {
   const draw = () => {
     avRow.replaceChildren(...[...(hasPhoto() ? ['photo'] : []), ...AVATAR_KEYS].map((a) => h('button', { class: 'av' + (a === av ? ' sel' : ''), title: a, onclick: () => { av = a; mascotBox.replaceChildren(avatar(av)); draw(); sfx.pop(); } }, avatar(a))));
     vbtns.replaceChildren(
-      h('button', { class: 'seg who' + (vc === 'girl' ? ' on' : ''), onclick: () => { vc = 'girl'; settings.voice = 'girl'; draw(); demo(); } }, kid('girl', 'sm'), h('span', {}, t('girl'))),
-      h('button', { class: 'seg who' + (vc === 'boy' ? ' on' : ''), onclick: () => { vc = 'boy'; settings.voice = 'boy'; draw(); demo(); } }, kid('boy', 'sm'), h('span', {}, t('boy'))));
+      h('button', { class: 'seg who' + (vc === 'girl' ? ' on' : ''), onclick: () => { vc = 'girl'; settings.voice = 'girl'; saveSettings(); draw(); demo(); } }, kid('girl', 'sm'), h('span', {}, t('girl'))),
+      h('button', { class: 'seg who' + (vc === 'boy' ? ' on' : ''), onclick: () => { vc = 'boy'; settings.voice = 'boy'; saveSettings(); draw(); demo(); } }, kid('boy', 'sm'), h('span', {}, t('boy'))));
     lbtns.replaceChildren(
       h('button', { class: 'seg' + (ui === 'en' ? ' on' : ''), onclick: () => { ui = 'en'; settings.ui = 'en'; draw(); } }, 'English'),
       h('button', { class: 'seg' + (ui === 'ta' ? ' on' : ''), onclick: () => { ui = 'ta'; settings.ui = 'ta'; draw(); } }, 'தமிழ்'));

@@ -65,12 +65,19 @@ List the numbers of the pages that contain a RHYME, SONG or POEM for the child t
 Do NOT list: the cover, title pages, "this book belongs to" / name / class pages, contents, preface, notes for parents or teachers, copyright, credits, QR-code-only pages, advertisements, blank pages, exercise / activity / colouring / writing pages, answer pages.
 Reply with ONLY compact JSON, no markdown: {"rhymePages":[3,4,5]}`;
 let voiceJobs = 0;
-const voiceSlot = () => (voiceJobs < 4 ? (voiceJobs++, true) : false);
+const voiceSlot = () => (voiceJobs < 8 ? (voiceJobs++, true) : false);
 const voiceDone = () => { voiceJobs = Math.max(0, voiceJobs - 1); };
 function pruneCache() { // audio older than 3 days, and any lesson cache older than 30 days, is removed so the disk never fills
   try { const now = Date.now(); for (const n of fs.readdirSync(cacheDir)) { const f = path.join(cacheDir, n), age = now - fs.statSync(f).mtimeMs; if ((/^(tts|sing)-/.test(n) && age > 3 * 864e5) || (age > 30 * 864e5)) fs.unlinkSync(f); } } catch {}
 }
 pruneCache(); setInterval(pruneCache, 6 * 3600e3).unref();
+let reactJobs = 0;
+const REACTPROMPT = (e) => `You are the live voice-over teacher of "Happy Pages", a kids' app (ages 2-6, English + Tamil). Speak to the child like a warm nursery teacher sitting beside them.
+The child "${String(e.name || 'friend').slice(0, 20)}" is on page ${Number(e.page) || 1} of the book "${String(e.book || '').slice(0, 60)}" (shelf: ${String(e.shelf || '')}, activity: ${String(e.mode || '')}).
+The child JUST did this: ${JSON.stringify(e.did || {})}.
+Page text, if any: ${JSON.stringify(String(e.text || '').slice(0, 200))}. What was asked of the child: ${JSON.stringify(String(e.task || '').slice(0, 160))}.
+React to EXACTLY what they did, in one short sentence (at most 12 words) a 3-year-old understands: name the colour or the thing, celebrate it, or gently guide the next small step. Never repeat generic praise; mention the real detail. Do not use emojis.
+Reply with ONLY compact JSON: {"say":{"en":"...","ta":"... (the same in Tamil script)"}}`;
 let busy = Promise.resolve();
 function askClaude(m, kind) {
   const key = crypto.createHash('sha1').update((kind || 'page') + 'v4' + m.image.slice(0, 20000) + (m.title || '') + (m.cat || '') + (m.from || '')).digest('hex'), cf = path.join(cacheDir, key + '.json');
@@ -112,6 +119,23 @@ http.createServer((req, res) => {
     cp.on('error', () => { voiceDone(); res.writeHead(500, H); res.end(); });
     cp.on('close', (c) => { voiceDone(); if (c === 0 && fs.existsSync(f) && fs.statSync(f).size > 600) send(); else { res.writeHead(500, H); res.end(); } });
     return;
+  }
+  if (req.method === 'POST' && req.url === '/api/react') { // LIVE voice-over: Claude reacts, in words, to what the child has JUST done (nothing is stored or pre-written)
+    const H = { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': '*' };
+    const devs = (process.env.HP_DEVICES || '').split(',').map((x) => x.trim()).filter(Boolean), guarded = process.env.HP_SECRET || devs.length;
+    if (guarded && !(process.env.HP_SECRET && req.headers['x-hp-key'] === process.env.HP_SECRET) && !devs.includes(String(req.headers['x-hp-device'] || ''))) { res.writeHead(401, H); return res.end('{"error":"locked"}'); }
+    if (reactJobs >= 3) { res.writeHead(503, H); return res.end('{"error":"busy"}'); }
+    let body = ''; req.on('data', (d) => { body += d; if (body.length > 20000) req.destroy(); });
+    req.on('end', () => {
+      let ev; try { ev = JSON.parse(body); } catch { res.writeHead(400, H); return res.end('{}'); }
+      reactJobs++; let out = '', done = false;
+      const fin = (code, txt) => { if (done) return; done = true; reactJobs = Math.max(0, reactJobs - 1); res.writeHead(code, H); res.end(txt); };
+      const cp = spawn('claude', ['-p', '--output-format', 'text', ...((process.env.HP_REACT_MODEL || process.env.HP_MODEL) ? ['--model', process.env.HP_REACT_MODEL || process.env.HP_MODEL] : [])], { cwd: cacheDir, shell: true });
+      const to = setTimeout(() => { cp.kill(); fin(504, '{"error":"timeout"}'); }, 25000);
+      cp.stdout.on('data', (d) => (out += d)); cp.on('error', () => { clearTimeout(to); fin(500, '{"error":"claude"}'); });
+      cp.on('close', () => { clearTimeout(to); const j = out.match(/\{[\s\S]*\}/); if (!j) return fin(500, '{"error":"no json"}'); try { JSON.parse(j[0]); } catch { return fin(500, '{"error":"bad json"}'); } fin(200, j[0]); });
+      cp.stdin.end(REACTPROMPT(ev));
+    }); return;
   }
   if (req.method === 'POST' && (req.url === '/api/page' || req.url === '/api/book' || req.url === '/api/check' || req.url === '/api/scan')) {
     const devs = (process.env.HP_DEVICES || '').split(',').map((x) => x.trim()).filter(Boolean), guarded = process.env.HP_SECRET || devs.length;
