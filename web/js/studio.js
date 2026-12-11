@@ -1,7 +1,7 @@
 // studio.js — the interactive page: colouring, drawing/tracing, find-games, voiceover, celebrations
 import { h, $, store, settings, t, isTamil, rnd, sleep, noEmo , hpDevice, shuffle } from './core.js';
 import { speak, speakSeq, react, reactLive, isSpeaking, stopSpeaking, langsFor, preloadSpeech, preloadSing, singLine, playMelody, stopMelody, startBeat, stopBeat } from './voice.js';
-import { canListen, listenOnce, matchesWord, micOpen, micClose, listenForSinging } from './listen.js';
+import { canListen, listenOnce, matchesWord, micOpen, micClose, listenForSinging, lastListenError } from './listen.js';
 import { nameCrop, loadVocab } from './vision.js';
 import { QUEST } from './phrases.js';
 import { icon } from './icons.js';
@@ -26,6 +26,8 @@ export function openStudio(root, { book, src, startPage = 0, progress, cat = '',
   let inkLen = 0, filled = new Set(), found = new Set(), pending = [], rowsDone = new Set(), lines = [], pairs = [], shadows = [], hintPulse = null;
   let history = [], loadToken = 0, saveTimer = null;
   let claudeProg = null, goodInk = 0, nearMask = null, lastCoach = 0, coachAt = {}, okStrokes = 0, lastCheckAt = 0;   // Claude's verified progress, the child's on-target ink, live coaching state
+  let pageT0 = 0, acts = 0;   // a page can only be finished after real work: some time on it AND several actions
+  const canFinish = () => performance.now() - pageT0 > 15000 && acts >= 3;
   let pageBase = null, ocrTried = false;   // the rendered page, so its printed words can be read when the text layer has none
   let wboxes = [], wInk = [], wTimer = 0;   // writing-practice boxes Claude found on this page, and how much the child has written in each
   let labels = new Map(), labelsReady = false, quest = { targets: [], i: 0 }, pageWord = null, wordDone = false, busy = false, nudged = false;
@@ -131,7 +133,7 @@ export function openStudio(root, { book, src, startPage = 0, progress, cat = '',
   const doneBtn = h('button', { class: 'donebtn', title: 'Done', onclick: () => onDone() }, icon('tick'));
   const langBtn = h('button', { class: 'langbtn', title: 'Language', onclick: () => { info.langOverride = qlang() === 'ta' ? 'en' : 'ta'; updateHud(); introSpeak(true); } }, 'EN');
   const wordBtn = h('button', { class: 'wordbtn', style: 'display:none', onclick: () => sayPageWord() });
-  const mascot = h('button', { class: 'mascot', title: 'Listen', onclick: () => introSpeak(true) }, icon('owl'));
+  const mascot = h('button', { class: 'mascot', title: 'Listen', onclick: () => repeatCurrent() }, icon('owl'));
   const toolBtns = {};
   const mkTool = (id, ic, label) => (toolBtns[id] = h('button', { class: 'tool', 'data-tool': id, onclick: () => setTool(id) }, h('span', { class: 'ti' }, icon(ic)), h('span', { class: 'tl' }, label)));
   const toolbar = h('aside', { class: 's-tools' },
@@ -164,7 +166,7 @@ export function openStudio(root, { book, src, startPage = 0, progress, cat = '',
       h('button', { class: 'round sm', onclick: () => go(-1) }, '◀'),
       h('button', { class: 'pagebtn', onclick: pickPage }, pageEl),
       h('button', { class: 'round sm', onclick: () => go(1) }, '▶')),
-    h('button', { class: 'round', title: 'Read to me', onclick: () => introSpeak(true) }, icon('speaker')));
+    h('button', { class: 'round', title: 'Read to me', onclick: () => repeatCurrent() }, icon('speaker')));
   const gameBtn = h('button', { class: 'gamebtn', title: 'Games', onclick: () => pickGame() }, h('span', {}, icon('game')), h('b', {}, settings.ui === 'ta' ? 'விளையாட்டு' : 'Games'));
   const hud = h('div', { class: 's-hud' }, mascot, hudText, wordBtn, hudCount, gameBtn, langBtn, doneBtn);
   const ui = h('div', { class: 'studio' }, top, hud, toolbar, wrap, palette);
@@ -194,7 +196,7 @@ export function openStudio(root, { book, src, startPage = 0, progress, cat = '',
     pageEl.textContent = `${i + 1}/${src.numPages}`; titleEl.textContent = book.title;
     const base = await src.render(i, 1000);
     if (my !== loadToken) return;
-    cw = base.width; ch = base.height; pageBase = base; ocrTried = false;
+    cw = base.width; ch = base.height; pageBase = base; ocrTried = false; pageT0 = performance.now(); acts = 0;
     for (const c of [paintC, baseC, inkC, fxC]) { c.width = cw; c.height = ch; }
     pc.fillStyle = '#fff'; pc.fillRect(0, 0, cw, ch);
     bc.drawImage(base, 0, 0);
@@ -547,7 +549,7 @@ export function openStudio(root, { book, src, startPage = 0, progress, cat = '',
     stepText = text; updateHud(); chip((kind === 'good' ? '👍 ' : '⚠️ ') + text, kind === 'good'); sfx[kind === 'good' ? 'pop' : 'oops'](); speakSeq([{ text, lang: l }], l, true); return true;
   }
   function judgeStroke(pp) {
-    if (!['trace', 'free', 'color'].includes(info.mode) || pp.len < cw * 0.04 || completed) return;
+    if (!(info.mode === 'trace' || wboxes.length) || pp.len < cw * 0.04 || completed) return;   // colouring and free drawing are never scolded: scribbling is normal there
     const pts = pp.pts; let verdict = null, extra = '';
     if (wboxes.length) {
       const inB = (p, b) => p.x / cw >= b.x - 0.006 && p.x / cw <= b.x + b.w + 0.006 && p.y / ch >= b.y - 0.006 && p.y / ch <= b.y + b.h + 0.006;
@@ -628,7 +630,7 @@ export function openStudio(root, { book, src, startPage = 0, progress, cat = '',
   function ratio() { const r = rawRatio(); return manual() && !lesson && !completed && claudeBase() !== null ? Math.min(r, 0.95) : r; }
   async function verifyDone() {
     if (checking || completed) return; clearTimeout(checkTimer); const lt = loadToken, r = await claudeCheck(true);
-    if (r === 'err' && lt === loadToken && !completed && rawRatio() >= 1) { completed = true; await sleep(300); finishPage(); }   // Claude unreachable: the app's own count decides
+    if (r === 'err' && lt === loadToken && !completed && rawRatio() >= 1 && canFinish()) { completed = true; await sleep(300); finishPage(); }   // Claude unreachable: the app's own count decides
   }
   function rawRatio() {
     if (info.mode === 'color') return Math.min(1, Math.max(have() / need(), areaRatio() / 0.9)); // done when the shapes OR ~90% of the colourable area is coloured (a tiny leftover hole must not block the page)
@@ -658,10 +660,10 @@ export function openStudio(root, { book, src, startPage = 0, progress, cat = '',
     titleEl.dataset.hud = hudText.textContent + (hudCount.textContent ? '  ' + hudCount.textContent : '');
   }
   async function afterAction() {
-    interacted = true; updateHud(); scheduleSave(); scheduleCheck();
-    if (info.mode === 'color' && !completed && rawRatio() >= 1) { if (claudeBase() !== null) { verifyDone(); return; } completed = true; await sleep(700); finishPage(); return; }
+    interacted = true; acts++; updateHud(); scheduleSave(); scheduleCheck();
+    if (info.mode === 'color' && !completed && rawRatio() >= 1 && canFinish()) { if (claudeBase() !== null) { verifyDone(); return; } completed = true; await sleep(700); finishPage(); return; }
     if (manual()) { if (!nudged && ratio() >= 0.85) { nudged = true; chip('✅ ' + (qlang() === 'ta' ? 'முடிந்ததும் ✅ தொடு!' : 'Tap ✅ when you are finished!')); tell('traceDone'); } return; }
-    if (!completed && ratio() >= 1) { completed = true; await sleep(450); finishPage(); }
+    if (!completed && ratio() >= 1 && (!manual() || canFinish())) { completed = true; await sleep(450); finishPage(); }
   }
   async function onDone() {
     if (completed) return;
@@ -712,6 +714,12 @@ export function openStudio(root, { book, src, startPage = 0, progress, cat = '',
     cand.sort((a, b) => b.fs - a.fs);
     const out = []; for (const c of cand) { if (!out.includes(c.str)) out.push(c.str); if (out.length >= 2) break; }
     return out;
+  }
+  /** the speaker button: say the CURRENT instruction again (or hush the voice if it is talking). It never restarts the page, a lesson, a game or a song. */
+  function repeatCurrent() {
+    if (isSpeaking()) { stopSpeaking(); return; }
+    const txt = (hudText.textContent || '').replace(/\s+/g, ' ').trim(), lang = qlang();
+    if (txt) speakSeq([{ text: txt, lang }], lang);
   }
   async function introSpeak(force) {
     const my = loadToken, lang = qlang();
@@ -1077,6 +1085,7 @@ export function openStudio(root, { book, src, startPage = 0, progress, cat = '',
       if (step) { const sy = r.say && String(r.say[lang] || r.say.en || '').trim(); if (sy) speakSeq([{ text: sy, lang }], lang, true); return r.done ? 'done' : 'more'; }
       if (typeof r.progress === 'number') { claudeProg = Math.max(0, Math.min(r.done ? 1 : 0.95, r.progress / 100)); updateHud(); }   // the yellow bar now shows what Claude saw, not how much ink there is
       const say = r.say && String(r.say[lang] || r.say.en || '').trim();
+      if (r.done && !canFinish() && !manual) r.done = false;   // too early: never finish a page the child has barely touched
       if (r.done) { completed = true; claudeProg = 1; updateHud(); if (say) { stepText = say; updateHud(); await speakSeq([{ text: say, lang }], lang, true); } if (lt === loadToken) finishPage(); return 'done'; }
       if (say && (manual || (!ptr && performance.now() - lastCoach > 2500))) { stepText = say; updateHud(); speakSeq([{ text: say, lang }], lang, true); }
       return 'more';
@@ -1281,9 +1290,11 @@ export function openStudio(root, { book, src, startPage = 0, progress, cat = '',
       const heardIt = async () => { setStatus(QUEST.heard[lang]); sfx.ding(); confetti(50); await speakSeq([{ text: QUEST.heard[lang], lang }]); spell(); };
       const micBtn = h('button', { class: 'q-mic', onclick: async () => {
         micBtn.classList.add('live'); setStatus(QUEST.listening[lang]); stopSpeaking();
-        const r = await listenOnce(lang); micBtn.classList.remove('live');
+        await sleep(250);   // let the voice stop first so the microphone does not hear the app itself
+        const r = await listenOnce(lang, (tr) => matchesWord(tr, word)); micBtn.classList.remove('live');
         if (r.length && matchesWord(r, word)) return heardIt();
         tries++;
+        if (!r.length && lastListenError === 'not-allowed') { setStatus(lang === 'ta' ? 'மைக்ரோஃபோனை அனுமதி' : 'Please allow the microphone'); chip('🎤 ' + (lang === 'ta' ? 'மைக்ரோஃபோனை அனுமதி' : 'Please allow the microphone'), false); skipBtn.style.display = ''; return; }
         if (!r.length) { setStatus(QUEST.noreco[lang]); await say('noreco'); } else { setStatus(QUEST.retry[lang]); await say('retry'); }
         if (tries >= 3) { skipBtn.style.display = ''; skipBtn.classList.add('pulse'); }
       } }, icon('mic'));

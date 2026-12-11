@@ -47,7 +47,8 @@ function deviceSpeak(text, lang, my) {
   if (!synth) return Promise.resolve();
   return new Promise((resolve) => {
     const u = new SpeechSynthesisUtterance(text);
-    const v = pickDeviceVoice(lang, boy); if (v) { u.voice = v; u.lang = v.lang; } else u.lang = lang === 'ta' ? 'ta-IN' : 'en-IN';
+    const v = pickDeviceVoice(lang, boy); if (v) { u.voice = v; u.lang = v.lang; } else if (boy) return resolve();   // no male voice on this device: stay silent rather than speak in a woman's voice
+    else u.lang = lang === 'ta' ? 'ta-IN' : 'en-IN';
     u.pitch = boy ? 0.7 : 1.5; u.rate = 0.9;
     u.onend = u.onerror = () => resolve();
     synth.speak(u);
