@@ -4,22 +4,28 @@ Upload any PDF (or pictures) and the app turns every page into a game: colouring
 find-the-pair, match-the-shadow, odd-one-out, treasure hunts — with a girl/boy voice in English and Tamil,
 celebration pop-ups, stars, and a certificate at the end.
 
+## Project layout
+- `web/` - the web UI (plain JS, no bundler): `index.html`, `js/`, `css/`, `art/`, `voice/`, `vendor/`, `books/`.
+  `js/analyze.js` = page understanding, `js/studio.js` = the game screen, `js/voice.js` = speech, `js/app.js` = home/upload/certificate.
+- `mobile/` - the Android app (Capacitor). It packages `../web` (see `capacitor.config.json` -> `webDir`).
+- `backend/` - the one server: `server.js` (`/api/tts`, `/api/sing`, `/api/page`, `/api/book`, `/api/check`, `/api/scan`),
+  Python helpers in `tools/`, `downloads/` (APK parts). For local dev it also serves `web/`.
+- `Dockerfile` (repo root) - deploys backend + web to Render.
+
 ## Run the web app
-    npm install        (first time only)
-    npm start          -> http://localhost:5190      (or double-click start.bat)
+    cd backend
+    node server.js     -> http://localhost:5190      (or double-click backend/start.bat)
 
 ## Build the Android APK
-    npm run cap:sync   (copies www/ into the Android project)
+    cd mobile
+    npm install        (first time only)
+    npm run cap:sync   (copies ../web into the Android project)
     cd android
     set JAVA_HOME=D:\jdk17  &  set ANDROID_HOME=D:\androidstudios\Sdk
     gradlew.bat assembleDebug
-    -> android\app\build\outputs\apk\debug\app-debug.apk   (a copy is in ..\HappyPages.apk)
+    -> mobile\android\app\build\outputs\apk\debug\app-debug.apk   (a copy is in ..\HappyPages.apk)
 
-## Layout
-- `www/` — the whole app (plain JS, no bundler). `js/analyze.js` = page understanding, `js/studio.js` = the game screen,
-  `js/voice.js` = speech, `js/app.js` = home/upload/certificate.
-- `www/books/` — the sample PDFs shown on the shelf. Uploaded books are stored on the device (IndexedDB).
-- Everything runs on the device: no server, no paid services.
+Release: `python backend/tools/release.py "what's new"`.
 
 ## How the smart parts work (all offline, free)
 - **Picture names**: a small CLIP model (`www/vendor/models`) matches every picture to ~230 kid words (`tools/vocab.cjs`).

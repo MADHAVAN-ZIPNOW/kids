@@ -1,5 +1,7 @@
-node_modules
-android
+**/node_modules
+mobile
 *.apk
 *.traineddata
 .git
+BOOKS
+images

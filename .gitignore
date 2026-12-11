@@ -1,5 +1,5 @@
 node_modules/
-android/
+mobile/android/
 *.apk
 *.traineddata
 *.log
@@ -7,4 +7,6 @@ android/
 .env.*
 
 .claude-cache/
-www/teacher.js
+web/teacher.js
+BOOKS/
+images/

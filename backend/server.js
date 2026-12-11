@@ -1,6 +1,6 @@
 // Tiny static server for the web app:  node server.js  ->  http://localhost:5190
 const http = require('http'), fs = require('fs'), path = require('path');
-const root = path.join(__dirname, 'www'), port = process.env.PORT || 5190;
+const root = path.join(__dirname, '..', 'web'), port = process.env.PORT || 5190;
 const mime = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.pdf': 'application/pdf', '.woff2': 'font/woff2', '.gz': 'application/gzip', '.png': 'image/png', '.svg': 'image/svg+xml', '.wasm': 'application/wasm' };
 const { spawn } = require('child_process'), crypto = require('crypto'), os = require('os');
 const cacheDir = process.env.CACHE_DIR || path.join(__dirname, '.claude-cache'); fs.mkdirSync(cacheDir, { recursive: true });

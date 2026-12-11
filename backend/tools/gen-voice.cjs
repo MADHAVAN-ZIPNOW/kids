@@ -1,8 +1,8 @@
 // Build step (run once, needs internet):  node tools/gen-voice.cjs
-// Pre-records every fixed phrase / vocabulary word / letter as an mp3 in www/voice (works offline afterwards).
+// Pre-records every fixed phrase / vocabulary word / letter as an mp3 in web/voice (works offline afterwards).
 const fs = require('fs'), path = require('path'), crypto = require('crypto');
 const words = require('./vocab.cjs');
-const ph = new Function(fs.readFileSync(path.join(__dirname, '../www/js/phrases.js'), 'utf8').replace(/export const/g, 'var') + ';return {PRAISE,SMALLPRAISE,OOPS,PROMPTS,QUEST}')();
+const ph = new Function(fs.readFileSync(path.join(__dirname, '../../web/js/phrases.js'), 'utf8').replace(/export const/g, 'var') + ';return {PRAISE,SMALLPRAISE,OOPS,PROMPTS,QUEST}')();
 const jobs = new Map(); // key "lang|text"
 const add = (lang, text) => text && jobs.set(lang + '|' + text, { lang, text });
 for (const g of [ph.PRAISE, ph.SMALLPRAISE, ph.OOPS]) for (const l of ['en', 'ta']) g[l].forEach((t) => add(l, t));
@@ -17,7 +17,7 @@ for (const w of words) {
 for (let c = 65; c < 91; c++) add('en', String.fromCharCode(c));
 // Tamil vowels (uyir) too
 'அ ஆ இ ஈ உ ஊ எ ஏ ஐ ஒ ஓ ஔ ஃ'.split(' ').forEach((c) => add('ta', c));
-const out = path.join(__dirname, '../www/voice'); fs.mkdirSync(out, { recursive: true });
+const out = path.join(__dirname, '../../web/voice'); fs.mkdirSync(out, { recursive: true });
 const manifestFile = path.join(out, 'manifest.json');
 const manifest = fs.existsSync(manifestFile) ? JSON.parse(fs.readFileSync(manifestFile, 'utf8')) : {};
 const list = [...jobs.values()].filter((j) => !manifest[j.lang + '|' + j.text]);

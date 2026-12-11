@@ -1,10 +1,10 @@
-# Records every phrase with Microsoft neural voices (free, needs internet) -> www/voice/{girl,boy}/*.mp3 + manifest.json
+# Records every phrase with Microsoft neural voices (free, needs internet) -> web/voice/{girl,boy}/*.mp3 + manifest.json
 # girl: English "Ana" (a cartoon child voice) + Tamil "Pallavi" pitched up      boy: Prabhat / Valluvar pitched up
 import asyncio, json, hashlib, os, sys, edge_tts
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lift import lift
 LIFT = {('girl', 'ta'): 1.5}
-here = os.path.dirname(os.path.abspath(__file__)); out = os.path.join(here, '../www/voice')
+here = os.path.dirname(os.path.abspath(__file__)); out = os.path.join(here, '../../web/voice')
 VOICES = {
   'girl': {'en': ('en-US-AnaNeural', '+0Hz', '-4%'), 'ta': ('ta-IN-PallaviNeural', '-4Hz', '-34%')},
   'boy':  {'en': ('en-IN-PrabhatNeural', '+34Hz', '-2%'), 'ta': ('ta-IN-ValluvarNeural', '+34Hz', '-2%')},

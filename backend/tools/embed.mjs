@@ -1,5 +1,5 @@
 // Build step (run once):  node tools/embed.mjs
-// Computes CLIP text embeddings for the picture vocabulary -> www/ai/vocab.json
+// Computes CLIP text embeddings for the picture vocabulary -> web/ai/vocab.json
 import { env, AutoTokenizer, CLIPTextModelWithProjection } from '@xenova/transformers';
 import { createRequire } from 'module';
 import fs from 'fs';
@@ -23,5 +23,5 @@ for (let i = 0; i < words.length; i++) {
   for (let k = 0; k < dim; k++) out[i * dim + k] = acc[k] / n;
   if (i % 40 === 0) console.log(i, words[i].en);
 }
-fs.writeFileSync('www/ai/vocab.json', JSON.stringify({ dim, words, emb: Buffer.from(out.buffer).toString('base64') }));
+fs.writeFileSync(new URL('../../web/ai/vocab.json', import.meta.url), JSON.stringify({ dim, words, emb: Buffer.from(out.buffer).toString('base64') }));
 console.log('saved', words.length);

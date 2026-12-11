@@ -1,23 +1,24 @@
 """Publish a Happy Pages update (no GitHub login needed beyond your normal git push):
    python tools/release.py "what's new line 1" "line 2" ...
- 1) bumps the patch number in www/version.json and writes the notes   2) builds the APK
+ 1) bumps the patch number in web/version.json and writes the notes   2) builds the APK
  3) splits it into two halves in downloads/ (GitHub refuses files over 100 MB; the server joins them on download)
  4) pushes to GitHub - Render redeploys, serves the new version.json + APK, and every installed app shows the update popup."""
 import json, os, subprocess, sys, shutil
-root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-vp = os.path.join(root, 'www', 'version.json'); v = json.load(open(vp, encoding='utf8'))
+root = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))  # repo root (KIDS)
+mobile = os.path.join(root, 'mobile'); backend = os.path.join(root, 'backend')
+vp = os.path.join(root, 'web', 'version.json'); v = json.load(open(vp, encoding='utf8'))
 a, b, c = (v['version'].split('.') + ['0', '0'])[:3]
 if '--same' not in sys.argv: v['version'] = f'{a}.{b}.{int(c) + 1}'
 notes = [x for x in sys.argv[1:] if x != '--same']
 if notes: v['notes'] = notes
 json.dump(v, open(vp, 'w', encoding='utf8'), ensure_ascii=False)
 env = dict(os.environ, JAVA_HOME=os.environ.get('JAVA_HOME', 'D:/jdk17'), ANDROID_HOME=os.environ.get('ANDROID_HOME', 'D:/androidstudios/Sdk'))
-run = lambda *cmd: subprocess.run(cmd, cwd=root, env=env, check=True, shell=True)
-for k in ('www/teacher.js', 'android/app/src/main/assets/public/teacher.js'):
+run = lambda *cmd, cwd=root: subprocess.run(cmd, cwd=cwd, env=env, check=True, shell=True)
+for k in ('web/teacher.js', 'mobile/android/app/src/main/assets/public/teacher.js'):
     if os.path.exists(os.path.join(root, k)): os.remove(os.path.join(root, k))  # the public APK must never contain a key
-run('npx', 'cap', 'sync', 'android'); run(os.path.join('android', 'gradlew.bat'), '-p', 'android', 'assembleDebug', '-q')
-built = os.path.join(root, 'android/app/build/outputs/apk/debug/app-debug.apk'); shutil.copy(built, os.path.join(root, '..', 'HappyPages.apk'))
-dl = os.path.join(root, 'downloads'); os.makedirs(dl, exist_ok=True)
+run('npx', 'cap', 'sync', 'android', cwd=mobile); run(os.path.join('android', 'gradlew.bat'), '-p', 'android', 'assembleDebug', '-q', cwd=mobile)
+built = os.path.join(mobile, 'android/app/build/outputs/apk/debug/app-debug.apk'); shutil.copy(built, os.path.join(root, 'HappyPages.apk'))
+dl = os.path.join(backend, 'downloads'); os.makedirs(dl, exist_ok=True)
 for f in os.listdir(dl):
     if f.startswith('HappyPages.apk.part'): os.remove(os.path.join(dl, f))
 data = open(built, 'rb').read(); n = -(-len(data) // (70 * 1024 * 1024))

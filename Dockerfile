@@ -1,4 +1,5 @@
-# Happy Pages on Render: static web app + Claude teacher + child-voice TTS. Render sets PORT.
+# Happy Pages on Render: backend (Claude teacher + child-voice TTS) + static web app. Render sets PORT.
+# Build context = repo root.
 FROM node:22-slim
 RUN apt-get update \
  && apt-get install -y --no-install-recommends python3 python3-venv ca-certificates ffmpeg \
@@ -7,11 +8,11 @@ RUN apt-get update \
  && /opt/venv/bin/pip install --no-cache-dir edge-tts \
  && npm install -g @anthropic-ai/claude-code
 ENV PATH="/opt/venv/bin:$PATH"
-WORKDIR /app
-COPY server.js ./
-COPY tools/tts.py tools/sing.py tools/lift.py ./tools/
-COPY www ./www
-COPY downloads ./downloads
+WORKDIR /app/backend
+COPY backend/server.js ./
+COPY backend/tools/tts.py backend/tools/sing.py backend/tools/lift.py ./tools/
+COPY backend/downloads ./downloads
+COPY web /app/web
 ENV NODE_ENV=production CACHE_DIR=/tmp/claude-cache
 EXPOSE 5190
 CMD ["node", "server.js"]

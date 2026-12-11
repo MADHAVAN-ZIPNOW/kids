@@ -1,7 +1,7 @@
 // Lists every phrase to record -> tools/phrases.json (then run: python tools/gen_voice.py)
 const fs = require('fs'), path = require('path'), crypto = require('crypto');
 const words = require('./vocab.cjs');
-const ph = new Function(fs.readFileSync(path.join(__dirname, '../www/js/phrases.js'), 'utf8').replace(/export const/g, 'var') + ';return {PRAISE,SMALLPRAISE,OOPS,PROMPTS,QUEST}')();
+const ph = new Function(fs.readFileSync(path.join(__dirname, '../../web/js/phrases.js'), 'utf8').replace(/export const/g, 'var') + ';return {PRAISE,SMALLPRAISE,OOPS,PROMPTS,QUEST}')();
 const jobs = new Map(); // key "lang|text"
 const add = (lang, text) => text && jobs.set(lang + '|' + text, { lang, text });
 for (const g of [ph.PRAISE, ph.SMALLPRAISE, ph.OOPS]) for (const l of ['en', 'ta']) g[l].forEach((t) => add(l, t));

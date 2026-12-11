@@ -1,7 +1,7 @@
 {
   "appId": "com.dtek.happypages",
   "appName": "Happy Pages",
-  "webDir": "www",
+  "webDir": "../web",
   "server": {
     "androidScheme": "https"
   },
