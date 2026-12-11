@@ -3,6 +3,22 @@ const http = require('http'), fs = require('fs'), path = require('path');
 const root = path.join(__dirname, '..', 'web'), port = process.env.PORT || 5190;
 const mime = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.pdf': 'application/pdf', '.woff2': 'font/woff2', '.gz': 'application/gzip', '.png': 'image/png', '.svg': 'image/svg+xml', '.wasm': 'application/wasm' };
 const { spawn } = require('child_process'), crypto = require('crypto'), os = require('os');
+const pool = require('./claudePool');  // borrows the Claude account Team Pulse rotates, and reports usage to its Claude Monitor
+const claudeEnv = (token) => ({ ...process.env, ANTHROPIC_API_KEY: '', ANTHROPIC_AUTH_TOKEN: '', ...(token ? { CLAUDE_CODE_OAUTH_TOKEN: token } : {}) });
+const tok = (chars) => Math.ceil(chars / 4);  // rough token count (the CLI text output has none); an image page adds about 1500 on the input side
+// Nobody types a code. Instead each device has a daily allowance and the whole app has one, so a stranger cannot empty the shared Claude accounts.
+// HP_SECRET / HP_DEVICES (owner phones) stay unlimited. Counters live in memory and reset daily and on restart.
+const CAPS = { react: +process.env.HP_CAP_REACT || 400, page: +process.env.HP_CAP_PAGE || 200, book: +process.env.HP_CAP_BOOK || 15 }, ALL_CAP = +process.env.HP_CAP_DAY || 4000;
+const quota = { day: '', dev: new Map(), all: 0 };
+function allowed(req, kind) {
+  const today = new Date().toISOString().slice(0, 10); if (quota.day !== today) { quota.day = today; quota.dev.clear(); quota.all = 0; }
+  const dev = String(req.headers['x-hp-device'] || '').slice(0, 40) || String(req.socket.remoteAddress || '?');
+  const owner = (process.env.HP_SECRET && req.headers['x-hp-key'] === process.env.HP_SECRET) || (process.env.HP_DEVICES || '').split(',').map((x) => x.trim()).includes(dev);
+  if (owner) return true;
+  const k = kind === 'react' ? 'react' : kind === 'book' ? 'book' : 'page', u = quota.dev.get(dev) || {};
+  if (quota.all >= ALL_CAP || (u[k] || 0) >= CAPS[k]) return false;
+  u[k] = (u[k] || 0) + 1; quota.dev.set(dev, u); quota.all++; return true;
+}
 const cacheDir = process.env.CACHE_DIR || path.join(__dirname, '.claude-cache'); fs.mkdirSync(cacheDir, { recursive: true });
 const SHELF = {
   alphabet: 'ALPHABET shelf. Teach letters and words like a phonics teacher: say the letter and its sound, ask which picture starts with it (tap), ask "which letter does apple start with?" (choose, 3 letters), then have the child say the word and spell it (speak/spell). For Tamil pages teach the Tamil letter and the example word the same way. If the page has dotted letters, add a trace step ("do") with a gentle tip about where to start. Vary the order every page.',
@@ -86,14 +102,22 @@ let busy = Promise.resolve();
 function askClaude(m, kind) {
   const key = crypto.createHash('sha1').update((kind || 'page') + 'v5' + m.image.slice(0, 20000) + (m.title || '') + (m.cat || '') + (m.from || '')).digest('hex'), cf = path.join(cacheDir, key + '.json');
   if (fs.existsSync(cf)) return Promise.resolve(fs.readFileSync(cf, 'utf8'));
-  const run = () => new Promise((resolve, reject) => {
+  const runOnce = (token, meter) => new Promise((resolve, reject) => {
     const img = path.join(cacheDir, key + '.jpg'); fs.writeFileSync(img, Buffer.from(m.image, 'base64'));
-    const cp = spawn('claude', ['-p', '--allowedTools', 'Read', '--output-format', 'text', ...(process.env.HP_MODEL ? ['--model', process.env.HP_MODEL] : [])], { cwd: cacheDir, shell: true });
+    const cp = spawn('claude', ['-p', '--allowedTools', 'Read', '--output-format', 'text', ...(process.env.HP_MODEL ? ['--model', process.env.HP_MODEL] : [])], { cwd: cacheDir, shell: true, env: claudeEnv(token) });
     let out = '', err = ''; const to = setTimeout(() => { cp.kill(); reject(new Error('timeout')); }, 120000);
     cp.stdout.on('data', (d) => (out += d)); cp.stderr.on('data', (d) => (err += d));
-    cp.on('close', () => { clearTimeout(to); try { fs.unlinkSync(img); } catch {} const j = out.match(/\{[\s\S]*\}/); if (!j) return reject(new Error(err || 'no json')); try { JSON.parse(j[0]); } catch (e) { return reject(e); } fs.writeFileSync(cf, j[0]); resolve(j[0]); });
-    cp.stdin.end((kind === 'book' ? BOOKPROMPT : kind === 'check' ? CHECKPROMPT : kind === 'scan' ? SCANPROMPT : PROMPT)(m, path.join(cacheDir, key + '.jpg')));
+    cp.on('close', () => { clearTimeout(to); try { fs.unlinkSync(img); } catch {} const j = out.match(/\{[\s\S]*\}/); meter.out = out; if (!j) return reject(new Error(err || out.slice(0, 200) || 'no json')); try { JSON.parse(j[0]); } catch (e) { return reject(e); } fs.writeFileSync(cf, j[0]); resolve(j[0]); });
+    const prompt = (kind === 'book' ? BOOKPROMPT : kind === 'check' ? CHECKPROMPT : kind === 'scan' ? SCANPROMPT : PROMPT)(m, path.join(cacheDir, key + '.jpg')); meter.in = tok(prompt.length) + 1500;
+    cp.stdin.end(prompt);
   });
+  const run = async () => {
+    for (let a = 0; ; a++) {
+      const { label, token } = await pool.getToken(a > 0), t0 = Date.now(), meter = { in: 0, out: '' };
+      try { const j = await runOnce(token, meter); pool.report({ ok: true, label, input: meter.in, output: tok(j.length), latency: (Date.now() - t0) / 1000, model: process.env.HP_MODEL || '' }); return j; }
+      catch (e) { const msg = String(e.message || e); pool.report({ ok: false, label, input: meter.in, output: tok(String(meter.out || '').length), latency: (Date.now() - t0) / 1000, error: msg, model: process.env.HP_MODEL || '' }); if (a === 0 && pool.isLimit(msg + ' ' + meter.out)) { await pool.limitHit(label); continue; } throw e; }
+    }
+  };
   const r = busy.then(run, run); busy = r.catch(() => {}); return r;
 }
 http.createServer((req, res) => {
@@ -126,25 +150,26 @@ http.createServer((req, res) => {
   }
   if (req.method === 'POST' && req.url === '/api/react') { // LIVE voice-over: Claude reacts, in words, to what the child has JUST done (nothing is stored or pre-written)
     const H = { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': '*' };
-    const devs = (process.env.HP_DEVICES || '').split(',').map((x) => x.trim()).filter(Boolean), guarded = process.env.HP_SECRET || devs.length;
-    if (guarded && !(process.env.HP_SECRET && req.headers['x-hp-key'] === process.env.HP_SECRET) && !devs.includes(String(req.headers['x-hp-device'] || ''))) { res.writeHead(401, H); return res.end('{"error":"locked"}'); }
+    if (!allowed(req, 'react')) { res.writeHead(429, H); return res.end('{"error":"limit"}'); }
     if (reactJobs >= 3) { res.writeHead(503, H); return res.end('{"error":"busy"}'); }
     let body = ''; req.on('data', (d) => { body += d; if (body.length > 20000) req.destroy(); });
-    req.on('end', () => {
+    req.on('end', async () => {
       let ev; try { ev = JSON.parse(body); } catch { res.writeHead(400, H); return res.end('{}'); }
       reactJobs++; let out = '', done = false;
       const fin = (code, txt) => { if (done) return; done = true; reactJobs = Math.max(0, reactJobs - 1); res.writeHead(code, H); res.end(txt); };
-      const cp = spawn('claude', ['-p', '--output-format', 'text', ...((process.env.HP_REACT_MODEL || process.env.HP_MODEL) ? ['--model', process.env.HP_REACT_MODEL || process.env.HP_MODEL] : [])], { cwd: cacheDir, shell: true });
+      const { label, token } = await pool.getToken(), t0 = Date.now(), reactPrompt = REACTPROMPT(ev);
+      const cp = spawn('claude', ['-p', '--output-format', 'text', ...((process.env.HP_REACT_MODEL || process.env.HP_MODEL) ? ['--model', process.env.HP_REACT_MODEL || process.env.HP_MODEL] : [])], { cwd: cacheDir, shell: true, env: claudeEnv(token) });
       const to = setTimeout(() => { cp.kill(); fin(504, '{"error":"timeout"}'); }, 25000);
       cp.stdout.on('data', (d) => (out += d)); cp.on('error', () => { clearTimeout(to); fin(500, '{"error":"claude"}'); });
-      cp.on('close', () => { clearTimeout(to); const j = out.match(/\{[\s\S]*\}/); if (!j) return fin(500, '{"error":"no json"}'); try { JSON.parse(j[0]); } catch { return fin(500, '{"error":"bad json"}'); } fin(200, j[0]); });
-      cp.stdin.end(REACTPROMPT(ev));
+      cp.on('close', () => { clearTimeout(to); const j = out.match(/\{[\s\S]*\}/); let good = false; try { good = !!j && !!JSON.parse(j[0]); } catch {}
+        pool.report({ ok: good, label, input: tok(reactPrompt.length), output: tok(out.length), latency: (Date.now() - t0) / 1000, error: good ? '' : out.slice(0, 200), model: process.env.HP_REACT_MODEL || process.env.HP_MODEL || '' });
+        if (!good) { const bad = () => fin(500, '{"error":"no json"}'); return pool.isLimit(out) ? pool.limitHit(label).then(bad, bad) : bad(); } fin(200, j[0]); });
+      cp.stdin.end(reactPrompt);
     }); return;
   }
   if (req.method === 'POST' && (req.url === '/api/page' || req.url === '/api/book' || req.url === '/api/check' || req.url === '/api/scan')) {
-    const devs = (process.env.HP_DEVICES || '').split(',').map((x) => x.trim()).filter(Boolean), guarded = process.env.HP_SECRET || devs.length;
-    if (guarded && !(process.env.HP_SECRET && req.headers['x-hp-key'] === process.env.HP_SECRET) && !devs.includes(String(req.headers['x-hp-device'] || ''))) { res.writeHead(401, { 'Access-Control-Allow-Origin': '*' }); return res.end('locked'); }
     const kind = req.url === '/api/book' ? 'book' : req.url === '/api/check' ? 'check' : req.url === '/api/scan' ? 'scan' : 'page';
+    if (!allowed(req, kind)) { res.writeHead(429, { 'Access-Control-Allow-Origin': '*' }); return res.end('limit'); }
     let body = ''; req.on('data', (d) => { body += d; if (body.length > 8e6) req.destroy(); });
     req.on('end', async () => {
       const H = { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': '*' };

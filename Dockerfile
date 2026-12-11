@@ -9,7 +9,7 @@ RUN apt-get update \
  && npm install -g @anthropic-ai/claude-code
 ENV PATH="/opt/venv/bin:$PATH"
 WORKDIR /app/backend
-COPY backend/server.js ./
+COPY backend/server.js backend/claudePool.js ./
 COPY backend/tools/tts.py backend/tools/sing.py backend/tools/lift.py ./tools/
 COPY backend/downloads ./downloads
 COPY web /app/web

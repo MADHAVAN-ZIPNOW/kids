@@ -506,7 +506,6 @@ function settingsDialog(first) {
   const grownBox = !first ? h('div', { class: 'grown' }, h('div', { class: 'gtitle' }, t('grownups')),
     h('button', { class: 'btn alt sm', onclick: async () => { close(); const b = BUILTIN[0]; showCertificate(b, await getProg(b.id), true); } }, t('previewCert')),
     h('input', { class: 'inp upd', placeholder: ta0 ? 'அப்டேட் முகவரி (எ.கா. http://192.168.1.5:5190)' : 'Update address (e.g. http://192.168.1.5:5190)', value: localStorage.getItem('hp.updurl') || '', onchange: (e) => localStorage.setItem('hp.updurl', e.target.value.trim().replace(/\/$/, '')) }),
-    h('div', { class: 'devcode' }, (ta0 ? 'சாதன குறியீடு: ' : 'Device code: ') + hpDevice()),
     h('button', { class: 'btn alt sm', onclick: () => checkUpdate(true) }, ta0 ? 'அப்டேட் பார்' : 'Check for updates'),
     h('button', { class: 'btn alt sm', onclick: async () => { if (!confirm(t('resetProg') + '?')) return; for (const k of ['b-abc', 'b-vidya', 'b-chunnu', 'b-dream', 'b-tiny']) await store.del(progKey(k)); for (const b of await store.books()) await store.del(progKey(b.id)); close(); home(); } }, t('resetProg'))) : null;
   const panels = [
