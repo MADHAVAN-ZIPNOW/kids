@@ -26,6 +26,7 @@ export function openStudio(root, { book, src, startPage = 0, progress, cat = '',
   let inkLen = 0, filled = new Set(), found = new Set(), pending = [], rowsDone = new Set(), lines = [], pairs = [], shadows = [], hintPulse = null;
   let history = [], loadToken = 0, saveTimer = null;
   let claudeProg = null, goodInk = 0, nearMask = null, lastCoach = 0, coachAt = {}, okStrokes = 0, lastCheckAt = 0;   // Claude's verified progress, the child's on-target ink, live coaching state
+  let pageBase = null, ocrTried = false;   // the rendered page, so its printed words can be read when the text layer has none
   let wboxes = [], wInk = [], wTimer = 0;   // writing-practice boxes Claude found on this page, and how much the child has written in each
   let labels = new Map(), labelsReady = false, quest = { targets: [], i: 0 }, pageWord = null, wordDone = false, busy = false, nudged = false;
   let cover = null, rcount = {}, areaOf = {}, looseItems = [];
@@ -193,7 +194,7 @@ export function openStudio(root, { book, src, startPage = 0, progress, cat = '',
     pageEl.textContent = `${i + 1}/${src.numPages}`; titleEl.textContent = book.title;
     const base = await src.render(i, 1000);
     if (my !== loadToken) return;
-    cw = base.width; ch = base.height;
+    cw = base.width; ch = base.height; pageBase = base; ocrTried = false;
     for (const c of [paintC, baseC, inkC, fxC]) { c.width = cw; c.height = ch; }
     pc.fillStyle = '#fff'; pc.fillRect(0, 0, cw, ch);
     bc.drawImage(base, 0, 0);
@@ -213,14 +214,14 @@ export function openStudio(root, { book, src, startPage = 0, progress, cat = '',
     if (info.mode === 'color' && interacted && ratio() >= 1 && !completed) { completed = true; setTimeout(() => { if (my === loadToken) finishPage(); }, 900); }
     if (!items.length) {
       // image-only page: read it in the background (Tamil + English) to learn what it is
-      ocrPage(base, `${book.id}:p${src.phys ? src.phys(i) : i}`).then((res) => {
+      ocrPage(base, `${book.id}:p${src.phys ? src.phys(i) : i}`).then(async (res) => {
         if (my !== loadToken || !res) return;
         items = res.items; looseItems = res.loose || [];
         const c = classify(vis, items, res.text);
         if (!interacted) applyMode(c);
         else { info.lang = c.lang; if (['trace', 'color'].includes(c.mode)) info.mode = c.mode; updateHud(); }
         info.ocr = true;
-        detectTextWord();
+        await detectTextWord();
         if (!interacted) { if (!pageWord) introSpeak(false); if (labelsReady) onLabeled(); }
       });
     }
@@ -383,7 +384,7 @@ export function openStudio(root, { book, src, startPage = 0, progress, cat = '',
         store.set(key, list);
       }
       if (my !== loadToken) return;
-      list.forEach((l) => labels.set(l.id, l)); labelsReady = true;
+      anchorCaptions(list); list.forEach((l) => labels.set(l.id, l)); labelsReady = true;
       onLabeled();
     } catch (e) { console.warn('labeling', e); labelsReady = false; updateHud(); }
   }
@@ -394,11 +395,39 @@ export function openStudio(root, { book, src, startPage = 0, progress, cat = '',
     if (lab.id < 0 && WINS[-lab.id - 1]) { const w = WINS[-lab.id - 1]; return { x: w[0], y: w[1], w: w[2], h: w[3] }; }
     return { x: 0.05, y: 0.1, w: 0.9, h: 0.72 };
   }
+  /* ---------- the word PRINTED on the page beats any guess: a picture captioned "உரல்" is never called "இட்லி" ---------- */
+  const capTok = (it) => { const t = String(it.str || '').replace(/[\u200c\u200d]/g, '').trim(); return /^[\p{L}\p{M}]{2,14}$/u.test(t) && !JUNK.test(t) && !/^(tamil|english|alphabet|letters?|vowels?|consonants?|trace|write|practice|worksheet|book|learn|activity|colou?r|draw|name|date|page|தமிழ்|ஆங்கிலம்)$/i.test(t) ? t : null; };
+  function captionWord() {   // the biggest single printed word that sits directly UNDER a picture (a caption), not a heading
+    let best = null;
+    for (const it of items) {
+      const t = capTok(it); if (!t || it.y < 0.12 || it.y > 0.75) continue; const icx = it.x + it.w / 2;
+      const pic = vis.objects.some((o) => o.w * o.h > 0.012 && o.y + o.h <= it.y + 0.02 && it.y - (o.y + o.h) < 0.12 && Math.abs(icx - (o.x + o.w / 2)) < Math.max(0.1, o.w * 0.7));
+      if (pic && (!best || it.fs > best.fs)) best = { t, fs: it.fs };
+    }
+    return best && best.fs >= 0.012 ? best.t : null;
+  }
+  async function setCaptionWordVocab(vocab) {   // OCR often drops a letter (உரல் -> ரல்): complete it from the known words when it is clearly the same word
+    if (pageWord) return; const c = captionWord(); if (!c) return;
+    const tn = c.replace(/[\u200c\u200d\s]/g, ''); let hit = vocab.find((w) => w.ta.replace(/\s/g, '') === tn || w.en.toLowerCase() === tn.toLowerCase()), bs = 0.7;
+    if (!hit && isTamil(tn)) for (const w of vocab) { const v = w.ta.replace(/\s/g, ''), sc = 1 - lev(tn, v) / Math.max(tn.length, v.length); if (sc >= bs) { bs = sc; hit = w; } }
+    if (hit && !pageWord) { pageWord = { id: -99, p: 1, i: -1, en: hit.en, ta: hit.ta, cat: hit.cat, cats: {}, alts: [], text: true, caption: true }; updateHud(); sayPageWord(); } else setCaptionWord();
+  }
+  function setCaptionWord() {
+    if (pageWord) return true; const c = captionWord(); if (!c) return false;
+    pageWord = { id: -99, p: 1, i: -1, en: c, ta: c, cat: '', cats: {}, alts: [], text: true, caption: true }; updateHud(); sayPageWord(); return true;
+  }
+  function anchorCaptions(list) {   // each picture takes the printed word right under it, if there is one
+    for (const l of list) {
+      if (l.id < 0) continue; const b = thumbBox(l), cx = b.x + b.w / 2; let best = null;
+      for (const it of items) { const t = capTok(it); if (!t) continue; const icx = it.x + it.w / 2; if (Math.abs(icx - cx) <= Math.max(0.08, b.w * 0.7) && it.y >= b.y + b.h * 0.6 && it.y <= b.y + b.h + 0.12 && (!best || it.fs > best.fs)) best = { t, fs: it.fs }; }
+      if (best) { l.en = best.t; l.ta = best.t; l.p = 1; l.caption = true; l.alts = []; }
+    }
+  }
   // a vocabulary word printed on the page itself ("A is for apple", "உரல்") beats the AI's guess
   async function detectTextWord() {
     if (pageWord || !(items.length || looseItems.length)) return;
     const vocab = await loadVocab(); const best = { fs: 0, w: null }; const seen = new Set();
-    for (const it of [...items, ...looseItems]) {
+    for (const it of items) {   // only confident words: blurry OCR guesses must never pick the page word
       if (JUNK.test(it.str)) continue;
       const raw = it.str.replace(/[‌‍]/g, '').toLowerCase();
       const toks = raw.split(/[^\p{L}\p{M}]+/u).filter(Boolean);
@@ -409,6 +438,7 @@ export function openStudio(root, { book, src, startPage = 0, progress, cat = '',
       }
     }
     if (seen.size >= 3) best.w = null; // a list of words ("star, heart, oval, diamond") is not ONE word to learn
+    if (!best.w) { await setCaptionWordVocab(vocab); return; }   // not a vocabulary word, but it is printed on the page: use it as it is
     if (best.w && !pageWord) {
       pageWord = { id: -99, p: 1, i: -1, en: best.w.en, ta: best.w.ta, cat: best.w.cat, cats: {}, alts: [], text: true };
       info.langOverride = isTamil(items.map((q) => q.str).join('')) ? 'ta' : info.langOverride; updateHud(); sayPageWord();
@@ -419,9 +449,9 @@ export function openStudio(root, { book, src, startPage = 0, progress, cat = '',
     return { id, i: r.i, p: r.p, en: r.word.en, ta: r.word.ta, cat: r.word.cat, cats, alts: top.slice(0, 4).map((q) => ({ i: q.i, p: q.p, en: q.word.en, ta: q.word.ta, cat: q.word.cat })) };
   }
   const lev = (a, b) => { const d = Array.from({ length: a.length + 1 }, (_, i) => [i, ...Array(b.length).fill(0)]); for (let j = 1; j <= b.length; j++) d[0][j] = j; for (let i = 1; i <= a.length; i++) for (let j = 1; j <= b.length; j++) d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); return d[a.length][b.length]; };
-  function pickWordForTrace() {
+  function pickWordForTrace(minP = 0) {
     const all = [...labels.values()];
-    let best = all.filter((l) => l.p >= (vis.colourFrac < 0.03 ? 0.7 : 0.5)).sort((a, b) => b.p - a.p)[0];
+    let best = all.filter((l) => l.p >= Math.max(minP, vis.colourFrac < 0.03 ? 0.7 : 0.5)).sort((a, b) => b.p - a.p)[0];
     if (!best) { // the page's own Tamil text (read by OCR) confirms one of the AI's guesses
       const ocr = items.map((i) => i.str.replace(/[‌‍\s]/g, '')).filter((x) => isTamil(x) && x.length >= 2);
       for (const l of all) for (const a of l.alts) {
@@ -439,7 +469,19 @@ export function openStudio(root, { book, src, startPage = 0, progress, cat = '',
       for (const l of shuffle(L.filter((q) => q.p >= 0.5))) if (!seen.has(l.i)) { seen.add(l.i); targets.push({ lab: l }); }
       if (targets.length >= (L.some((l) => l.claude) || ['alphabet', 'numbers', 'colors', 'shapes', 'stories'].includes(cat) ? 1 : 2)) { quest = { targets: targets.slice(0, 5), i: 0 }; info.mode = 'quest'; applyUi(); askTarget(); }
     } else if (info.mode === 'trace' && !pageWord && labels.size) {
-      const best = pickWordForTrace();
+      if (setCaptionWord()) return updateHud();
+      if (!ocrTried && !info.ocr && pageBase) {   // the caption under the picture is usually part of the page image: read it (OCR) before guessing from the picture
+        ocrTried = true; const lt = loadToken;
+        ocrPage(pageBase, `${book.id}:p${src.phys ? src.phys(pageIdx) : pageIdx}`).then(async (res) => {
+          if (lt !== loadToken || !res) return;
+          const have = new Set(items.map((q) => q.str)); for (const it of res.items || []) if (!have.has(it.str)) items.push(it); if (res.loose) looseItems = res.loose;
+          await detectTextWord(); if (lt !== loadToken) return;
+          if (!pageWord) { const g = pickWordForTrace(0.9); if (g) { pageWord = g; sayPageWord(); } }   // no printed word found: only a very sure guess is used
+          updateHud();
+        });
+        return updateHud();
+      }
+      const best = pickWordForTrace(0.9);
       if (best) { pageWord = best; updateHud(); sayPageWord(); }
     }
     updateHud();
