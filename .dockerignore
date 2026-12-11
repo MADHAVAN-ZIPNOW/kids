@@ -3,5 +3,5 @@ mobile
 *.apk
 *.traineddata
 .git
-BOOKS
-images
+/BOOKS
+/images
