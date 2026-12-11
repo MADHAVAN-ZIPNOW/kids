@@ -15,12 +15,14 @@ loadManifest('girl'); loadManifest('boy');
 addEventListener('pointerdown', () => { try { const a = new Audio('data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA='); a.play().catch(() => {}); } catch {} }, { once: true });
 
 let token = 0, current = null;
+const playingNow = new Set();   // every clip that is playing: there is only ever ONE voice at a time
+const hushAll = () => { for (const o of playingNow) { try { o.pause(); } catch {} } playingNow.clear(); };
 
 function playUrl(url, my) {
   return new Promise((resolve, reject) => {
     if (my !== token) return resolve(true);
-    const a = new Audio(url); current = a;
-    let fin = false; const done = (ok) => { if (!fin) { fin = true; clearTimeout(guard); ok ? resolve(true) : reject(new Error('audio')); } };
+    hushAll(); const a = new Audio(url); current = a; playingNow.add(a);
+    let fin = false; const done = (ok) => { if (!fin) { fin = true; playingNow.delete(a); clearTimeout(guard); ok ? resolve(true) : reject(new Error('audio')); } };
     let guard = setTimeout(() => done(true), 12000);            // never get stuck waiting for a clip
     a.onloadedmetadata = () => { clearTimeout(guard); guard = setTimeout(() => done(true), ((a.duration || 5) / a.playbackRate) * 1000 + 1500); };
     a.onended = () => done(true);
@@ -146,7 +148,7 @@ async function say(text, lang, my, fresh) {
 export function stopSpeaking() {
   token++; try { stopMelody(); } catch {}
   try { synth && synth.cancel(); } catch {}
-  if (current) { try { current.pause(); } catch {} current = null; }
+  hushAll(); if (current) { try { current.pause(); } catch {} current = null; }
   const n = native(); if (n) try { Promise.resolve(n.stop()).catch(() => {}); } catch {}
 }
 
@@ -166,7 +168,8 @@ async function runSeq(parts, defLang, my, fresh) {
   for (const p of parts) {
     if (my !== token) return;
     const text = ((p.text ?? p) + '').replace(/\s+/g, ' ').trim(); if (!text) continue;
-    const lang = p.lang || defLang || (isTamil(text) ? 'ta' : 'en');
+    const lang = isTamil(text) ? 'ta' : 'en', ui = settings.ui === 'ta' ? 'ta' : 'en';   // the voice follows the text's own script
+    if (lang !== ui && !(p && p.keep) && (text.split(' ').length > 1 || text.length > 12)) continue;   // one language for the whole app: a sentence in the other language is never spoken
     await say(text, lang, my, fresh);
     if (my === token && parts.length > 1) await new Promise((r) => setTimeout(r, 120));
   }
