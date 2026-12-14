@@ -1,7 +1,7 @@
 // Tiny static server for the web app:  node server.js  ->  http://localhost:5190
 const http = require('http'), fs = require('fs'), path = require('path');
 const root = path.join(__dirname, '..', 'web'), port = process.env.PORT || 5190;
-const mime = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.pdf': 'application/pdf', '.woff2': 'font/woff2', '.gz': 'application/gzip', '.png': 'image/png', '.svg': 'image/svg+xml', '.wasm': 'application/wasm' };
+const mime = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.pdf': 'application/pdf', '.woff2': 'font/woff2', '.gz': 'application/gzip', '.png': 'image/png', '.svg': 'image/svg+xml', '.wasm': 'application/wasm', '.webm': 'video/webm', '.mp4': 'video/mp4', '.glb': 'model/gltf-binary', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.mp3': 'audio/mpeg' };
 const { spawn } = require('child_process'), crypto = require('crypto'), os = require('os');
 const pool = require('./claudePool');  // borrows the Claude account Team Pulse rotates, and reports usage to its Claude Monitor
 const claudeEnv = (token) => ({ ...process.env, ANTHROPIC_API_KEY: '', ANTHROPIC_AUTH_TOKEN: '', ...(token ? { CLAUDE_CODE_OAUTH_TOKEN: token } : {}) });
@@ -55,11 +55,13 @@ Each step is one of:
 "say" is what you speak aloud: warm, very short sentences a 3-year-old understands, in BOTH "en" and "ta" (Tamil script). Do not mention "tap the button"; speak like a teacher.
 For "read" pages the child first hears the page read aloud, then you ask 1-3 "choose"/"tap"/"tell" questions about it.
 Also list the pictures (for tap targets) so the app can place them: english name (lowercase simple noun), tamil name, bounding box x,y,w,h as fractions (x,y top-left).
+Set "activity": false when the page has NOTHING for the child to colour, trace, write or draw on: cover, title page, contents, preface, "about this book", "this book belongs to", copyright/credits, certificate, section divider, blank or advert page. On such a page the app shows no drawing tools at all (the child only listens and taps), so use only "tell", "tap" and "choose" steps (never "do"), and leave "writeBoxes" out. Set "activity": true on every colouring, tracing, writing, drawing, counting or game page.
+ODD-ONE-OUT pages (rows of pictures where the child picks the one that does not belong): also return "oddAnswers", one {x,y,w,h} bounding box (fractions) per row around the picture that does NOT belong, in row order top to bottom, for EVERY row including ones already circled. Decide it yourself by looking at the pictures; if the page prints an answer key use it.
 Set "ignoreInside": true when the page is a big outlined letter/number/shape whose inner empty holes (inside of D, A, O, 8...) should NOT be coloured.
-WRITING-PRACTICE pages (a big letter/number to trace, then rows of empty boxes or lines where the child writes it again): also return "writeBoxes": the bounding box {x,y,w,h} (fractions of the image, x,y = top-left) of EVERY box/cell the child is meant to write in, INCLUDING cells that hold a faint grey letter to trace over, but NOT the big letter at the top, not the Name/Date lines, not pictures. List them in reading order (row by row, left to right, top to bottom) so the app can number them 1, 2, 3... and tell the child exactly how many boxes to fill. Leave "writeBoxes" out (or empty) on pages without such boxes.
+WRITING-PRACTICE pages (a big letter/number to trace, then boxes or lines where the child writes it again): also return "writeBoxes", an array of {x,y,w,h} bounding boxes (fractions of the image, x,y = top-left) IN THE ORDER THE CHILD SHOULD DO THEM: (1) FIRST the big letter/number to trace: ONE box drawn tightly around that whole big letter (the "trace the letter" area, never the picture, never the small header letter); (2) then EVERY practice box/cell, INCLUDING cells that hold a faint, grey or dotted letter to trace over; each box must be tall enough to contain the whole letter inside it, from the top of the letter to its bottom; (3) then every "write on your own" line or row: one box per row covering the empty writing area where the child writes. NOT the Name/Date lines, not pictures, not headings or captions. Within one row go left to right, rows top to bottom, so the app can number them 1, 2, 3... and tell the child exactly how many boxes to fill. Leave "writeBoxes" out (or empty) on pages without anything to write or trace.
 Rhymes shelf only: also return "sing" (array of the lines of the rhyme) and "autoNext" (true or false) exactly as the shelf style says; leave them out on other shelves.
 Reply with ONLY compact JSON, no markdown:
-{"mode":"...","lang":"en|ta","ignoreInside":false,"summary":"one short sentence","pictures":[{"en":"apple","ta":"ஆப்பிள்","x":0.1,"y":0.2,"w":0.3,"h":0.25}],"writeBoxes":[{"x":0.1,"y":0.6,"w":0.14,"h":0.07}],"lesson":{"steps":[ ... ]}}`;
+{"mode":"...","lang":"en|ta","activity":true,"ignoreInside":false,"summary":"one short sentence","pictures":[{"en":"apple","ta":"ஆப்பிள்","x":0.1,"y":0.2,"w":0.3,"h":0.25}],"writeBoxes":[{"x":0.1,"y":0.6,"w":0.14,"h":0.07}],"oddAnswers":[{"x":0.1,"y":0.2,"w":0.1,"h":0.08}],"lesson":{"steps":[ ... ]}}`;
 const CHECKPROMPT = (m, file) => `You are the LIVE teacher in "Happy Pages", a kids' app (ages 2-6, English + Tamil), sitting beside the child. Use the Read tool to look at the page the child is working on right now: ${file}
 The child's own strokes are drawn on top of the printed page (usually in red or another bright colour). Book: "${m.title || ''}". Shelf: "${m.cat || ''}". The child was asked to: ${JSON.stringify(m.task || 'colour or trace the page')}. Page text: ${JSON.stringify((m.text || '').slice(0, 400))}.${m.boxes ? ' The page has ' + m.boxes.total + ' writing boxes; the app counts ' + m.boxes.done + ' of them as already filled.' : ''}${m.problem ? ' The app just noticed: ' + JSON.stringify(m.problem) + '.' : ''}
 WATCH THE REAL STROKES like a teacher and find the real mistakes: lines that leave the box or leave the dotted letter, scribbles across several boxes, writing too big or too small, wrong shape or direction, boxes skipped, going over the printed lines. If there is a mistake, say exactly what to fix in ONE short spoken sentence, naming the mistake ("You went outside the box - write inside the box", "You left the dotted line - follow the dots slowly", "That was too fast - write slowly"). If the work is good, say what to do next (the next box, the next part of the letter). Never give empty praise.
@@ -100,7 +102,7 @@ React to EXACTLY what they did, in one short sentence (at most 12 words) a 3-yea
 Reply with ONLY compact JSON: {"say":{"en":"...","ta":"... (the same in Tamil script)"}}`;
 let busy = Promise.resolve();
 function askClaude(m, kind) {
-  const key = crypto.createHash('sha1').update((kind || 'page') + 'v5' + m.image.slice(0, 20000) + (m.title || '') + (m.cat || '') + (m.from || '')).digest('hex'), cf = path.join(cacheDir, key + '.json');
+  const key = crypto.createHash('sha1').update((kind || 'page') + 'v8' + m.image.slice(0, 20000) + (m.title || '') + (m.cat || '') + (m.from || '')).digest('hex'), cf = path.join(cacheDir, key + '.json');
   if (fs.existsSync(cf)) return Promise.resolve(fs.readFileSync(cf, 'utf8'));
   const runOnce = (token, meter) => new Promise((resolve, reject) => {
     const img = path.join(cacheDir, key + '.jpg'); fs.writeFileSync(img, Buffer.from(m.image, 'base64'));
@@ -123,7 +125,7 @@ function askClaude(m, kind) {
 http.createServer((req, res) => {
   if (req.method === 'OPTIONS') { res.writeHead(204, { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'content-type,x-hp-key,x-hp-device', 'Access-Control-Allow-Methods': 'POST,GET' }); return res.end(); }
   if (req.method === 'GET' && req.url.startsWith('/api/tts')) { // any new sentence, spoken in the same child voices as the recorded clips
-    const q = new URL(req.url, 'http://x').searchParams, text = (q.get('q') || '').slice(0, 400), lang = q.get('l') === 'ta' ? 'ta' : 'en', who = q.get('v') === 'boy' ? 'boy' : 'girl';
+    const q = new URL(req.url, 'http://x').searchParams, text = (q.get('q') || '').slice(0, 400), lang = q.get('l') === 'ta' ? 'ta' : 'en', who = ['boy', 'granny'].includes(q.get('v')) ? q.get('v') : 'girl';
     const H = { 'Access-Control-Allow-Origin': '*' };
     if (!text.trim()) { res.writeHead(400, H); return res.end(); }
     const f = path.join(cacheDir, 'tts-' + crypto.createHash('sha1').update(who + lang + text).digest('hex') + '.mp3');
@@ -187,8 +189,22 @@ http.createServer((req, res) => {
     }
   }
   if (p === '/HappyPages.apk') { const a = path.join(__dirname, '..', 'HappyPages.apk'); if (fs.existsSync(a)) { res.writeHead(200, { 'Content-Type': 'application/vnd.android.package-archive', 'Content-Disposition': 'attachment; filename=HappyPages.apk', 'Access-Control-Allow-Origin': '*' }); return fs.createReadStream(a).pipe(res); } }
+  if (req.method === 'POST' && req.url.startsWith('/api/story-clip')) {   // saves a story clip you made in the Gemini app: only from this computer, only the 25 known file names
+    const H = { 'Access-Control-Allow-Origin': '*' }, ip = req.socket.remoteAddress || '', qs = new URL(req.url, 'http://x').searchParams, name = qs.get('name') || '', ext = qs.get('ext') === 'jpg' ? 'jpg' : 'mp4';
+    if (!/^(::1|127\.0\.0\.1|::ffff:127\.0\.0\.1)$/.test(ip) || !/^(crow|lion|hare|duck|fox)-[1-5]$/.test(name)) { res.writeHead(403, H); return res.end('no'); }
+    const chunks = []; let n = 0; req.on('data', (d) => { n += d.length; if (n > 40e6) { req.destroy(); } else chunks.push(d); });
+    req.on('end', () => { if (n < 1000) { res.writeHead(400, H); return res.end('empty'); } fs.mkdirSync(path.join(root, 'art', 'story'), { recursive: true }); fs.writeFileSync(path.join(root, 'art', 'story', name + '.' + ext), Buffer.concat(chunks)); res.writeHead(200, H); res.end('saved'); });
+    return;
+  }
   const f = path.join(root, p);
   if (!f.startsWith(root) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) { res.writeHead(404); return res.end('Not found'); }
-  res.writeHead(200, { 'Content-Type': mime[path.extname(f)] || 'application/octet-stream', 'Cache-Control': 'no-cache', 'Access-Control-Allow-Origin': '*' });
+  const ct = mime[path.extname(f)] || 'application/octet-stream', size = fs.statSync(f).size, rg = /bytes=(\d*)-(\d*)/.exec(req.headers.range || '');
+  if (rg && (rg[1] || rg[2])) {   // byte ranges: videos need them to loop and seek
+    const a = rg[1] ? +rg[1] : Math.max(0, size - +rg[2]), b = rg[1] && rg[2] ? Math.min(+rg[2], size - 1) : size - 1;
+    if (a > b || a >= size) { res.writeHead(416, { 'Content-Range': `bytes */${size}` }); return res.end(); }
+    res.writeHead(206, { 'Content-Type': ct, 'Content-Range': `bytes ${a}-${b}/${size}`, 'Accept-Ranges': 'bytes', 'Content-Length': b - a + 1, 'Cache-Control': 'no-cache', 'Access-Control-Allow-Origin': '*' });
+    return fs.createReadStream(f, { start: a, end: b }).pipe(res);
+  }
+  res.writeHead(200, { 'Content-Type': ct, 'Content-Length': size, 'Accept-Ranges': 'bytes', 'Cache-Control': 'no-cache', 'Access-Control-Allow-Origin': '*' });
   fs.createReadStream(f).pipe(res);
 }).listen(port, () => console.log('Happy Pages running at http://localhost:' + port));

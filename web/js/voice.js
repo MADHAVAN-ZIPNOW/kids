@@ -21,7 +21,7 @@ const hushAll = () => { for (const o of playingNow) { try { o.pause(); } catch {
 function playUrl(url, my) {
   return new Promise((resolve, reject) => {
     if (my !== token) return resolve(true);
-    hushAll(); const a = new Audio(url); current = a; playingNow.add(a);
+    hushAll(); const a = new Audio(url); current = a; playingNow.add(a); if (fxRate !== 1) { a.preservesPitch = false; a.mozPreservesPitch = false; a.webkitPreservesPitch = false; a.playbackRate = fxRate; }
     let fin = false; const done = (ok) => { if (!fin) { fin = true; playingNow.delete(a); clearTimeout(guard); ok ? resolve(true) : reject(new Error('audio')); } };
     let guard = setTimeout(() => done(true), 12000);            // never get stuck waiting for a clip
     a.onloadedmetadata = () => { clearTimeout(guard); guard = setTimeout(() => done(true), ((a.duration || 5) / a.playbackRate) * 1000 + 1500); };
@@ -33,23 +33,26 @@ function playUrl(url, my) {
 
 const FEMALE = /female|woman|zira|susan|hazel|heera|aria|jenny|samantha|ana\b|priya|pallavi|swara|neerja|kalpana|sangeeta|veena|google.*(female)|natasha|sonia|libby/i;
 const MALE = /\bmale\b|\bman\b|david|mark|ravi|hemant|prabhat|valluvar|guy|ryan|james|george|richard|christopher|rishi|sam\b|google.*(male)/i;
-const voiceNow = () => (settings.voice === 'boy' ? 'boy' : 'girl');
+let voiceOver = null, fxRate = 1;
+export const setStoryVoice = (who) => { voiceOver = who || null; };   // stories/rhymes can use their own voice (girl, boy, granny) and tone
+export const setStoryRate = (r) => { fxRate = r || 1; };
+const voiceNow = () => voiceOver || (settings.voice === 'boy' ? 'boy' : 'girl');
 function pickDeviceVoice(lang, boy) {
   const list = voices.filter((v) => v.lang.toLowerCase().startsWith(lang));
   const gender = list.filter((v) => (boy ? MALE : FEMALE).test(v.name) && !(boy ? FEMALE : MALE).test(v.name));
   return gender[0] || null;                      // never guess the other gender: no match -> default voice with a pitch that suits the choice
 }
 function deviceSpeak(text, lang, my) {
-  const boy = voiceNow() === 'boy';
+  const boy = voiceNow() === 'boy', granny = voiceNow() === 'granny';
   const n = native();
   if (my !== token) return Promise.resolve();
-  if (n) return n.speak({ text, lang: lang === 'ta' ? 'ta-IN' : 'en-IN', rate: 0.9, pitch: boy ? 0.75 : 1.5, volume: 1, category: 'ambient' }).catch(() => {});
+  if (n) return n.speak({ text, lang: lang === 'ta' ? 'ta-IN' : 'en-IN', rate: 0.9, pitch: boy ? 0.75 : granny ? 0.9 : 1.5, volume: 1, category: 'ambient' }).catch(() => {});
   if (!synth) return Promise.resolve();
   return new Promise((resolve) => {
     const u = new SpeechSynthesisUtterance(text);
     const v = pickDeviceVoice(lang, boy); if (v) { u.voice = v; u.lang = v.lang; } else if (boy) return resolve();   // no male voice on this device: stay silent rather than speak in a woman's voice
     else u.lang = lang === 'ta' ? 'ta-IN' : 'en-IN';
-    u.pitch = boy ? 0.7 : 1.5; u.rate = 0.9;
+    u.pitch = boy ? 0.7 : granny ? 0.9 : 1.5; u.rate = 0.9 * fxRate;
     u.onend = u.onerror = () => resolve();
     synth.speak(u);
   });

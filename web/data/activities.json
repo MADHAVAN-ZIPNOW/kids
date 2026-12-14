@@ -1,0 +1,2406 @@
+{
+ "classes": [
+  {
+   "id": "lkg",
+   "en": "LKG",
+   "ta": "எல்.கே.ஜி"
+  },
+  {
+   "id": "ukg",
+   "en": "UKG",
+   "ta": "யூ.கே.ஜி"
+  },
+  {
+   "id": "c1",
+   "en": "1st Standard",
+   "ta": "1ம் வகுப்பு"
+  },
+  {
+   "id": "c2",
+   "en": "2nd Standard",
+   "ta": "2ம் வகுப்பு"
+  }
+ ],
+ "categories": [
+  {
+   "id": "english",
+   "en": "English Fun",
+   "ta": "ஆங்கிலம்",
+   "color": "#fddb7a",
+   "art": "art/c_alphabet.jpg",
+   "desc": {
+    "en": "Learn letters, words and sounds.",
+    "ta": "எழுத்துக்களையும் சொற்களையும் கற்போம்."
+   },
+   "activities": [
+    {
+     "id": "letter-match",
+     "engine": "mc",
+     "gen": "letterMatch",
+     "title": {
+      "en": "Match the Letters!",
+      "ta": "எழுத்தைப் பொருத்து!"
+     },
+     "inst": {
+      "en": "Find the matching letter.",
+      "ta": "பொருத்தமான எழுத்தைக் கண்டுபிடி."
+     },
+     "shelf": "alphabet"
+    },
+    {
+     "id": "missing-letter",
+     "engine": "mc",
+     "gen": "missingLetter",
+     "title": {
+      "en": "Find the Missing Letter!",
+      "ta": "விடுபட்ட எழுத்து!"
+     },
+     "inst": {
+      "en": "Complete the word.",
+      "ta": "சொல்லை முடி."
+     },
+     "shelf": "alphabet"
+    }
+   ]
+  },
+  {
+   "id": "tamil",
+   "en": "Tamil World",
+   "ta": "தமிழ் உலகம்",
+   "color": "#aee3d5",
+   "art": "art/c_rhymes.jpg",
+   "desc": {
+    "en": "Learn Tamil letters by playing.",
+    "ta": "தமிழ் எழுத்துக்களை விளையாடிக் கற்போம்!"
+   },
+   "activities": [
+    {
+     "id": "tamil-letters",
+     "engine": "mc",
+     "gen": "tamilLetters",
+     "title": {
+      "en": "Find the Tamil Letter!",
+      "ta": "தமிழ் எழுத்துக்களைக் கண்டுபிடிப்போம்!"
+     },
+     "inst": {
+      "en": "Choose the right letter.",
+      "ta": "சரியான எழுத்தைத் தேர்ந்தெடு."
+     },
+     "shelf": "alphabet"
+    }
+   ]
+  },
+  {
+   "id": "maths",
+   "en": "Maths Adventures",
+   "ta": "கணிதம்",
+   "color": "#a0ddef",
+   "art": "art/c_numbers.jpg",
+   "desc": {
+    "en": "Count, add and solve little puzzles.",
+    "ta": "எண்ணுவோம், கூட்டுவோம்."
+   },
+   "activities": [
+    {
+     "id": "count",
+     "engine": "mc",
+     "gen": "count",
+     "title": {
+      "en": "Let's Count!",
+      "ta": "எண்ணலாம்!"
+     },
+     "inst": {
+      "en": "Count the objects and choose the correct number.",
+      "ta": "எண்ணிப் பார்த்து சரியான எண்ணைத் தேர்ந்தெடு."
+     },
+     "shelf": "numbers"
+    },
+    {
+     "id": "pattern",
+     "engine": "mc",
+     "gen": "pattern",
+     "title": {
+      "en": "What Comes Next?",
+      "ta": "அடுத்தது என்ன?"
+     },
+     "inst": {
+      "en": "Look at the pattern and choose what comes next.",
+      "ta": "வரிசையைப் பார்த்து அடுத்தது என்ன என்று தேர்ந்தெடு."
+     },
+     "shelf": "numbers"
+    }
+   ]
+  },
+  {
+   "id": "brain",
+   "en": "Brain Games",
+   "ta": "அறிவு விளையாட்டு",
+   "color": "#fdbd86",
+   "art": "art/c_games.jpg",
+   "desc": {
+    "en": "Think, match and discover!",
+    "ta": "யோசி, பொருத்து, கண்டுபிடி!"
+   },
+   "activities": [
+    {
+     "id": "memory",
+     "engine": "memory",
+     "title": {
+      "en": "Find the Matching Pairs!",
+      "ta": "ஜோடிகளைக் கண்டுபிடி!"
+     },
+     "inst": {
+      "en": "Open the cards and find two matching pictures.",
+      "ta": "அட்டைகளைத் திறந்து ஒரே மாதிரியான இரண்டு படங்களைக் கண்டுபிடி."
+     },
+     "shelf": "games"
+    },
+    {
+     "id": "animal-photo",
+     "gen": "animalPhoto",
+     "shelf": "games",
+     "title": {
+      "en": "Who Is This Animal?",
+      "ta": "இது என்ன விலங்கு?"
+     },
+     "inst": {
+      "en": "Look at the real photo and choose the animal. Listen to how its name sounds!",
+      "ta": "உண்மையான படத்தைப் பார்த்து விலங்கைத் தேர்ந்தெடு. பெயரை எப்படிச் சொல்வார்கள் என்று கேள்!"
+     }
+    },
+    {
+     "id": "animals-3d",
+     "gen": "threeD",
+     "shelf": "games",
+     "title": {
+      "en": "Meet the 3D Animals",
+      "ta": "3D விலங்குகளைச் சந்திப்போம்"
+     },
+     "inst": {
+      "en": "Turn the moving 3D animal with your finger, then choose its name.",
+      "ta": "அசையும் 3D விலங்கை விரலால் திருப்பிப் பார், பிறகு அதன் பெயரைத் தேர்ந்தெடு."
+     }
+    }
+   ]
+  },
+  {
+   "id": "picture",
+   "en": "Picture World",
+   "ta": "படங்கள் உலகம்",
+   "color": "#fcb3cb",
+   "art": "art/c_games.jpg",
+   "desc": {
+    "en": "Look, name and match pictures.",
+    "ta": "படங்களைப் பார்த்து பெயர் சொல்வோம்."
+   },
+   "activities": [
+    {
+     "id": "picture-match",
+     "engine": "match",
+     "shelf": "games",
+     "title": {
+      "en": "Match the Pictures!",
+      "ta": "படங்களைப் பொருத்து!"
+     },
+     "inst": {
+      "en": "Find the picture that belongs with the word. Drag the word, or tap a picture and then a word.",
+      "ta": "சொல்லுக்குப் பொருத்தமான படத்தைக் கண்டுபிடி. சொல்லை இழுத்து விடு, அல்லது படத்தையும் சொல்லையும் தொடு."
+     }
+    },
+    {
+     "id": "picture-id",
+     "engine": "mc",
+     "gen": "pictureId",
+     "shelf": "games",
+     "title": {
+      "en": "What Is This?",
+      "ta": "இது என்ன?"
+     },
+     "inst": {
+      "en": "Look at the picture and choose its name.",
+      "ta": "படத்தைப் பார்த்து அதன் பெயரைத் தேர்ந்தெடு."
+     }
+    }
+   ]
+  },
+  {
+   "id": "shapes",
+   "en": "Shapes",
+   "ta": "வடிவங்கள்",
+   "color": "#add8c8",
+   "art": "art/c_shapes.jpg",
+   "desc": {
+    "en": "Learn shapes and their corners.",
+    "ta": "வடிவங்களைக் கற்போம்."
+   },
+   "activities": [
+    {
+     "id": "shape-name",
+     "engine": "mc",
+     "gen": "shapeName",
+     "shelf": "shapes",
+     "title": {
+      "en": "Name the Shape!",
+      "ta": "வடிவத்தின் பெயர்!"
+     },
+     "inst": {
+      "en": "Look at the shape and choose the right answer.",
+      "ta": "வடிவத்தைப் பார்த்து சரியான பதிலைத் தேர்ந்தெடு."
+     }
+    }
+   ]
+  },
+  {
+   "id": "colours",
+   "en": "Colours",
+   "ta": "நிறங்கள்",
+   "color": "#fcb3cb",
+   "art": "art/c_colors.jpg",
+   "desc": {
+    "en": "Find and name colours.",
+    "ta": "நிறங்களைக் கண்டுபிடிப்போம்."
+   },
+   "activities": [
+    {
+     "id": "colour-name",
+     "engine": "mc",
+     "gen": "colourName",
+     "shelf": "colors",
+     "title": {
+      "en": "Which Colour?",
+      "ta": "எந்த நிறம்?"
+     },
+     "inst": {
+      "en": "Look at the colour and choose its name.",
+      "ta": "நிறத்தைப் பார்த்து அதன் பெயரைத் தேர்ந்தெடு."
+     }
+    }
+   ]
+  },
+  {
+   "id": "puzzles",
+   "en": "More Brain Games",
+   "ta": "மேலும் அறிவு விளையாட்டு",
+   "color": "#fdbd86",
+   "art": "art/c_games.jpg",
+   "desc": {
+    "en": "Mazes and puzzles.",
+    "ta": "பாதை மற்றும் புதிர்கள்."
+   },
+   "activities": [
+    {
+     "id": "maze",
+     "engine": "maze",
+     "shelf": "games",
+     "title": {
+      "en": "Help the Bunny!",
+      "ta": "முயலுக்கு உதவு!"
+     },
+     "inst": {
+      "en": "Move the bunny to the heart. Drag with your finger, or use the arrows.",
+      "ta": "முயலை இதயத்திற்குக் கொண்டு செல். விரலால் இழு, அல்லது அம்புகளைத் தொடு."
+     }
+    },
+    {
+     "id": "jigsaw",
+     "engine": "jigsaw",
+     "shelf": "games",
+     "title": {
+      "en": "Put the Picture Together!",
+      "ta": "படத்தை இணைப்போம்!"
+     },
+     "inst": {
+      "en": "Move the pieces and complete the picture.",
+      "ta": "துண்டுகளை நகர்த்தி படத்தை முடி."
+     }
+    }
+   ]
+  },
+  {
+   "id": "draw",
+   "en": "Drawing Studio",
+   "ta": "வரைதல்",
+   "color": "#e9abd8",
+   "art": "art/c_drawing.jpg",
+   "desc": {
+    "en": "Draw, colour and create!",
+    "ta": "வரைவோம், வண்ணம் தீட்டுவோம்!"
+   },
+   "activities": [
+    {
+     "id": "dots",
+     "engine": "dots",
+     "shelf": "drawing",
+     "title": {
+      "en": "Connect the Dots!",
+      "ta": "புள்ளிகளை இணை!"
+     },
+     "inst": {
+      "en": "Connect the numbers in order to complete the picture.",
+      "ta": "எண்களை வரிசையாக இணைத்துப் படத்தை முடி."
+     }
+    }
+   ]
+  },
+  {
+   "id": "maths2",
+   "en": "More",
+   "ta": "மேலும்",
+   "color": "#a0ddef",
+   "art": "art/c_numbers.jpg",
+   "desc": {
+    "en": "",
+    "ta": ""
+   },
+   "activities": [
+    {
+     "id": "addition",
+     "engine": "calc",
+     "gen": "add",
+     "shelf": "numbers",
+     "title": {
+      "en": "Add Them Up!",
+      "ta": "கூட்டலாம்!"
+     },
+     "inst": {
+      "en": "Add the numbers and choose the answer.",
+      "ta": "கூட்டி சரியான விடையைத் தேர்ந்தெடு."
+     }
+    },
+    {
+     "id": "subtraction",
+     "engine": "calc",
+     "gen": "sub",
+     "shelf": "numbers",
+     "title": {
+      "en": "Take Away!",
+      "ta": "கழிக்கலாம்!"
+     },
+     "inst": {
+      "en": "Take away and find how many are left.",
+      "ta": "கழித்து மீதம் எத்தனை என்று கண்டுபிடி."
+     }
+    },
+    {
+     "id": "compare",
+     "engine": "mc",
+     "gen": "compare",
+     "shelf": "numbers",
+     "title": {
+      "en": "Bigger or Smaller?",
+      "ta": "பெரியதா சிறியதா?"
+     },
+     "inst": {
+      "en": "Compare the numbers.",
+      "ta": "எண்களை ஒப்பிடு."
+     }
+    },
+    {
+     "id": "neighbours",
+     "engine": "mc",
+     "gen": "neighbours",
+     "shelf": "numbers",
+     "title": {
+      "en": "Before, After, Between",
+      "ta": "முன், பின், இடையில்"
+     },
+     "inst": {
+      "en": "Find the missing neighbour number.",
+      "ta": "விடுபட்ட எண்ணைக் கண்டுபிடி."
+     }
+    },
+    {
+     "id": "multiply",
+     "engine": "mc",
+     "gen": "multiply",
+     "shelf": "numbers",
+     "title": {
+      "en": "Groups and Times",
+      "ta": "குழுக்கள் மற்றும் பெருக்கல்"
+     },
+     "inst": {
+      "en": "Count the groups and find the total.",
+      "ta": "குழுக்களை எண்ணி மொத்தம் கண்டுபிடி."
+     }
+    },
+    {
+     "id": "bonds",
+     "engine": "mc",
+     "gen": "bonds",
+     "shelf": "numbers",
+     "title": {
+      "en": "Make It Whole",
+      "ta": "எண்ணை முழுமையாக்கு"
+     },
+     "inst": {
+      "en": "Find the number that completes the sum.",
+      "ta": "கூட்டலை முடிக்கும் எண்ணைக் கண்டுபிடி."
+     }
+    },
+    {
+     "id": "clock",
+     "engine": "mc",
+     "gen": "clock",
+     "shelf": "numbers",
+     "title": {
+      "en": "What Time Is It?",
+      "ta": "மணி என்ன?"
+     },
+     "inst": {
+      "en": "Read the clock.",
+      "ta": "கடிகாரத்தைப் படி."
+     }
+    }
+   ]
+  },
+  {
+   "id": "brain2",
+   "en": "More",
+   "ta": "மேலும்",
+   "color": "#fdbd86",
+   "art": "art/c_games.jpg",
+   "desc": {
+    "en": "",
+    "ta": ""
+   },
+   "activities": [
+    {
+     "id": "odd-one",
+     "engine": "mc",
+     "gen": "oddOne",
+     "shelf": "games",
+     "title": {
+      "en": "Which One Is Different?",
+      "ta": "எது வித்தியாசம்?"
+     },
+     "inst": {
+      "en": "Look carefully. Find the one that does not belong.",
+      "ta": "கவனமாகப் பார். பொருந்தாததைக் கண்டுபிடி."
+     }
+    },
+    {
+     "id": "biggest",
+     "engine": "mc",
+     "gen": "biggest",
+     "shelf": "games",
+     "title": {
+      "en": "Big and Small",
+      "ta": "பெரியது சிறியது"
+     },
+     "inst": {
+      "en": "Find the biggest or the smallest.",
+      "ta": "மிகப் பெரியது அல்லது மிகச் சிறியதைக் கண்டுபிடி."
+     }
+    }
+   ]
+  },
+  {
+   "id": "eng2",
+   "en": "More",
+   "ta": "மேலும்",
+   "color": "#fddb7a",
+   "art": "art/c_alphabet.jpg",
+   "desc": {
+    "en": "",
+    "ta": ""
+   },
+   "activities": [
+    {
+     "id": "start-letter",
+     "engine": "mc",
+     "gen": "picLetter",
+     "shelf": "alphabet",
+     "title": {
+      "en": "Picture Letters",
+      "ta": "படமும் எழுத்தும்"
+     },
+     "inst": {
+      "en": "Look at the picture and find its first letter.",
+      "ta": "படத்தைப் பார்த்து முதல் எழுத்தைக் கண்டுபிடி."
+     }
+    }
+   ]
+  },
+  {
+   "id": "stories",
+   "en": "Story Time",
+   "ta": "கதை நேரம்",
+   "color": "#dfbce4",
+   "art": "art/c_stories.jpg",
+   "desc": {
+    "en": "Listen to stories.",
+    "ta": "கதைகள் கேட்போம்."
+   },
+   "activities": [
+    {
+     "id": "story-crow",
+     "engine": "story",
+     "storyId": "crow",
+     "shelf": "stories",
+     "title": {
+      "en": "The Thirsty Crow",
+      "ta": "The Thirsty Crow"
+     },
+     "inst": {
+      "en": "Listen to the story, then answer two questions.",
+      "ta": "கதையைக் கேள். பிறகு இரண்டு கேள்விகளுக்குப் பதில் சொல்."
+     },
+     "lang": "en"
+    },
+    {
+     "id": "story-crow-ta",
+     "engine": "story",
+     "storyId": "crow-ta",
+     "shelf": "stories",
+     "title": {
+      "en": "தாகமுள்ள காகம்",
+      "ta": "தாகமுள்ள காகம்"
+     },
+     "inst": {
+      "en": "கதையைக் கேள். பிறகு இரண்டு கேள்விகளுக்குப் பதில் சொல்.",
+      "ta": "கதையைக் கேள். பிறகு இரண்டு கேள்விகளுக்குப் பதில் சொல்."
+     },
+     "lang": "ta"
+    },
+    {
+     "id": "story-lion",
+     "engine": "story",
+     "storyId": "lion",
+     "shelf": "stories",
+     "title": {
+      "en": "The Lion and the Mouse",
+      "ta": "The Lion and the Mouse"
+     },
+     "inst": {
+      "en": "Listen to the story, then answer two questions.",
+      "ta": "கதையைக் கேள். பிறகு இரண்டு கேள்விகளுக்குப் பதில் சொல்."
+     },
+     "lang": "en"
+    },
+    {
+     "id": "story-lion-ta",
+     "engine": "story",
+     "storyId": "lion-ta",
+     "shelf": "stories",
+     "title": {
+      "en": "சிங்கமும் எலியும்",
+      "ta": "சிங்கமும் எலியும்"
+     },
+     "inst": {
+      "en": "கதையைக் கேள். பிறகு இரண்டு கேள்விகளுக்குப் பதில் சொல்.",
+      "ta": "கதையைக் கேள். பிறகு இரண்டு கேள்விகளுக்குப் பதில் சொல்."
+     },
+     "lang": "ta"
+    },
+    {
+     "id": "story-hare",
+     "engine": "story",
+     "storyId": "hare",
+     "shelf": "stories",
+     "title": {
+      "en": "The Rabbit and the Tortoise",
+      "ta": "The Rabbit and the Tortoise"
+     },
+     "inst": {
+      "en": "Listen to the story, then answer two questions.",
+      "ta": "கதையைக் கேள். பிறகு இரண்டு கேள்விகளுக்குப் பதில் சொல்."
+     },
+     "lang": "en"
+    },
+    {
+     "id": "story-hare-ta",
+     "engine": "story",
+     "storyId": "hare-ta",
+     "shelf": "stories",
+     "title": {
+      "en": "முயலும் ஆமையும்",
+      "ta": "முயலும் ஆமையும்"
+     },
+     "inst": {
+      "en": "கதையைக் கேள். பிறகு இரண்டு கேள்விகளுக்குப் பதில் சொல்.",
+      "ta": "கதையைக் கேள். பிறகு இரண்டு கேள்விகளுக்குப் பதில் சொல்."
+     },
+     "lang": "ta"
+    },
+    {
+     "id": "story-duck",
+     "engine": "story",
+     "storyId": "duck",
+     "shelf": "stories",
+     "title": {
+      "en": "Little Duck Shares",
+      "ta": "Little Duck Shares"
+     },
+     "inst": {
+      "en": "Listen to the story, then answer two questions.",
+      "ta": "கதையைக் கேள். பிறகு இரண்டு கேள்விகளுக்குப் பதில் சொல்."
+     },
+     "lang": "en"
+    },
+    {
+     "id": "story-duck-ta",
+     "engine": "story",
+     "storyId": "duck-ta",
+     "shelf": "stories",
+     "title": {
+      "en": "சிறு வாத்தின் பகிர்வு",
+      "ta": "சிறு வாத்தின் பகிர்வு"
+     },
+     "inst": {
+      "en": "கதையைக் கேள். பிறகு இரண்டு கேள்விகளுக்குப் பதில் சொல்.",
+      "ta": "கதையைக் கேள். பிறகு இரண்டு கேள்விகளுக்குப் பதில் சொல்."
+     },
+     "lang": "ta"
+    },
+    {
+     "id": "story-fox",
+     "engine": "story",
+     "storyId": "fox",
+     "shelf": "stories",
+     "title": {
+      "en": "The Fox and the Stork",
+      "ta": "The Fox and the Stork"
+     },
+     "inst": {
+      "en": "Listen to the story, then answer two questions.",
+      "ta": "கதையைக் கேள். பிறகு இரண்டு கேள்விகளுக்குப் பதில் சொல்."
+     },
+     "lang": "en"
+    },
+    {
+     "id": "story-fox-ta",
+     "engine": "story",
+     "storyId": "fox-ta",
+     "shelf": "stories",
+     "title": {
+      "en": "நரியும் நாரையும்",
+      "ta": "நரியும் நாரையும்"
+     },
+     "inst": {
+      "en": "கதையைக் கேள். பிறகு இரண்டு கேள்விகளுக்குப் பதில் சொல்.",
+      "ta": "கதையைக் கேள். பிறகு இரண்டு கேள்விகளுக்குப் பதில் சொல்."
+     },
+     "lang": "ta"
+    }
+   ]
+  }
+ ],
+ "pools": {
+  "alphabet": "ABCDEFGHIJKLMNOPQRSTUVWXYZ",
+  "startWords": [
+   [
+    "apple",
+    "A"
+   ],
+   [
+    "ball",
+    "B"
+   ],
+   [
+    "cat",
+    "C"
+   ],
+   [
+    "dog",
+    "D"
+   ],
+   [
+    "egg",
+    "E"
+   ],
+   [
+    "fish",
+    "F"
+   ],
+   [
+    "goat",
+    "G"
+   ],
+   [
+    "hat",
+    "H"
+   ],
+   [
+    "ink",
+    "I"
+   ],
+   [
+    "jug",
+    "J"
+   ],
+   [
+    "kite",
+    "K"
+   ],
+   [
+    "lion",
+    "L"
+   ],
+   [
+    "moon",
+    "M"
+   ],
+   [
+    "nest",
+    "N"
+   ],
+   [
+    "orange",
+    "O"
+   ],
+   [
+    "pen",
+    "P"
+   ],
+   [
+    "queen",
+    "Q"
+   ],
+   [
+    "rat",
+    "R"
+   ],
+   [
+    "sun",
+    "S"
+   ],
+   [
+    "tree",
+    "T"
+   ],
+   [
+    "umbrella",
+    "U"
+   ],
+   [
+    "van",
+    "V"
+   ],
+   [
+    "watch",
+    "W"
+   ],
+   [
+    "xylophone",
+    "X"
+   ],
+   [
+    "yak",
+    "Y"
+   ],
+   [
+    "zebra",
+    "Z"
+   ]
+  ],
+  "words3": [
+   "cat",
+   "dog",
+   "sun",
+   "hat",
+   "pig",
+   "bus",
+   "cup",
+   "bat",
+   "net",
+   "pen",
+   "jam",
+   "box",
+   "fox",
+   "bed",
+   "cow",
+   "car"
+  ],
+  "words5": [
+   "apple",
+   "tiger",
+   "horse",
+   "mango",
+   "chair",
+   "train",
+   "bread",
+   "plant",
+   "green",
+   "house",
+   "water",
+   "happy",
+   "mouse",
+   "zebra"
+  ],
+  "sentences": [
+   {
+    "s": "The sun is ___ in the day.",
+    "a": "bright",
+    "o": [
+     "bright",
+     "wet",
+     "cold"
+    ]
+   },
+   {
+    "s": "A fish lives in ___.",
+    "a": "water",
+    "o": [
+     "water",
+     "a tree",
+     "the sky"
+    ]
+   },
+   {
+    "s": "Birds can ___.",
+    "a": "fly",
+    "o": [
+     "fly",
+     "drive",
+     "cook"
+    ]
+   },
+   {
+    "s": "We drink ___ when we are thirsty.",
+    "a": "water",
+    "o": [
+     "water",
+     "sand",
+     "paper"
+    ]
+   },
+   {
+    "s": "A cat says ___.",
+    "a": "meow",
+    "o": [
+     "meow",
+     "moo",
+     "quack"
+    ]
+   },
+   {
+    "s": "We sleep at ___.",
+    "a": "night",
+    "o": [
+     "night",
+     "noon",
+     "lunch"
+    ]
+   },
+   {
+    "s": "Ice is very ___.",
+    "a": "cold",
+    "o": [
+     "cold",
+     "hot",
+     "soft"
+    ]
+   },
+   {
+    "s": "We use a ___ to write.",
+    "a": "pen",
+    "o": [
+     "pen",
+     "spoon",
+     "shoe"
+    ]
+   }
+  ],
+  "vowels": [
+   "அ",
+   "ஆ",
+   "இ",
+   "ஈ",
+   "உ",
+   "ஊ",
+   "எ",
+   "ஏ",
+   "ஐ",
+   "ஒ",
+   "ஓ",
+   "ஔ"
+  ],
+  "consonants": [
+   "க்",
+   "ங்",
+   "ச்",
+   "ஞ்",
+   "ட்",
+   "ண்",
+   "த்",
+   "ந்",
+   "ப்",
+   "ம்",
+   "ய்",
+   "ர்",
+   "ல்",
+   "வ்",
+   "ழ்",
+   "ள்",
+   "ற்",
+   "ன்"
+  ],
+  "vowelSigns": [
+   "",
+   "ா",
+   "ி",
+   "ீ",
+   "ு",
+   "ூ",
+   "ெ",
+   "ே",
+   "ை",
+   "ொ",
+   "ோ",
+   "ௌ"
+  ],
+  "comboBases": [
+   "க",
+   "ச",
+   "த",
+   "ப",
+   "ம",
+   "ந"
+  ],
+  "tamilWords": [
+   [
+    "அம்மா",
+    "mother"
+   ],
+   [
+    "மரம்",
+    "tree"
+   ],
+   [
+    "பூ",
+    "flower"
+   ],
+   [
+    "யானை",
+    "elephant"
+   ],
+   [
+    "பூனை",
+    "cat"
+   ],
+   [
+    "நாய்",
+    "dog"
+   ],
+   [
+    "மீன்",
+    "fish"
+   ],
+   [
+    "பறவை",
+    "bird"
+   ],
+   [
+    "வீடு",
+    "house"
+   ],
+   [
+    "நிலா",
+    "moon"
+   ],
+   [
+    "சூரியன்",
+    "sun"
+   ],
+   [
+    "பழம்",
+    "fruit"
+   ]
+  ],
+  "countThings": [
+   "apple",
+   "banana",
+   "mango",
+   "orange",
+   "carrot",
+   "ball",
+   "duck",
+   "star",
+   "flower",
+   "heart",
+   "balloon",
+   "fish",
+   "elephant",
+   "butterfly",
+   "bird",
+   "snail",
+   "gift",
+   "tent"
+  ],
+  "memoryThings": [
+   "star",
+   "flower",
+   "cloud",
+   "fish",
+   "bubble",
+   "planet",
+   "rocket",
+   "bone",
+   "lantern",
+   "balloon",
+   "leaf",
+   "heart",
+   "paw",
+   "robot",
+   "pagoda",
+   "map",
+   "apple",
+   "banana",
+   "mango",
+   "orange",
+   "carrot",
+   "ball",
+   "car",
+   "bus",
+   "cat",
+   "dog",
+   "sun",
+   "tree",
+   "house",
+   "duck",
+   "elephant",
+   "butterfly",
+   "bird",
+   "snail",
+   "gift",
+   "window",
+   "pizza",
+   "tent"
+  ],
+  "patternColors": [
+   "#ef4444",
+   "#3b82f6",
+   "#facc15",
+   "#22c55e",
+   "#a855f7",
+   "#f97316"
+  ],
+  "patternShapes": [
+   "circle",
+   "square",
+   "triangle",
+   "star"
+  ],
+  "levels": {
+   "memory": {
+    "lkg": 2,
+    "ukg": 3,
+    "c1": 6,
+    "c2": 8
+   }
+  },
+  "pictures": [
+   {
+    "k": "star",
+    "en": "star",
+    "ta": "நட்சத்திரம்"
+   },
+   {
+    "k": "flower",
+    "en": "flower",
+    "ta": "பூ"
+   },
+   {
+    "k": "cloud",
+    "en": "cloud",
+    "ta": "மேகம்"
+   },
+   {
+    "k": "fish",
+    "en": "fish",
+    "ta": "மீன்"
+   },
+   {
+    "k": "heart",
+    "en": "heart",
+    "ta": "இதயம்"
+   },
+   {
+    "k": "balloon",
+    "en": "balloon",
+    "ta": "பலூன்"
+   },
+   {
+    "k": "leaf",
+    "en": "leaf",
+    "ta": "இலை"
+   },
+   {
+    "k": "bone",
+    "en": "bone",
+    "ta": "எலும்பு"
+   },
+   {
+    "k": "lantern",
+    "en": "lantern",
+    "ta": "விளக்கு"
+   },
+   {
+    "k": "rocket",
+    "en": "rocket",
+    "ta": "ராக்கெட்"
+   },
+   {
+    "k": "planet",
+    "en": "planet",
+    "ta": "கோள்"
+   },
+   {
+    "k": "robot",
+    "en": "robot",
+    "ta": "ரோபோ"
+   },
+   {
+    "k": "apple",
+    "en": "apple",
+    "ta": "ஆப்பிள்"
+   },
+   {
+    "k": "banana",
+    "en": "banana",
+    "ta": "வாழைப்பழம்"
+   },
+   {
+    "k": "mango",
+    "en": "mango",
+    "ta": "மாம்பழம்"
+   },
+   {
+    "k": "orange",
+    "en": "orange",
+    "ta": "ஆரஞ்சு"
+   },
+   {
+    "k": "carrot",
+    "en": "carrot",
+    "ta": "கேரட்"
+   },
+   {
+    "k": "ball",
+    "en": "ball",
+    "ta": "பந்து"
+   },
+   {
+    "k": "car",
+    "en": "car",
+    "ta": "கார்"
+   },
+   {
+    "k": "bus",
+    "en": "bus",
+    "ta": "பேருந்து"
+   },
+   {
+    "k": "cat",
+    "en": "cat",
+    "ta": "பூனை"
+   },
+   {
+    "k": "dog",
+    "en": "dog",
+    "ta": "நாய்"
+   },
+   {
+    "k": "sun",
+    "en": "sun",
+    "ta": "சூரியன்"
+   },
+   {
+    "k": "tree",
+    "en": "tree",
+    "ta": "மரம்"
+   },
+   {
+    "k": "house",
+    "en": "house",
+    "ta": "வீடு"
+   },
+   {
+    "k": "duck",
+    "en": "duck",
+    "ta": "வாத்து"
+   },
+   {
+    "k": "butterfly",
+    "en": "butterfly",
+    "ta": "வண்ணத்துப்பூச்சி"
+   },
+   {
+    "k": "bird",
+    "en": "bird",
+    "ta": "பறவை"
+   },
+   {
+    "k": "elephant",
+    "en": "elephant",
+    "ta": "யானை"
+   },
+   {
+    "k": "snail",
+    "en": "snail",
+    "ta": "நத்தை"
+   },
+   {
+    "k": "gift",
+    "en": "gift",
+    "ta": "பரிசுப் பெட்டி"
+   },
+   {
+    "k": "window",
+    "en": "window",
+    "ta": "ஜன்னல்"
+   },
+   {
+    "k": "pizza",
+    "en": "pizza slice",
+    "ta": "பீட்சா"
+   },
+   {
+    "k": "tent",
+    "en": "tent",
+    "ta": "கூடாரம்"
+   }
+  ],
+  "shapeNames": {
+   "circle": {
+    "en": "circle",
+    "ta": "வட்டம்",
+    "corners": 0
+   },
+   "square": {
+    "en": "square",
+    "ta": "சதுரம்",
+    "corners": 4
+   },
+   "triangle": {
+    "en": "triangle",
+    "ta": "முக்கோணம்",
+    "corners": 3
+   },
+   "star": {
+    "en": "star",
+    "ta": "நட்சத்திரம்",
+    "corners": 5
+   }
+  },
+  "colours": [
+   {
+    "c": "#ef4444",
+    "en": "red",
+    "ta": "சிவப்பு"
+   },
+   {
+    "c": "#3b82f6",
+    "en": "blue",
+    "ta": "நீலம்"
+   },
+   {
+    "c": "#facc15",
+    "en": "yellow",
+    "ta": "மஞ்சள்"
+   },
+   {
+    "c": "#22c55e",
+    "en": "green",
+    "ta": "பச்சை"
+   },
+   {
+    "c": "#a855f7",
+    "en": "purple",
+    "ta": "ஊதா"
+   },
+   {
+    "c": "#f97316",
+    "en": "orange",
+    "ta": "ஆரஞ்சு"
+   },
+   {
+    "c": "#ec4899",
+    "en": "pink",
+    "ta": "இளஞ்சிவப்பு"
+   },
+   {
+    "c": "#92400e",
+    "en": "brown",
+    "ta": "பழுப்பு"
+   }
+  ],
+  "dotPics": {
+   "kite": [
+    [
+     50,
+     8
+    ],
+    [
+     78,
+     42
+    ],
+    [
+     50,
+     88
+    ],
+    [
+     22,
+     42
+    ]
+   ],
+   "house5": [
+    [
+     20,
+     80
+    ],
+    [
+     20,
+     45
+    ],
+    [
+     50,
+     15
+    ],
+    [
+     80,
+     45
+    ],
+    [
+     80,
+     80
+    ]
+   ],
+   "house9": [
+    [
+     20,
+     80
+    ],
+    [
+     20,
+     45
+    ],
+    [
+     50,
+     15
+    ],
+    [
+     80,
+     45
+    ],
+    [
+     80,
+     80
+    ],
+    [
+     58,
+     80
+    ],
+    [
+     58,
+     58
+    ],
+    [
+     42,
+     58
+    ],
+    [
+     42,
+     80
+    ]
+   ],
+   "star10": [
+    [
+     50,
+     6
+    ],
+    [
+     62,
+     36
+    ],
+    [
+     94,
+     38
+    ],
+    [
+     68,
+     58
+    ],
+    [
+     78,
+     92
+    ],
+    [
+     50,
+     72
+    ],
+    [
+     22,
+     92
+    ],
+    [
+     32,
+     58
+    ],
+    [
+     6,
+     38
+    ],
+    [
+     38,
+     36
+    ]
+   ],
+   "fish11": [
+    [
+     10,
+     50
+    ],
+    [
+     25,
+     35
+    ],
+    [
+     45,
+     28
+    ],
+    [
+     65,
+     32
+    ],
+    [
+     80,
+     42
+    ],
+    [
+     92,
+     28
+    ],
+    [
+     92,
+     72
+    ],
+    [
+     80,
+     58
+    ],
+    [
+     65,
+     68
+    ],
+    [
+     45,
+     72
+    ],
+    [
+     25,
+     65
+    ]
+   ],
+   "heart14": [
+    [
+     50,
+     30
+    ],
+    [
+     40,
+     18
+    ],
+    [
+     25,
+     15
+    ],
+    [
+     12,
+     25
+    ],
+    [
+     10,
+     42
+    ],
+    [
+     20,
+     60
+    ],
+    [
+     35,
+     75
+    ],
+    [
+     50,
+     90
+    ],
+    [
+     65,
+     75
+    ],
+    [
+     80,
+     60
+    ],
+    [
+     90,
+     42
+    ],
+    [
+     88,
+     25
+    ],
+    [
+     75,
+     15
+    ],
+    [
+     60,
+     18
+    ]
+   ]
+  },
+  "dotLevels": {
+   "lkg": [
+    "kite",
+    "house5"
+   ],
+   "ukg": [
+    "house9",
+    "star10"
+   ],
+   "c1": [
+    "fish11",
+    "star10"
+   ],
+   "c2": [
+    "heart14",
+    "fish11"
+   ]
+  },
+  "jigsawImages": [
+   "art/c_alphabet.jpg",
+   "art/c_numbers.jpg",
+   "art/c_games.jpg",
+   "art/c_stories.jpg",
+   "art/c_shapes.jpg",
+   "art/c_rhymes.jpg"
+  ],
+  "things": {
+   "apple": {
+    "en": "apple",
+    "ta": "ஆப்பிள்",
+    "svg": "<path d=\"M50 28C30 14 8 30 14 56c5 24 22 38 36 32 14 6 31-8 36-32C92 30 70 14 50 28z\" fill=\"#ef4444\" stroke=\"#b91c1c\" stroke-width=\"3\"/><path d=\"M50 28c0-8 2-14 8-18\" stroke=\"#7c4a1e\" stroke-width=\"5\" fill=\"none\" stroke-linecap=\"round\"/><path d=\"M56 18c10-10 24-6 24-6s-2 14-16 16c-6 1-8-4-8-10z\" fill=\"#22c55e\" stroke=\"#15803d\" stroke-width=\"2.5\"/><ellipse cx=\"32\" cy=\"46\" rx=\"6\" ry=\"10\" fill=\"#fff\" opacity=\".35\"/>"
+   },
+   "banana": {
+    "en": "banana",
+    "ta": "வாழைப்பழம்",
+    "svg": "<path d=\"M16 30C20 70 50 92 90 70c2-4-2-8-6-6-26 12-46-4-50-40z\" fill=\"#facc15\" stroke=\"#ca8a04\" stroke-width=\"3\" stroke-linejoin=\"round\"/><path d=\"M16 30c-2-8 0-14 6-16l8 12z\" fill=\"#7c4a1e\"/>"
+   },
+   "mango": {
+    "en": "mango",
+    "ta": "மாம்பழம்",
+    "svg": "<path d=\"M50 20C20 18 8 52 24 76c14 18 44 16 58-6 12-20 4-50-32-50z\" fill=\"#fbbf24\" stroke=\"#d97706\" stroke-width=\"3\"/><path d=\"M60 22c2-8 10-14 22-12-2 12-12 18-22 12z\" fill=\"#22c55e\" stroke=\"#15803d\" stroke-width=\"2.5\"/><ellipse cx=\"34\" cy=\"52\" rx=\"6\" ry=\"12\" fill=\"#fff\" opacity=\".3\"/>"
+   },
+   "orange": {
+    "en": "orange",
+    "ta": "ஆரஞ்சு",
+    "svg": "<circle cx=\"50\" cy=\"56\" r=\"34\" fill=\"#fb923c\" stroke=\"#c2410c\" stroke-width=\"3\"/><path d=\"M50 22c0-8 6-12 14-12-1 9-6 14-14 12z\" fill=\"#22c55e\" stroke=\"#15803d\" stroke-width=\"2.5\"/><ellipse cx=\"38\" cy=\"46\" rx=\"6\" ry=\"10\" fill=\"#fff\" opacity=\".3\"/>"
+   },
+   "carrot": {
+    "en": "carrot",
+    "ta": "கேரட்",
+    "svg": "<path d=\"M40 30L62 36 52 92z\" fill=\"#fb923c\" stroke=\"#c2410c\" stroke-width=\"3\" stroke-linejoin=\"round\"/><path d=\"M46 32c-8-14-4-24 2-26 2 10 4 16 4 26zM52 34c4-12 14-18 22-14-4 10-12 16-20 18z\" fill=\"#22c55e\" stroke=\"#15803d\" stroke-width=\"2.5\"/><path d=\"M44 50l8 2M47 64l8 2\" stroke=\"#c2410c\" stroke-width=\"2.5\"/>"
+   },
+   "ball": {
+    "en": "ball",
+    "ta": "பந்து",
+    "svg": "<circle cx=\"50\" cy=\"50\" r=\"38\" fill=\"#3b82f6\" stroke=\"#1d4ed8\" stroke-width=\"3\"/><path d=\"M14 40c24 8 48 8 72 0M14 62c24-8 48-8 72 0\" stroke=\"#fff\" stroke-width=\"5\" fill=\"none\"/><circle cx=\"50\" cy=\"50\" r=\"12\" fill=\"#facc15\" stroke=\"#ca8a04\" stroke-width=\"2\"/>"
+   },
+   "car": {
+    "en": "car",
+    "ta": "கார்",
+    "svg": "<path d=\"M8 62c0-8 4-12 12-14l12-18c2-3 5-4 8-4h22c4 0 7 2 9 5l10 16c8 2 12 6 12 15v6H8z\" fill=\"#ef4444\" stroke=\"#b91c1c\" stroke-width=\"3\" stroke-linejoin=\"round\"/><path d=\"M36 30h20l8 18H28z\" fill=\"#bfdbfe\" stroke=\"#1d4ed8\" stroke-width=\"2.5\"/><circle cx=\"28\" cy=\"70\" r=\"11\" fill=\"#374151\" stroke=\"#111827\" stroke-width=\"3\"/><circle cx=\"72\" cy=\"70\" r=\"11\" fill=\"#374151\" stroke=\"#111827\" stroke-width=\"3\"/><circle cx=\"28\" cy=\"70\" r=\"4\" fill=\"#e5e7eb\"/><circle cx=\"72\" cy=\"70\" r=\"4\" fill=\"#e5e7eb\"/>"
+   },
+   "bus": {
+    "en": "bus",
+    "ta": "பேருந்து",
+    "svg": "<rect x=\"8\" y=\"24\" width=\"84\" height=\"48\" rx=\"10\" fill=\"#facc15\" stroke=\"#ca8a04\" stroke-width=\"3\"/><g fill=\"#bfdbfe\" stroke=\"#1d4ed8\" stroke-width=\"2\"><rect x=\"14\" y=\"32\" width=\"16\" height=\"16\" rx=\"3\"/><rect x=\"36\" y=\"32\" width=\"16\" height=\"16\" rx=\"3\"/><rect x=\"58\" y=\"32\" width=\"16\" height=\"16\" rx=\"3\"/><rect x=\"80\" y=\"32\" width=\"8\" height=\"16\" rx=\"3\"/></g><path d=\"M8 58h84\" stroke=\"#ca8a04\" stroke-width=\"3\"/><circle cx=\"28\" cy=\"74\" r=\"9\" fill=\"#374151\" stroke=\"#111827\" stroke-width=\"3\"/><circle cx=\"72\" cy=\"74\" r=\"9\" fill=\"#374151\" stroke=\"#111827\" stroke-width=\"3\"/>"
+   },
+   "cat": {
+    "en": "cat",
+    "ta": "பூனை",
+    "svg": "<path d=\"M18 40l4-26 20 14c6-2 10-2 16 0l20-14 4 26c6 8 6 18 0 28-8 14-48 14-56 0-6-10-6-20-8-28z\" fill=\"#fb923c\" stroke=\"#c2410c\" stroke-width=\"3\" stroke-linejoin=\"round\"/><ellipse cx=\"38\" cy=\"50\" rx=\"5\" ry=\"6\" fill=\"#1f2937\"/><ellipse cx=\"62\" cy=\"50\" rx=\"5\" ry=\"6\" fill=\"#1f2937\"/><path d=\"M46 60h8l-4 5z\" fill=\"#ec4899\"/><path d=\"M50 65v5M42 72c4 3 12 3 16 0\" stroke=\"#1f2937\" stroke-width=\"2.5\" fill=\"none\" stroke-linecap=\"round\"/><path d=\"M14 58l16 3M14 68l16-4M86 58l-16 3M86 68l-16-4\" stroke=\"#1f2937\" stroke-width=\"2\" stroke-linecap=\"round\"/>"
+   },
+   "dog": {
+    "en": "dog",
+    "ta": "நாய்",
+    "svg": "<ellipse cx=\"50\" cy=\"56\" rx=\"28\" ry=\"30\" fill=\"#d6a56b\" stroke=\"#92400e\" stroke-width=\"3\"/><path d=\"M24 30c-14 2-18 22-12 38 6 0 14-8 14-24zM76 30c14 2 18 22 12 38-6 0-14-8-14-24z\" fill=\"#92400e\" stroke=\"#78350f\" stroke-width=\"3\" stroke-linejoin=\"round\"/><circle cx=\"40\" cy=\"50\" r=\"5\" fill=\"#1f2937\"/><circle cx=\"60\" cy=\"50\" r=\"5\" fill=\"#1f2937\"/><ellipse cx=\"50\" cy=\"66\" rx=\"14\" ry=\"10\" fill=\"#f5deb3\" stroke=\"#92400e\" stroke-width=\"2\"/><ellipse cx=\"50\" cy=\"62\" rx=\"6\" ry=\"4\" fill=\"#1f2937\"/><path d=\"M50 66v6M44 74c4 3 8 3 12 0\" stroke=\"#1f2937\" stroke-width=\"2.5\" fill=\"none\" stroke-linecap=\"round\"/>"
+   },
+   "sun": {
+    "en": "sun",
+    "ta": "சூரியன்",
+    "svg": "<g stroke=\"#f59e0b\" stroke-width=\"6\" stroke-linecap=\"round\"><path d=\"M50 6v14M50 80v14M6 50h14M80 50h14M19 19l10 10M71 71l10 10M81 19L71 29M29 71L19 81\"/></g><circle cx=\"50\" cy=\"50\" r=\"26\" fill=\"#fde047\" stroke=\"#f59e0b\" stroke-width=\"3\"/><circle cx=\"41\" cy=\"46\" r=\"3.5\" fill=\"#92400e\"/><circle cx=\"59\" cy=\"46\" r=\"3.5\" fill=\"#92400e\"/><path d=\"M40 58c6 8 14 8 20 0\" stroke=\"#92400e\" stroke-width=\"3\" fill=\"none\" stroke-linecap=\"round\"/>"
+   },
+   "tree": {
+    "en": "tree",
+    "ta": "மரம்",
+    "svg": "<rect x=\"43\" y=\"56\" width=\"14\" height=\"36\" rx=\"3\" fill=\"#a16207\" stroke=\"#713f12\" stroke-width=\"3\"/><circle cx=\"50\" cy=\"34\" r=\"26\" fill=\"#4ade80\" stroke=\"#15803d\" stroke-width=\"3\"/><circle cx=\"30\" cy=\"50\" r=\"18\" fill=\"#22c55e\" stroke=\"#15803d\" stroke-width=\"3\"/><circle cx=\"70\" cy=\"50\" r=\"18\" fill=\"#22c55e\" stroke=\"#15803d\" stroke-width=\"3\"/><circle cx=\"44\" cy=\"30\" r=\"4\" fill=\"#ef4444\"/><circle cx=\"62\" cy=\"42\" r=\"4\" fill=\"#ef4444\"/>"
+   },
+   "house": {
+    "en": "house",
+    "ta": "வீடு",
+    "svg": "<rect x=\"18\" y=\"44\" width=\"64\" height=\"44\" fill=\"#fde68a\" stroke=\"#b45309\" stroke-width=\"3\"/><path d=\"M10 48L50 12l40 36z\" fill=\"#ef4444\" stroke=\"#b91c1c\" stroke-width=\"3\" stroke-linejoin=\"round\"/><rect x=\"42\" y=\"62\" width=\"16\" height=\"26\" rx=\"2\" fill=\"#a16207\" stroke=\"#713f12\" stroke-width=\"2.5\"/><rect x=\"24\" y=\"54\" width=\"14\" height=\"14\" fill=\"#bfdbfe\" stroke=\"#1d4ed8\" stroke-width=\"2.5\"/><rect x=\"62\" y=\"54\" width=\"14\" height=\"14\" fill=\"#bfdbfe\" stroke=\"#1d4ed8\" stroke-width=\"2.5\"/>"
+   },
+   "duck": {
+    "en": "duck",
+    "ta": "வாத்து",
+    "svg": "<ellipse cx=\"46\" cy=\"64\" rx=\"34\" ry=\"24\" fill=\"#fde047\" stroke=\"#ca8a04\" stroke-width=\"3\"/><circle cx=\"64\" cy=\"34\" r=\"20\" fill=\"#fde047\" stroke=\"#ca8a04\" stroke-width=\"3\"/><path d=\"M82 36c10-2 14 2 14 4-2 5-10 7-16 4z\" fill=\"#fb923c\" stroke=\"#c2410c\" stroke-width=\"2.5\" stroke-linejoin=\"round\"/><circle cx=\"68\" cy=\"30\" r=\"3.5\" fill=\"#1f2937\"/><path d=\"M30 64c8 10 24 10 30 0\" stroke=\"#ca8a04\" stroke-width=\"3\" fill=\"none\"/>"
+   },
+   "gift": {
+    "en": "gift",
+    "ta": "பரிசுப் பெட்டி",
+    "svg": "<rect x=\"14\" y=\"36\" width=\"72\" height=\"54\" rx=\"4\" fill=\"#ec4899\" stroke=\"#9d174d\" stroke-width=\"3\"/><rect x=\"44\" y=\"36\" width=\"12\" height=\"54\" fill=\"#fde047\"/><rect x=\"10\" y=\"26\" width=\"80\" height=\"16\" rx=\"4\" fill=\"#f472b6\" stroke=\"#9d174d\" stroke-width=\"3\"/><path d=\"M50 26c-14-18-30-10-22 0zM50 26c14-18 30-10 22 0z\" fill=\"#fde047\" stroke=\"#ca8a04\" stroke-width=\"2.5\"/>"
+   },
+   "window": {
+    "en": "window",
+    "ta": "ஜன்னல்",
+    "svg": "<rect x=\"12\" y=\"12\" width=\"76\" height=\"76\" rx=\"4\" fill=\"#bfdbfe\" stroke=\"#92400e\" stroke-width=\"6\"/><path d=\"M50 12v76M12 50h76\" stroke=\"#92400e\" stroke-width=\"5\"/><path d=\"M20 30l14-10M60 62l18-14\" stroke=\"#fff\" stroke-width=\"4\" stroke-linecap=\"round\" opacity=\".8\"/>"
+   },
+   "pizza": {
+    "en": "pizza slice",
+    "ta": "பீட்சா",
+    "svg": "<path d=\"M50 94L8 22c24-14 60-14 84 0z\" fill=\"#fbbf24\" stroke=\"#b45309\" stroke-width=\"3\" stroke-linejoin=\"round\"/><path d=\"M8 22c24-14 60-14 84 0\" stroke=\"#b45309\" stroke-width=\"8\" fill=\"none\" stroke-linecap=\"round\"/><circle cx=\"36\" cy=\"38\" r=\"7\" fill=\"#dc2626\"/><circle cx=\"62\" cy=\"34\" r=\"7\" fill=\"#dc2626\"/><circle cx=\"50\" cy=\"58\" r=\"7\" fill=\"#dc2626\"/><circle cx=\"48\" cy=\"40\" r=\"3\" fill=\"#16a34a\"/>"
+   },
+   "tent": {
+    "en": "tent",
+    "ta": "கூடாரம்",
+    "svg": "<path d=\"M50 10L92 88H8z\" fill=\"#f97316\" stroke=\"#9a3412\" stroke-width=\"3\" stroke-linejoin=\"round\"/><path d=\"M50 10L50 88M50 88L36 88 50 50 64 88z\" stroke=\"#9a3412\" stroke-width=\"2.5\" fill=\"#7c2d12\"/><path d=\"M50 10l-6-6M50 10l6-6\" stroke=\"#9a3412\" stroke-width=\"3\" stroke-linecap=\"round\"/>"
+   },
+   "lion": {
+    "en": "lion",
+    "ta": "சிங்கம்",
+    "svg": "<circle cx=\"50\" cy=\"52\" r=\"44\" fill=\"#b45309\" stroke=\"#78350f\" stroke-width=\"3\"/><circle cx=\"50\" cy=\"54\" r=\"31\" fill=\"#fbbf24\" stroke=\"#b45309\" stroke-width=\"3\"/><circle cx=\"26\" cy=\"30\" r=\"9\" fill=\"#fbbf24\" stroke=\"#b45309\" stroke-width=\"3\"/><circle cx=\"74\" cy=\"30\" r=\"9\" fill=\"#fbbf24\" stroke=\"#b45309\" stroke-width=\"3\"/><circle cx=\"39\" cy=\"48\" r=\"4.5\" fill=\"#1f2937\"/><circle cx=\"61\" cy=\"48\" r=\"4.5\" fill=\"#1f2937\"/><path d=\"M44 58h12l-6 7z\" fill=\"#7c2d12\"/><path d=\"M50 65v6M40 72c5 5 15 5 20 0\" stroke=\"#7c2d12\" stroke-width=\"3\" fill=\"none\" stroke-linecap=\"round\"/>"
+   },
+   "mouse": {
+    "en": "mouse",
+    "ta": "எலி",
+    "svg": "<path d=\"M8 80c-4-10 6-18 16-14\" stroke=\"#9ca3af\" stroke-width=\"4\" fill=\"none\" stroke-linecap=\"round\"/><ellipse cx=\"48\" cy=\"66\" rx=\"34\" ry=\"24\" fill=\"#d1d5db\" stroke=\"#6b7280\" stroke-width=\"3\"/><circle cx=\"74\" cy=\"52\" r=\"16\" fill=\"#d1d5db\" stroke=\"#6b7280\" stroke-width=\"3\"/><circle cx=\"68\" cy=\"36\" r=\"9\" fill=\"#f9a8d4\" stroke=\"#6b7280\" stroke-width=\"3\"/><circle cx=\"82\" cy=\"38\" r=\"9\" fill=\"#f9a8d4\" stroke=\"#6b7280\" stroke-width=\"3\"/><circle cx=\"77\" cy=\"50\" r=\"3\" fill=\"#1f2937\"/><circle cx=\"90\" cy=\"56\" r=\"3.5\" fill=\"#ec4899\"/><path d=\"M84 60l8 2M84 63l8 5\" stroke=\"#6b7280\" stroke-width=\"1.8\"/>"
+   },
+   "rabbit": {
+    "en": "rabbit",
+    "ta": "முயல்",
+    "svg": "<ellipse cx=\"42\" cy=\"26\" rx=\"9\" ry=\"22\" fill=\"#f3f4f6\" stroke=\"#9ca3af\" stroke-width=\"3\"/><ellipse cx=\"62\" cy=\"26\" rx=\"9\" ry=\"22\" fill=\"#f3f4f6\" stroke=\"#9ca3af\" stroke-width=\"3\"/><ellipse cx=\"42\" cy=\"28\" rx=\"4\" ry=\"14\" fill=\"#fbcfe8\"/><ellipse cx=\"62\" cy=\"28\" rx=\"4\" ry=\"14\" fill=\"#fbcfe8\"/><circle cx=\"52\" cy=\"58\" r=\"27\" fill=\"#f3f4f6\" stroke=\"#9ca3af\" stroke-width=\"3\"/><circle cx=\"42\" cy=\"54\" r=\"4\" fill=\"#1f2937\"/><circle cx=\"62\" cy=\"54\" r=\"4\" fill=\"#1f2937\"/><ellipse cx=\"52\" cy=\"64\" rx=\"5\" ry=\"4\" fill=\"#f472b6\"/><path d=\"M52 68v5M44 74c4 3 12 3 16 0\" stroke=\"#6b7280\" stroke-width=\"2.5\" fill=\"none\" stroke-linecap=\"round\"/><circle cx=\"24\" cy=\"86\" r=\"8\" fill=\"#fff\" stroke=\"#9ca3af\" stroke-width=\"2.5\"/>"
+   },
+   "tortoise": {
+    "en": "tortoise",
+    "ta": "ஆமை",
+    "svg": "<path d=\"M14 70c0-30 18-46 38-46s38 16 38 46z\" fill=\"#4ade80\" stroke=\"#15803d\" stroke-width=\"3\"/><path d=\"M52 24v46M30 40l22 10 22-10M24 62l28-12 28 12\" stroke=\"#15803d\" stroke-width=\"2.5\" fill=\"none\"/><circle cx=\"90\" cy=\"58\" r=\"11\" fill=\"#a3e635\" stroke=\"#4d7c0f\" stroke-width=\"3\"/><circle cx=\"93\" cy=\"55\" r=\"2.5\" fill=\"#1f2937\"/><rect x=\"26\" y=\"68\" width=\"14\" height=\"14\" rx=\"5\" fill=\"#a3e635\" stroke=\"#4d7c0f\" stroke-width=\"3\"/><rect x=\"62\" y=\"68\" width=\"14\" height=\"14\" rx=\"5\" fill=\"#a3e635\" stroke=\"#4d7c0f\" stroke-width=\"3\"/><path d=\"M14 66l-8 4 8 2z\" fill=\"#a3e635\" stroke=\"#4d7c0f\" stroke-width=\"2\"/>"
+   },
+   "pot": {
+    "en": "pot",
+    "ta": "பானை",
+    "svg": "<path d=\"M36 14h28v10c20 6 30 22 28 40-2 20-16 30-42 30S10 84 8 64c-2-18 8-34 28-40z\" fill=\"#c2693a\" stroke=\"#7c2d12\" stroke-width=\"3\"/><rect x=\"32\" y=\"10\" width=\"36\" height=\"9\" rx=\"4\" fill=\"#d9825a\" stroke=\"#7c2d12\" stroke-width=\"3\"/><path d=\"M20 50c20 8 40 8 60 0\" stroke=\"#7c2d12\" stroke-width=\"2.5\" fill=\"none\" opacity=\".5\"/><ellipse cx=\"34\" cy=\"48\" rx=\"5\" ry=\"12\" fill=\"#fff\" opacity=\".25\"/>"
+   },
+   "pebbles": {
+    "en": "pebbles",
+    "ta": "கூழாங்கற்கள்",
+    "svg": "<ellipse cx=\"30\" cy=\"68\" rx=\"20\" ry=\"14\" fill=\"#9ca3af\" stroke=\"#4b5563\" stroke-width=\"3\"/><ellipse cx=\"66\" cy=\"72\" rx=\"22\" ry=\"13\" fill=\"#b6bcc6\" stroke=\"#4b5563\" stroke-width=\"3\"/><ellipse cx=\"48\" cy=\"46\" rx=\"18\" ry=\"12\" fill=\"#a8afba\" stroke=\"#4b5563\" stroke-width=\"3\"/>"
+   },
+   "net": {
+    "en": "net",
+    "ta": "வலை",
+    "svg": "<g stroke=\"#92400e\" stroke-width=\"3\" fill=\"none\"><path d=\"M6 6h88v88H6z\"/><path d=\"M6 28h88M6 50h88M6 72h88M28 6v88M50 6v88M72 6v88\"/></g><g fill=\"#92400e\"><circle cx=\"28\" cy=\"28\" r=\"3\"/><circle cx=\"50\" cy=\"50\" r=\"3\"/><circle cx=\"72\" cy=\"72\" r=\"3\"/><circle cx=\"72\" cy=\"28\" r=\"3\"/><circle cx=\"28\" cy=\"72\" r=\"3\"/></g>"
+   },
+   "flag": {
+    "en": "flag",
+    "ta": "கொடி",
+    "svg": "<rect x=\"20\" y=\"8\" width=\"6\" height=\"86\" rx=\"3\" fill=\"#7c4a1e\"/><path d=\"M26 10h54l-12 16 12 16H26z\" fill=\"#ef4444\" stroke=\"#b91c1c\" stroke-width=\"3\" stroke-linejoin=\"round\"/><rect x=\"8\" y=\"90\" width=\"84\" height=\"6\" fill=\"#fff\" stroke=\"#374151\" stroke-width=\"2\"/>"
+   }
+  },
+  "categories": {
+   "fruits": [
+    "apple",
+    "banana",
+    "mango",
+    "orange"
+   ],
+   "animals": [
+    "cat",
+    "dog",
+    "duck",
+    "fish"
+   ],
+   "vehicles": [
+    "car",
+    "bus"
+   ],
+   "nature": [
+    "sun",
+    "tree",
+    "flower",
+    "leaf"
+   ]
+  },
+  "startWordsPics": [
+   [
+    "apple",
+    "A"
+   ],
+   [
+    "ball",
+    "B"
+   ],
+   [
+    "cat",
+    "C"
+   ],
+   [
+    "dog",
+    "D"
+   ],
+   [
+    "duck",
+    "D"
+   ],
+   [
+    "mango",
+    "M"
+   ],
+   [
+    "orange",
+    "O"
+   ],
+   [
+    "sun",
+    "S"
+   ],
+   [
+    "tree",
+    "T"
+   ],
+   [
+    "house",
+    "H"
+   ],
+   [
+    "car",
+    "C"
+   ],
+   [
+    "banana",
+    "B"
+   ],
+   [
+    "carrot",
+    "C"
+   ]
+  ],
+  "jigsawScenes": [
+   {
+    "bg": "#bfe8ff",
+    "ground": "#86d36b",
+    "items": [
+     [
+      "sun",
+      66,
+      2,
+      30
+     ],
+     [
+      "tree",
+      2,
+      34,
+      40
+     ],
+     [
+      "house",
+      38,
+      36,
+      40
+     ],
+     [
+      "duck",
+      74,
+      68,
+      22
+     ],
+     [
+      "ball",
+      56,
+      74,
+      16
+     ]
+    ]
+   },
+   {
+    "bg": "#ffe9b8",
+    "ground": "#9ad56a",
+    "items": [
+     [
+      "sun",
+      4,
+      4,
+      28
+     ],
+     [
+      "tree",
+      60,
+      32,
+      38
+     ],
+     [
+      "car",
+      10,
+      58,
+      34
+     ],
+     [
+      "cat",
+      46,
+      60,
+      24
+     ],
+     [
+      "apple",
+      78,
+      72,
+      16
+     ]
+    ]
+   },
+   {
+    "bg": "#cfeaff",
+    "ground": "#7ccf7a",
+    "items": [
+     [
+      "house",
+      6,
+      34,
+      38
+     ],
+     [
+      "bus",
+      48,
+      50,
+      40
+     ],
+     [
+      "sun",
+      70,
+      2,
+      26
+     ],
+     [
+      "dog",
+      34,
+      66,
+      24
+     ],
+     [
+      "banana",
+      84,
+      70,
+      12
+     ],
+     [
+      "tree",
+      86,
+      30,
+      14
+     ]
+    ]
+   },
+   {
+    "bg": "#e2d9ff",
+    "ground": "#a3dc84",
+    "items": [
+     [
+      "sun",
+      38,
+      2,
+      26
+     ],
+     [
+      "tree",
+      4,
+      38,
+      34
+     ],
+     [
+      "tree",
+      66,
+      36,
+      32
+     ],
+     [
+      "duck",
+      36,
+      64,
+      24
+     ],
+     [
+      "orange",
+      78,
+      72,
+      16
+     ],
+     [
+      "carrot",
+      24,
+      76,
+      14
+     ]
+    ]
+   }
+  ],
+  "paintThings": {
+   "butterfly": {
+    "en": "butterfly",
+    "ta": "வண்ணத்துப்பூச்சி",
+    "svg": "<ellipse cx=\"30\" cy=\"38\" rx=\"24\" ry=\"20\" fill=\"{c}\" stroke=\"#0004\" stroke-width=\"2.5\"/><ellipse cx=\"70\" cy=\"38\" rx=\"24\" ry=\"20\" fill=\"{c}\" stroke=\"#0004\" stroke-width=\"2.5\"/><ellipse cx=\"32\" cy=\"66\" rx=\"16\" ry=\"14\" fill=\"{c}\" stroke=\"#0004\" stroke-width=\"2.5\"/><ellipse cx=\"68\" cy=\"66\" rx=\"16\" ry=\"14\" fill=\"{c}\" stroke=\"#0004\" stroke-width=\"2.5\"/><circle cx=\"30\" cy=\"36\" r=\"6\" fill=\"#fff8\"/><circle cx=\"70\" cy=\"36\" r=\"6\" fill=\"#fff8\"/><rect x=\"46\" y=\"24\" width=\"8\" height=\"52\" rx=\"4\" fill=\"#3b2a20\"/><path d=\"M48 26c-4-12-10-14-14-14M52 26c4-12 10-14 14-14\" stroke=\"#3b2a20\" stroke-width=\"2.5\" fill=\"none\" stroke-linecap=\"round\"/>"
+   },
+   "fish": {
+    "en": "fish",
+    "ta": "மீன்",
+    "svg": "<path d=\"M8 50c14-26 46-30 66-8l18-16v48L74 58C54 80 22 76 8 50z\" fill=\"{c}\" stroke=\"#0004\" stroke-width=\"3\" stroke-linejoin=\"round\"/><circle cx=\"30\" cy=\"46\" r=\"5\" fill=\"#fff\"/><circle cx=\"31\" cy=\"46\" r=\"2.5\" fill=\"#1f2937\"/><path d=\"M50 36c6 8 6 20 0 28\" stroke=\"#0003\" stroke-width=\"3\" fill=\"none\"/>"
+   },
+   "bird": {
+    "en": "bird",
+    "ta": "பறவை",
+    "svg": "<ellipse cx=\"46\" cy=\"58\" rx=\"32\" ry=\"26\" fill=\"{c}\" stroke=\"#0004\" stroke-width=\"3\"/><circle cx=\"68\" cy=\"34\" r=\"18\" fill=\"{c}\" stroke=\"#0004\" stroke-width=\"3\"/><path d=\"M84 32l14 5-14 5z\" fill=\"#fb923c\" stroke=\"#c2410c\" stroke-width=\"2\" stroke-linejoin=\"round\"/><circle cx=\"72\" cy=\"30\" r=\"3.5\" fill=\"#1f2937\"/><path d=\"M20 52c-10 2-14 10-12 20 10-2 18-8 20-16z\" fill=\"{c}\" stroke=\"#0004\" stroke-width=\"3\"/><path d=\"M36 60c8 10 22 8 28-2\" stroke=\"#fff6\" stroke-width=\"4\" fill=\"none\" stroke-linecap=\"round\"/><path d=\"M40 84v8M54 84v8\" stroke=\"#a16207\" stroke-width=\"3\" stroke-linecap=\"round\"/>"
+   },
+   "balloon": {
+    "en": "balloon",
+    "ta": "பலூன்",
+    "svg": "<path d=\"M50 8c22 0 34 16 34 34 0 18-14 32-34 34C30 74 16 60 16 42 16 24 28 8 50 8z\" fill=\"{c}\" stroke=\"#0004\" stroke-width=\"3\"/><path d=\"M45 76h10l-5 8z\" fill=\"{c}\" stroke=\"#0004\" stroke-width=\"2\"/><path d=\"M50 84c-6 4 6 8 0 14\" stroke=\"#555\" stroke-width=\"2.5\" fill=\"none\"/><ellipse cx=\"36\" cy=\"30\" rx=\"6\" ry=\"10\" fill=\"#fff\" opacity=\".4\"/>"
+   },
+   "car": {
+    "en": "car",
+    "ta": "கார்",
+    "svg": "<path d=\"M8 62c0-8 4-12 12-14l12-18c2-3 5-4 8-4h22c4 0 7 2 9 5l10 16c8 2 12 6 12 15v6H8z\" fill=\"{c}\" stroke=\"#0004\" stroke-width=\"3\" stroke-linejoin=\"round\"/><path d=\"M36 30h20l8 18H28z\" fill=\"#bfdbfe\" stroke=\"#1d4ed8\" stroke-width=\"2.5\"/><circle cx=\"28\" cy=\"70\" r=\"11\" fill=\"#374151\" stroke=\"#111827\" stroke-width=\"3\"/><circle cx=\"72\" cy=\"70\" r=\"11\" fill=\"#374151\" stroke=\"#111827\" stroke-width=\"3\"/><circle cx=\"28\" cy=\"70\" r=\"4\" fill=\"#e5e7eb\"/><circle cx=\"72\" cy=\"70\" r=\"4\" fill=\"#e5e7eb\"/>"
+   },
+   "cat": {
+    "en": "cat",
+    "ta": "பூனை",
+    "svg": "<path d=\"M18 40l4-26 20 14c6-2 10-2 16 0l20-14 4 26c6 8 6 18 0 28-8 14-48 14-56 0-6-10-6-20-8-28z\" fill=\"{c}\" stroke=\"#0004\" stroke-width=\"3\" stroke-linejoin=\"round\"/><ellipse cx=\"38\" cy=\"50\" rx=\"5\" ry=\"6\" fill=\"#1f2937\"/><ellipse cx=\"62\" cy=\"50\" rx=\"5\" ry=\"6\" fill=\"#1f2937\"/><path d=\"M46 60h8l-4 5z\" fill=\"#ec4899\"/><path d=\"M50 65v5M42 72c4 3 12 3 16 0\" stroke=\"#1f2937\" stroke-width=\"2.5\" fill=\"none\" stroke-linecap=\"round\"/><path d=\"M14 58l16 3M14 68l16-4M86 58l-16 3M86 68l-16-4\" stroke=\"#1f2937\" stroke-width=\"2\" stroke-linecap=\"round\"/>"
+   },
+   "elephant": {
+    "en": "elephant",
+    "ta": "யானை",
+    "svg": "<ellipse cx=\"52\" cy=\"58\" rx=\"34\" ry=\"26\" fill=\"{c}\" stroke=\"#0004\" stroke-width=\"3\"/><circle cx=\"26\" cy=\"44\" r=\"20\" fill=\"{c}\" stroke=\"#0004\" stroke-width=\"3\"/><path d=\"M10 48c-8 10-8 30 0 38 4 2 8-2 6-6-4-8-2-18 4-24z\" fill=\"{c}\" stroke=\"#0004\" stroke-width=\"3\"/><ellipse cx=\"42\" cy=\"36\" rx=\"14\" ry=\"16\" fill=\"{c}\" stroke=\"#0004\" stroke-width=\"3\"/><circle cx=\"22\" cy=\"40\" r=\"3.5\" fill=\"#1f2937\"/><rect x=\"34\" y=\"76\" width=\"10\" height=\"16\" rx=\"4\" fill=\"{c}\" stroke=\"#0004\" stroke-width=\"3\"/><rect x=\"62\" y=\"76\" width=\"10\" height=\"16\" rx=\"4\" fill=\"{c}\" stroke=\"#0004\" stroke-width=\"3\"/><path d=\"M84 50c8 0 10 6 8 12\" stroke=\"#0004\" stroke-width=\"3\" fill=\"none\"/>"
+   },
+   "snail": {
+    "en": "snail",
+    "ta": "நத்தை",
+    "svg": "<path d=\"M6 80h76c8 0 10-8 6-14-4 2-10 0-10-6V52H22c-8 0-14 6-16 28z\" fill=\"#a3e635\" stroke=\"#4d7c0f\" stroke-width=\"3\" stroke-linejoin=\"round\"/><circle cx=\"52\" cy=\"44\" r=\"30\" fill=\"{c}\" stroke=\"#0004\" stroke-width=\"3\"/><path d=\"M52 44m-18 0a18 18 0 1 0 36 0a18 18 0 1 0-36 0M52 44m-8 0a8 8 0 1 0 16 0a8 8 0 1 0-16 0\" fill=\"none\" stroke=\"#fff8\" stroke-width=\"3\"/><path d=\"M82 56c0-10 2-16 6-20M90 58c2-8 6-12 10-12\" stroke=\"#4d7c0f\" stroke-width=\"3\" fill=\"none\" stroke-linecap=\"round\"/>"
+   }
+  },
+  "shapeObjects": [
+   [
+    "ball",
+    "circle"
+   ],
+   [
+    "sun",
+    "circle"
+   ],
+   [
+    "orange",
+    "circle"
+   ],
+   [
+    "window",
+    "square"
+   ],
+   [
+    "gift",
+    "square"
+   ],
+   [
+    "pizza",
+    "triangle"
+   ],
+   [
+    "tent",
+    "triangle"
+   ]
+  ],
+  "oddCategories": {
+   "fruits": {
+    "en": "fruits",
+    "ta": "பழங்கள்",
+    "items": [
+     "apple",
+     "banana",
+     "mango",
+     "orange"
+    ]
+   },
+   "animals": {
+    "en": "animals",
+    "ta": "விலங்குகள்",
+    "items": [
+     "cat",
+     "dog",
+     "duck",
+     "fish",
+     "elephant",
+     "bird",
+     "butterfly",
+     "snail"
+    ]
+   },
+   "vehicles": {
+    "en": "vehicles",
+    "ta": "வாகனங்கள்",
+    "items": [
+     "car",
+     "bus",
+     "rocket"
+    ]
+   },
+   "nature": {
+    "en": "things in nature",
+    "ta": "இயற்கைப் பொருட்கள்",
+    "items": [
+     "sun",
+     "tree",
+     "flower",
+     "leaf",
+     "cloud",
+     "star",
+     "planet"
+    ]
+   },
+   "things": {
+    "en": "things we use",
+    "ta": "நாம் பயன்படுத்தும் பொருட்கள்",
+    "items": [
+     "ball",
+     "gift",
+     "window",
+     "tent",
+     "house",
+     "lantern",
+     "robot",
+     "bone"
+    ]
+   },
+   "food": {
+    "en": "food",
+    "ta": "உணவு",
+    "items": [
+     "carrot",
+     "pizza"
+    ]
+   }
+  },
+  "paintDefault": {
+   "butterfly": "#a855f7",
+   "fish": "#3b82f6",
+   "bird": "#ef4444",
+   "balloon": "#ef4444",
+   "car": "#3b82f6",
+   "cat": "#fb923c",
+   "elephant": "#9ca3af",
+   "snail": "#f97316"
+  },
+  "animalPhotos": [
+   {
+    "k": "lion",
+    "en": "Lion",
+    "ta": "சிங்கம்",
+    "img": "art/animals/lion.jpg",
+    "lic": "CC BY-SA 4.0",
+    "artist": "Giles Laurent",
+    "page": "https://commons.wikimedia.org/wiki/File:020_The_lion_king_Snyggve_in_the_Serengeti_National_Park_Photo_by_Giles_Laurent.jpg"
+   },
+   {
+    "k": "tiger",
+    "en": "Tiger",
+    "ta": "புலி",
+    "img": "art/animals/tiger.jpg",
+    "lic": "CC BY-SA 4.0",
+    "artist": "Charles J. Sharp",
+    "page": "https://commons.wikimedia.org/wiki/File:Bengal_tiger_(Panthera_tigris_tigris)_female_3_crop.jpg"
+   },
+   {
+    "k": "cow",
+    "en": "Cow",
+    "ta": "பசு",
+    "img": "art/animals/cow.jpg",
+    "lic": "CC BY-SA 3.0",
+    "artist": "Kim Hansen",
+    "page": "https://commons.wikimedia.org/wiki/File:Cow_(Fleckvieh_breed)_Oeschinensee_Slaunger_2009-07-07.jpg"
+   },
+   {
+    "k": "peacock",
+    "en": "Peacock",
+    "ta": "மயில்",
+    "img": "art/animals/peacock.jpg",
+    "lic": "CC BY-SA 4.0",
+    "artist": "Jatin Sindhu",
+    "page": "https://commons.wikimedia.org/wiki/File:Peacock_Plumage.jpg"
+   },
+   {
+    "k": "horse",
+    "en": "Horse",
+    "ta": "குதிரை",
+    "img": "art/animals/horse.jpg",
+    "lic": "CC BY-SA 4.0",
+    "artist": "Alvesgaspar",
+    "page": "https://commons.wikimedia.org/wiki/File:Horse_December_2014-1.jpg"
+   },
+   {
+    "k": "duck",
+    "en": "Duck",
+    "ta": "வாத்து",
+    "img": "art/animals/duck.jpg",
+    "lic": "CC BY-SA 2.5",
+    "artist": "Richard Bartz",
+    "page": "https://commons.wikimedia.org/wiki/File:Anas_platyrhynchos_male_female.jpg"
+   },
+   {
+    "k": "parrot",
+    "en": "Parrot",
+    "ta": "கிளி",
+    "img": "art/animals/parrot.jpg",
+    "lic": "CC BY 2.0",
+    "artist": "Luc Viatour",
+    "page": "https://commons.wikimedia.org/wiki/File:Ara_ararauna_Luc_Viatour.jpg"
+   },
+   {
+    "k": "elephant",
+    "en": "Elephant",
+    "ta": "யானை",
+    "img": "art/animals/elephant.jpg",
+    "lic": "CC BY-SA 4.0",
+    "artist": "Charles J. Sharp",
+    "page": "https://commons.wikimedia.org/wiki/File:African_bush_elephants_(Loxodonta_africana)_female_with_six-week-old_baby.jpg"
+   },
+   {
+    "k": "monkey",
+    "en": "Monkey",
+    "ta": "குரங்கு",
+    "img": "art/animals/monkey.jpg",
+    "lic": "CC BY-SA 4.0",
+    "artist": "Thomas Schoch",
+    "page": "https://commons.wikimedia.org/wiki/File:Macaque_India_3.jpg"
+   },
+   {
+    "k": "rabbit",
+    "en": "Rabbit",
+    "ta": "முயல்",
+    "img": "art/animals/rabbit.jpg",
+    "lic": "CC BY-SA 3.0",
+    "artist": "JJ Harrison",
+    "page": "https://commons.wikimedia.org/wiki/File:Oryctolagus_cuniculus_Tasmania_2.jpg"
+   },
+   {
+    "k": "giraffe",
+    "en": "Giraffe",
+    "ta": "ஒட்டகச்சிவிங்கி",
+    "img": "art/animals/giraffe.jpg",
+    "lic": "CC BY-SA 4.0",
+    "artist": "Byrdyak",
+    "page": "https://commons.wikimedia.org/wiki/File:Three_giraffes_01.jpg"
+   },
+   {
+    "k": "deer",
+    "en": "Deer",
+    "ta": "மான்",
+    "img": "art/animals/deer.jpg",
+    "lic": "CC BY-SA 3.0",
+    "artist": "Martin Falbisoner",
+    "page": "https://commons.wikimedia.org/wiki/File:Red_Deer_Poing.JPG"
+   },
+   {
+    "k": "penguin",
+    "en": "Penguin",
+    "ta": "பென்குயின்",
+    "img": "art/animals/penguin.jpg",
+    "lic": "CC BY-SA 4.0",
+    "artist": "Matti Blume",
+    "page": "https://commons.wikimedia.org/wiki/File:African_penguin,_Cape_Town_(_1050598).jpg"
+   },
+   {
+    "k": "kangaroo",
+    "en": "Kangaroo",
+    "ta": "கங்காரு",
+    "img": "art/animals/kangaroo.jpg",
+    "lic": "CC BY-SA 3.0",
+    "artist": "Toby Hudson",
+    "page": "https://commons.wikimedia.org/wiki/File:Eastern_Grey_Kangaroo_Feeding_edited.jpg"
+   },
+   {
+    "k": "dolphin",
+    "en": "Dolphin",
+    "ta": "டால்பின்",
+    "img": "art/animals/dolphin.jpg",
+    "lic": "CC BY-SA 4.0",
+    "artist": "טל שמע",
+    "page": "https://commons.wikimedia.org/wiki/File:Eilat_Dolphin_Reef_(3).jpg"
+   },
+   {
+    "k": "hedgehog",
+    "en": "Hedgehog",
+    "ta": "முள்ளம்பன்றி",
+    "img": "art/animals/hedgehog.jpg",
+    "lic": "CC BY-SA 3.0",
+    "artist": "Hrald",
+    "page": "https://commons.wikimedia.org/wiki/File:West_European_Hedgehog_(Erinaceus_europaeus)1.jpg"
+   },
+   {
+    "k": "fox",
+    "en": "Fox",
+    "ta": "நரி",
+    "img": "art/animals/fox.jpg",
+    "lic": "CC BY-SA 2.0",
+    "artist": "Gregory \"Slobirdr\" Smith",
+    "page": "https://commons.wikimedia.org/wiki/File:Alaska_Red_Fox_(Vulpes_vulpes).jpg"
+   },
+   {
+    "k": "frog",
+    "en": "Frog",
+    "ta": "தவளை",
+    "img": "art/animals/frog.jpg",
+    "lic": "CC BY-SA 4.0",
+    "artist": "Charles J. Sharp",
+    "page": "https://commons.wikimedia.org/wiki/File:Golden-eyed_tree_frog_(Agalychnis_annae).jpg"
+   },
+   {
+    "k": "sheep",
+    "en": "Sheep",
+    "ta": "ஆடு",
+    "img": "art/animals/sheep.jpg",
+    "lic": "Public domain",
+    "artist": "Keith Weller",
+    "page": "https://commons.wikimedia.org/wiki/File:Flock_of_sheep.jpg"
+   },
+   {
+    "k": "turtle",
+    "en": "Turtle",
+    "ta": "ஆமை",
+    "img": "art/animals/turtle.jpg",
+    "lic": "CC BY-SA 3.0",
+    "artist": "Brocken Inaglory",
+    "page": "https://commons.wikimedia.org/wiki/File:Hawaii_turtle_2.JPG"
+   },
+   {
+    "k": "eagle",
+    "en": "Eagle",
+    "ta": "கழுகு",
+    "img": "art/animals/eagle.jpg",
+    "lic": "CC BY-SA 2.5",
+    "artist": "AngMoKio",
+    "page": "https://commons.wikimedia.org/wiki/File:Kaiseradler_Aquila_heliaca_2_amk.jpg"
+   },
+   {
+    "k": "crow",
+    "en": "Crow",
+    "ta": "காகம்",
+    "img": "art/animals/crow.jpg",
+    "lic": "CC BY-SA 4.0",
+    "artist": "Gordon Leggett",
+    "page": "https://commons.wikimedia.org/wiki/File:2014-04-29_01_Northwestern_crow_(Corvus_brachyrhynchos_caurinus).jpg"
+   },
+   {
+    "k": "mouse",
+    "en": "Mouse",
+    "ta": "எலி",
+    "img": "art/animals/mouse.jpg",
+    "lic": "CC BY-SA 4.0",
+    "artist": "Dion Art",
+    "page": "https://commons.wikimedia.org/wiki/File:%D0%94%D0%BE%D0%BC%D0%BE%D0%B2%D0%B0%D1%8F_%D0%BC%D1%8B%D1%88%D1%8C_(Mus_musculus),_%D0%9C%D0%BE%D1%81%D0%BA%D0%B2%D0%B0.jpg"
+   },
+   {
+    "k": "fish",
+    "en": "Fish",
+    "ta": "மீன்",
+    "img": "art/animals/fish.jpg",
+    "lic": "CC BY-SA 4.0",
+    "artist": "Kritzolina",
+    "page": "https://commons.wikimedia.org/wiki/File:Fountain_with_goldfish_in_Jard%C3%AD_del_Bisbe_03.jpg"
+   }
+  ],
+  "models3d": [
+   {
+    "k": "parrot",
+    "file": "art/3d/Parrot.glb",
+    "en": "Parrot",
+    "ta": "கிளி",
+    "credit": "mirada.com, CC BY 3.0"
+   },
+   {
+    "k": "flamingo",
+    "file": "art/3d/Flamingo.glb",
+    "en": "Flamingo",
+    "ta": "பூநாரை",
+    "credit": "mirada.com, CC BY 3.0"
+   },
+   {
+    "k": "stork",
+    "file": "art/3d/Stork.glb",
+    "en": "Stork",
+    "ta": "நாரை",
+    "credit": "mirada.com, CC BY 3.0"
+   },
+   {
+    "k": "horse",
+    "file": "art/3d/Horse.glb",
+    "en": "Horse",
+    "ta": "குதிரை",
+    "credit": "mirada.com, CC BY 3.0"
+   },
+   {
+    "k": "fox",
+    "file": "art/3d/Fox.glb",
+    "en": "Fox",
+    "ta": "நரி",
+    "credit": "PixelMannen (CC0), rigged by @tomkranis (CC BY 4.0)"
+   }
+  ],
+  "animalGroups": {
+   "birds": {
+    "en": "birds",
+    "ta": "பறவைகள்",
+    "items": [
+     "duck",
+     "parrot",
+     "peacock",
+     "penguin",
+     "eagle",
+     "crow"
+    ]
+   },
+   "farm": {
+    "en": "farm and pet animals",
+    "ta": "வீட்டு விலங்குகள்",
+    "items": [
+     "cow",
+     "horse",
+     "rabbit",
+     "sheep"
+    ]
+   },
+   "wild": {
+    "en": "wild animals",
+    "ta": "காட்டு விலங்குகள்",
+    "items": [
+     "lion",
+     "tiger",
+     "elephant",
+     "giraffe",
+     "monkey",
+     "deer",
+     "fox",
+     "hedgehog",
+     "kangaroo",
+     "mouse"
+    ]
+   },
+   "water": {
+    "en": "water animals",
+    "ta": "நீர் விலங்குகள்",
+    "items": [
+     "dolphin",
+     "turtle",
+     "frog",
+     "fish"
+    ]
+   }
+  }
+ }
+}

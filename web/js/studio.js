@@ -21,13 +21,16 @@ const JUNK = /www|\.com|\.in\b|page \d|\bname\b|\bdate\b|©|practice makes|free 
 const MODE_ICON = { free: '🖍️', color: '🎨', trace: '✏️', pair: '👯', shadow: '🌗', odd: '🔍', missing: '🔎', hunt: '🧭', quest: '🎯' };
 
 export function openStudio(root, { book, src, startPage = 0, progress, cat = '', onExit, onSaveProgress, onCertificate }) {
+  let navDir = 1, revealTimer = 0;
+  const reveal = () => { clearTimeout(revealTimer); stage.classList.remove('loading'); };
+  const planKey = (idx) => `cl8:${book.id}:${src.phys ? src.phys(idx) : idx}`;
   let pageIdx = startPage, vis, info, items = [], cw = 1000, ch = 1414, baseLum;
   let tool = 'fill', color = COLORS[0], sticker = STICKERS[0], sizeI = 1, penI = 0, wrong = 0, completed = false, interacted = false;
   let inkLen = 0, filled = new Set(), found = new Set(), pending = [], rowsDone = new Set(), lines = [], pairs = [], shadows = [], hintPulse = null;
   let history = [], loadToken = 0, saveTimer = null;
   let claudeProg = null, goodInk = 0, nearMask = null, lastCoach = 0, coachAt = {}, okStrokes = 0, lastCheckAt = 0;   // Claude's verified progress, the child's on-target ink, live coaching state
   let pageT0 = 0, acts = 0, vetoes = 0;   // a page can only be finished after real work: some time on it AND several actions
-  const canFinish = () => performance.now() - pageT0 > 4000 && acts >= 1;   // one tap that fills the whole letter is real work; only a page nobody touched cannot finish
+  const canFinish = () => acts >= 1 && (measured() || performance.now() - pageT0 > 4000);   // one tap that fills the whole letter is real work; only a page nobody touched cannot finish
   let pageBase = null, ocrTried = false;   // the rendered page, so its printed words can be read when the text layer has none
   let wboxes = [], wInk = [], wTimer = 0;   // writing-practice boxes Claude found on this page, and how much the child has written in each
   let labels = new Map(), labelsReady = false, quest = { targets: [], i: 0 }, pageWord = null, wordDone = false, busy = false, nudged = false;
@@ -92,8 +95,9 @@ export function openStudio(root, { book, src, startPage = 0, progress, cat = '',
     guideIds = ids && ids.length ? ids : null; guideRow = row == null ? null : row;
     if (guideIds && !gRaf) { const f = () => { if (!guideIds) { gRaf = 0; fxDraw(); return; } if (!ptr) fxDraw(guideIds, performance.now()); gRaf = requestAnimationFrame(f); }; gRaf = requestAnimationFrame(f); }
   }
-  function tell(key) {
+  function tell(key, quiet) {   // quiet = show the line but do not speak it (the praise for the last answer is still playing)
     const lang = qlang(); stepText = QUEST[key][lang]; updateHud();
+    if (quiet) return Promise.resolve();
     return speakSeq(langsFor(lang).map((l) => ({ text: QUEST[key][l], lang: l })));
   }
   function nextStep() {
@@ -109,13 +113,13 @@ export function openStudio(root, { book, src, startPage = 0, progress, cat = '',
     if (m === 'pair') { setGuide(null); return tell(pending.length ? 'pairSecond' : found.size ? 'pairNext' : 'pairFirst'); }
     if (m === 'odd') {
       const r = vis.rows.findIndex((row, k) => !rowsDone.has(k) && row.odd != null); if (r < 0) return;
-      setGuide(O.filter((o) => o.row === r).map((o) => o.id), r); return tell(rowsDone.size ? 'oddNext' : 'oddRow');
+      setGuide(O.filter((o) => o.row === r).map((o) => o.id), r); return tell(rowsDone.size ? 'oddNext' : 'oddRow', rowsDone.size > 0);
     }
     if (m === 'color' || m === 'free') { setGuide(null); return tell(pickedColor ? (tool === 'draw' ? 'colorGoDraw' : 'colorGo') : 'tapColour'); }
     if (m === 'trace') { setGuide(null); return tell('traceGo'); }
     if (m === 'hunt' || m === 'missing') { setGuide(null); return tell('circleIt'); }
   }
-  const afterStep = async (pr) => { try { await pr; } catch {} await sleep(250); nextStep(); };
+  const afterStep = async (pr) => { try { await Promise.race([pr, sleep(900)]); } catch {} await sleep(120); nextStep(); };   // the next step starts after at most ~1 s: the praise keeps playing over it
   const prog = progress; // {done:{}, last, cert}
 
   /* ---------- DOM ---------- */
@@ -168,7 +172,7 @@ export function openStudio(root, { book, src, startPage = 0, progress, cat = '',
       h('button', { class: 'round sm', onclick: () => go(1) }, '▶')),
     h('button', { class: 'round', title: 'Read to me', onclick: () => repeatCurrent() }, icon('speaker')));
   const gameBtn = h('button', { class: 'gamebtn', title: 'Games', onclick: () => pickGame() }, h('span', {}, icon('game')), h('b', {}, settings.ui === 'ta' ? 'விளையாட்டு' : 'Games'));
-  const hud = h('div', { class: 's-hud' }, mascot, hudText, wordBtn, hudCount, gameBtn, langBtn, doneBtn);
+  const hud = h('div', { class: 's-hud' }, mascot, hudText, wordBtn, hudCount, gameBtn, langBtn);   // the green tick (Done) button is gone: pages finish by themselves when the work is really done
   const ui = h('div', { class: 'studio' }, top, hud, toolbar, wrap, palette);
   root.replaceChildren(ui);
 
@@ -185,8 +189,13 @@ export function openStudio(root, { book, src, startPage = 0, progress, cat = '',
 
   /* ---------- page loading ---------- */
   async function loadPage(i) {
-    const my = ++loadToken; readSeq++; readTaps = 0; flashBox = null; lesson = null; claudeInside = false; claudeProg = null; goodInk = 0; nearMask = null; okStrokes = 0; wboxes = []; wInk = []; clearInterval(wTimer); checks = 0; moreCount = 0; clearTimeout(checkTimer); lessonBar.replaceChildren(); claudeWait = claudeBase() !== null;
+    const my = ++loadToken; readSeq++; readTaps = 0; flashBox = null; lesson = null; claudeInside = false; claudeProg = null; goodInk = 0; nearMask = null; okStrokes = 0; wboxes = []; wInk = []; guide = null; traceSt = null; clearInterval(wTimer); checks = 0; moreCount = 0; clearTimeout(checkTimer); lessonBar.replaceChildren(); claudeWait = claudeBase() !== null;
     await saveLayers();
+    navDir = i >= pageIdx ? 1 : -1;
+    if (cat !== 'rhymes' && claudeBase() !== null) {   // a cover / contents / credits page Claude already knows about is never shown: the child only ever sees activity pages
+      const known = await store.get(planKey(i)); if (my !== loadToken) return;
+      if (known && known.activity === false && await skipInfoPage(i)) return;
+    }
     pageIdx = i; prog.last = i; onSaveProgress(prog);
     stage.classList.add('loading');
     stopSpeaking();
@@ -208,7 +217,9 @@ export function openStudio(root, { book, src, startPage = 0, progress, cat = '',
     vis = analyzeVisual(base, items);
     await restoreLayers(i);
     applyMode(classify(vis, items, '', { pending: !items.length }));
-    stage.classList.remove('loading');
+    recountPaint(); recountTrace();
+    if (i === 0 && cat !== 'rhymes' && claudeBase() !== null && !(await store.get(planKey(i)))) { clearTimeout(revealTimer); revealTimer = setTimeout(reveal, 60000); }   // page 1 is usually the cover: stay on the spinner until Claude has looked at it
+    else reveal();
     detectTextWord();
     fxDraw();
     introSpeak(false);
@@ -221,7 +232,7 @@ export function openStudio(root, { book, src, startPage = 0, progress, cat = '',
         items = res.items; looseItems = res.loose || [];
         const c = classify(vis, items, res.text);
         if (!interacted) applyMode(c);
-        else { info.lang = c.lang; if (['trace', 'color'].includes(c.mode)) info.mode = c.mode; updateHud(); }
+        else { info.lang = c.lang; if (['trace', 'color'].includes(c.mode)) info.mode = c.mode; recountTrace(); updateHud(); }
         info.ocr = true;
         await detectTextWord();
         if (!interacted) { if (!pageWord) introSpeak(false); if (labelsReady) onLabeled(); }
@@ -230,13 +241,14 @@ export function openStudio(root, { book, src, startPage = 0, progress, cat = '',
   }
 
   function applyMode(c) {
-    info = c; pairs = []; shadows = [];
+    info = c; pairs = []; shadows = []; guide = null;
     if (!items.length && !info.ocr) info.lang = settings.ui === 'ta' ? 'ta' : 'en';
     if (info.mode === 'hunt') { const p = findPairs(vis); if (p.length >= 2) { info.mode = 'pair'; } }
     if (info.mode === 'pair') { pairs = findPairs(vis); if (pairs.length < 1) info.mode = 'hunt'; }
     if (info.mode === 'shadow') { shadows = findShadows(vis); if (shadows.length < 2) info.mode = 'hunt'; }
     if ((info.mode === 'odd' || info.mode === 'hunt' || info.mode === 'missing') && vis.objects.length < 2) info.mode = vis.regions.length ? 'color' : 'trace';
     if (info.mode === 'color' && !sizable().length) info.mode = 'free';
+    recountTrace();
     applyUi();
   }
   function applyUi() {
@@ -244,7 +256,10 @@ export function openStudio(root, { book, src, startPage = 0, progress, cat = '',
     toolBtns.find.style.display = game ? '' : 'none';
     if (info.mode === 'trace' && !interacted) { sizeI = 0; if (color === '#ffffff') color = COLORS[0]; }
     toolBtns.fill.style.display = info.mode === 'trace' || info.mode === 'read' ? 'none' : '';
-    setTool(game ? 'find' : info.mode === 'trace' ? 'draw' : info.mode === 'read' ? 'hear' : 'fill', true);
+    const cover = !!info.cover || (cat === 'rhymes' && info.mode === 'read');   // cover pages and rhyme pages: only listen and sing, no drawing tools
+    toolbar.style.display = palette.style.display = cover ? 'none' : ''; starFill.parentElement.style.visibility = cover ? 'hidden' : '';
+    setTool(cover ? 'hear' : game ? 'find' : info.mode === 'trace' ? 'draw' : info.mode === 'read' ? 'hear' : 'fill', true);
+    if (cover) penbar.style.display = 'none';
     mascot.replaceChildren(rnd([0, 1, 2]) === 0 ? icon('owl') : avatar(rnd(['bear', 'dog', 'bunny', 'panda', 'cat'])));
     updateHud();
   }
@@ -292,7 +307,7 @@ export function openStudio(root, { book, src, startPage = 0, progress, cat = '',
   let notApprovedShown = false;
   async function claudeFetchPage(idx, base, textStr, silent) {
     const b = claudeBase(); if (b === null) return null;
-    const key = `cl5:${book.id}:${src.phys ? src.phys(idx) : idx}`; let r = await store.get(key); if (r) return r;
+    const key = planKey(idx); let r = await store.get(key); if (r) return r;
     const k = Math.min(1, 900 / base.width), c = document.createElement('canvas'); c.width = Math.round(base.width * k); c.height = Math.round(base.height * k);
     const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(base, 0, 0, c.width, c.height);
     const ctl = new AbortController(), to = setTimeout(() => ctl.abort(), 150000);
@@ -316,6 +331,21 @@ export function openStudio(root, { book, src, startPage = 0, progress, cat = '',
       try { const c = await src.render(i, 900), tx = (await src.text(i)).map((q) => q.str).join(' / '); await claudeFetchPage(i, c, tx, true); } catch {}
     }
   }
+  async function skipInfoPage(i) {   // jump to the next activity page in the direction the child was going (back at the start of the book: forwards)
+    prog.done[i] = Math.max(prog.done[i] || 0, 1); onSaveProgress(prog);
+    let n = i + navDir; if (n < 0 || n >= src.numPages) { navDir = -navDir; n = i + navDir; }
+    if (n < 0 || n >= src.numPages) return false;
+    chip('⏭️', false); await loadPage(n); return true;
+  }
+  async function infoPage(cl, lang, my) {
+    wboxes = []; wInk = []; guide = null; traceSt = null; clearInterval(wTimer); fxDraw();
+    applyMode({ mode: 'read', lang }); info.cover = true; info.lang = lang; applyUi();
+    const steps = (cl.lesson && Array.isArray(cl.lesson.steps) ? cl.lesson.steps : []).filter((q) => q && q.say && ['tell', 'tap', 'choose'].includes(q.type)).slice(0, 3);
+    if (steps.length) { lesson = { steps, i: 0 }; completed = false; updateHud(); runStep(); return; }
+    const says = [cl.summary].filter(Boolean).map(String);
+    prog.done[pageIdx] = Math.max(prog.done[pageIdx] || 0, 1); onSaveProgress(prog);
+    stepText = QUEST.rNextPage[lang]; updateHud(); if (my === loadToken) await speakSeq([{ text: QUEST.rNextPage[lang], lang }]);
+  }
   async function applyClaude(cl, my) {
     const iou = (a, b) => { const x = Math.max(0, Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x)), y = Math.max(0, Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y)), i = x * y; return i / (a.w * a.h + b.w * b.h - i || 1); };
     const used = new Set(), list = [];
@@ -325,7 +355,11 @@ export function openStudio(root, { book, src, startPage = 0, progress, cat = '',
       list.push({ id: bi, i: 5000 + k, p: 1, en: String(q.en || '').toLowerCase(), ta: q.ta || q.en, cat: '', cats: {}, alts: [], claude: true });
     });
     list.forEach((l) => labels.set(l.id, l)); labelsReady = true;
+    claudeOdd = false;
+    if (Array.isArray(cl.oddAnswers) && cl.oddAnswers.length) { vis.rows.forEach((row) => { row.odd = null; }); cl.oddAnswers.forEach((q) => { let bi = -1, bs = 0.1; vis.objects.forEach((o, i) => { const sc = iou(o, q); if (sc > bs) { bs = sc; bi = i; } }); if (bi >= 0 && vis.rows[vis.objects[bi].row]) vis.rows[vis.objects[bi].row].odd = bi; }); claudeOdd = true; }
+    if (info.mode === 'odd') preDoneRows();
     const lang = cl.lang === 'ta' ? 'ta' : 'en';
+    if (cl.activity === false && cat !== 'rhymes') { if (await skipInfoPage(pageIdx)) return; reveal(); await infoPage(cl, lang, my); return; }   // a cover / contents / credits page is skipped; only if it is the book's only page does it stay (with no tools)
     if (cl.ignoreInside) { claudeInside = true; updateHud(); }
     setupWriteBoxes(cl.writeBoxes, lang);
     if (cat === 'rhymes') { // Claude decides page by page: a rhyme is sung; a cover / name box / notes page gets a short friendly line and the book moves on by itself
@@ -341,7 +375,8 @@ export function openStudio(root, { book, src, startPage = 0, progress, cat = '',
       prog.done[pageIdx] = Math.max(prog.done[pageIdx] || 0, 1); onSaveProgress(prog);
       if (my === loadToken) { stepText = QUEST.rNextPage[lang]; updateHud(); await speakSeq([{ text: QUEST.rNextPage[lang], lang }]); } return;
     }
-    const steps = cl.mode === 'read' && cat === 'rhymes' ? [] : cl.lesson && Array.isArray(cl.lesson.steps) ? cl.lesson.steps.filter((q) => q && q.type && q.say) : [];
+    const gameMode = ['odd', 'pair', 'shadow', 'missing', 'hunt', 'quest'].includes(cl.mode);   // a game page plays by its own rules (tap the odd one…), never as a drawing page
+    const steps = gameMode || (cl.mode === 'read' && cat === 'rhymes') ? [] : cl.lesson && Array.isArray(cl.lesson.steps) ? cl.lesson.steps.filter((q) => q && q.type && q.say) : [];
     if (steps.length) {
       const m = ['color', 'trace', 'free', 'read'].includes(cl.mode) ? cl.mode : 'free';
       if (m !== info.mode) applyMode({ mode: m, lang }); info.lang = lang; lesson = { steps, i: 0 };
@@ -360,6 +395,7 @@ export function openStudio(root, { book, src, startPage = 0, progress, cat = '',
       const cl = await claudeAnalyze(base, my);
       if (my !== loadToken) return;
       claudeWait = false; stepText = '';
+      if (!cl || cl.activity !== false || cat === 'rhymes') reveal();
       if (cl) { await applyClaude(cl, my); return; }
       if (cat === 'rhymes' && textLines().length >= 3) { stepText = ''; if (info.mode !== 'read') applyMode({ mode: 'read', lang: isTamil(items.map((q) => q.str).join('')) ? 'ta' : 'en' }); readPage(my); return; }
       introSpeak(false);
@@ -488,7 +524,15 @@ export function openStudio(root, { book, src, startPage = 0, progress, cat = '',
     }
     updateHud();
   }
+  let claudeOdd = false;
+  function preDoneRows() {   // a row the book already did for the child ("the first row is done for you") counts as done from the start
+    if (!vis || !vis.rows.length) return;
+    const txt = items.map((q) => q.str).join(' ').toLowerCase();
+    if (/(first row|row 1)[^.]{0,40}(done|solved|circled)|done for you|\(done\)/.test(txt)) { rowsDone.add(0); const r0 = vis.rows[0]; if (r0 && r0.odd != null) found.add(r0.odd); updateHud(); }
+  }
   function computeOdd() {
+    if (claudeOdd) return;
+    setTimeout(preDoneRows, 0);
     vis.rows.forEach((row) => {
       row.odd = null; const items2 = row.items.filter((o) => labels.get(o.id)); if (items2.length < 3) return;
       const catOf = (o) => { const l = labels.get(o.id); const k = Object.keys(l.cats).sort((a, b) => l.cats[b] - l.cats[a])[0]; return l.cats[k] >= 0.2 ? k : null; };
@@ -564,16 +608,109 @@ export function openStudio(root, { book, src, startPage = 0, progress, cat = '',
     goodInk += pp.len; okStrokes++; if (okStrokes % 4 === 0) coach('good');
   }
 
+  /* ---------- tracing / writing pages: progress = how much of the printed guide really has the child's ink on it ---------- */
+  let guide = null, traceSt = null;
+  const TS = 4, ZONE_NEED = 0.7, ZONE_ALL = 0.88, BOX_NEED = 0.7, TR = 3;   // grid cell (canvas px); share of the guide that must be inked; how far (cells) ink may sit from the guide
+  function buildGuide() {
+    const gw = Math.ceil(cw / TS), gh = Math.ceil(ch / TS), N = gw * gh, dark = new Uint8Array(N), grey = new Uint8Array(N);
+    for (let y = 0; y < ch; y++) { const row = y * cw, gy = ((y / TS) | 0) * gw; for (let x = 0; x < cw; x++) { const l = baseLum[row + x]; if (l < 215) { const k = gy + ((x / TS) | 0); grey[k] = 1; if (l < 150) dark[k] = 1; } } }
+    const zone = Uint8Array.from(dark);
+    const cut = (x0, y0, x1, y1, a) => { const A = a || zone; for (let y = Math.max(0, Math.floor(y0 * gh)); y < Math.min(gh, Math.ceil(y1 * gh)); y++) for (let x = Math.max(0, Math.floor(x0 * gw)); x < Math.min(gw, Math.ceil(x1 * gw)); x++) A[y * gw + x] = 0; };
+    cut(0, 0, 1, 0.15); cut(0, 0.94, 1, 1); cut(0, 0, 0.05, 1); cut(0.95, 0, 1, 1);                      // header, footer, page border
+    for (const o of vis.objects || []) if (o.chroma > 22) cut(o.x - 0.01, o.y - 0.01, o.x + o.w + 0.01, o.y + o.h + 0.01);   // pictures
+    for (const it of items || []) if (it.str && it.str.trim()) cut(it.x - 0.005, it.y - 0.005, it.x + it.w + 0.005, it.y + it.h + 0.005);   // printed words
+    for (const b of wboxes) if (!b.big) cut(b.x - 0.01, b.y - 0.01, b.x + b.w + 0.01, b.y + b.h + 0.01);   // the writing boxes are measured on their own
+    const LONG = Math.round(gw * 0.22), kill = new Uint8Array(N);                                            // frames and ruled lines are long straight runs: letters are not
+    for (let y = 0; y < gh; y++) { let x = 0; while (x < gw) { if (!zone[y * gw + x]) { x++; continue; } let e = x; while (e < gw && zone[y * gw + e]) e++; if (e - x >= LONG) for (let k = x; k < e; k++) kill[y * gw + k] = 1; x = e; } }
+    for (let x = 0; x < gw; x++) { let y = 0; while (y < gh) { if (!zone[y * gw + x]) { y++; continue; } let e = y; while (e < gh && zone[e * gw + x]) e++; if (e - y >= LONG * 0.7) for (let k = y; k < e; k++) kill[k * gw + x] = 1; y = e; } }
+    for (let y = 0; y < gh; y++) for (let x = 0; x < gw; x++) if (kill[y * gw + x]) for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const yy = y + dy, xx = x + dx; if (yy >= 0 && yy < gh && xx >= 0 && xx < gw) zone[yy * gw + xx] = 0; }
+    let zn = 0; for (let i = 0; i < N; i++) zn += zone[i];
+    // the big-letter guide is only counted when it really is a dashed / dotted guide (lots of small dashes). A solid drawing, a caption or a frame is not something to trace, so a page like that is measured by its writing boxes alone.
+    let dashFrac = 0;
+    if (zn >= 40) {
+      const seen = new Uint8Array(N); let dash = 0;
+      for (let i0 = 0; i0 < N; i0++) { if (!zone[i0] || seen[i0]) continue; const st = [i0], comp = []; seen[i0] = 1; while (st.length) { const i = st.pop(); comp.push(i); const x = i % gw, y = (i / gw) | 0; for (const [j, ok] of [[i - 1, x > 0], [i + 1, x < gw - 1], [i - gw, y > 0], [i + gw, y < gh - 1], [i - gw - 1, x > 0 && y > 0], [i - gw + 1, x < gw - 1 && y > 0], [i + gw - 1, x > 0 && y < gh - 1], [i + gw + 1, x < gw - 1 && y < gh - 1]]) if (ok && zone[j] && !seen[j]) { seen[j] = 1; st.push(j); } } if (comp.length <= 120) dash += comp.length; }
+      dashFrac = dash / zn; if (dashFrac < 0.7) zn = 0;
+    }
+    let bigCells = null;   // the big dashed letter = the biggest cluster of dashes (not the Name / Date line, not a picture's outline)
+    if (zn >= 40 && wboxes.length) {
+      const R = 5, t1 = new Uint8Array(N), dil = new Uint8Array(N);
+      for (let y = 0; y < gh; y++) { let c = 0; for (let x = -R; x < gw; x++) { if (x + R < gw) c += zone[y * gw + x + R]; if (x - R - 1 >= 0) c -= zone[y * gw + x - R - 1]; if (x >= 0) t1[y * gw + x] = c > 0 ? 1 : 0; } }
+      for (let x = 0; x < gw; x++) { let c = 0; for (let y = -R; y < gh; y++) { if (y + R < gh) c += t1[(y + R) * gw + x]; if (y - R - 1 >= 0) c -= t1[(y - R - 1) * gw + x]; if (y >= 0) dil[y * gw + x] = c > 0 ? 1 : 0; } }
+      const lab = new Int32Array(N); let nl = 0; const cnt = [0];
+      for (let i0 = 0; i0 < N; i0++) { if (!dil[i0] || lab[i0]) continue; nl++; cnt[nl] = 0; const st = [i0]; lab[i0] = nl; while (st.length) { const i = st.pop(); if (zone[i]) cnt[nl]++; const x = i % gw, y = (i / gw) | 0; for (const [j, ok] of [[i - 1, x > 0], [i + 1, x < gw - 1], [i - gw, y > 0], [i + gw, y < gh - 1]]) if (ok && dil[j] && !lab[j]) { lab[j] = nl; st.push(j); } } }
+      let best = 1; for (let k = 2; k <= nl; k++) if (cnt[k] > cnt[best]) best = k;
+      bigCells = []; let x0 = gw, y0 = gh, x1 = 0, y1 = 0;
+      for (let i = 0; i < N; i++) if (zone[i] && lab[i] === best) { bigCells.push(i); const x = i % gw, y = (i / gw) | 0; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+      if (bigCells.length < 40) bigCells = null;
+      else if (!wboxes[0].big) {   // the big dashed letter is where the page starts: it becomes box 1, the practice boxes follow
+        const pad = 0.012, bx = Math.max(0, x0 / gw - pad), by = Math.max(0, y0 / gh - pad);
+        wboxes.unshift({ x: bx, y: by, w: Math.min(1, (x1 + 1) / gw + pad) - bx, h: Math.min(1, (y1 + 1) / gh + pad) - by, big: true }); wInk.unshift(0);
+        stepText = boxText(); fxDraw(); updateHud();
+      }
+    }
+    const boxes = wboxes.map((b) => {   // each writing box: its own printed (grey) letter, not counting the box's border
+      if (b.big && bigCells) return { big: true, huge: true, cells: bigCells, gc: bigCells.length };
+      const x0 = Math.floor(b.x * gw) + 3, y0 = Math.floor(b.y * gh) + 3, x1 = Math.ceil((b.x + b.w) * gw) - 3, y1 = Math.ceil((b.y + b.h) * gh) - 3, cells = []; let gc = 0;
+      for (let y = Math.max(0, y0); y < Math.min(gh, y1); y++) for (let x = Math.max(0, x0); x < Math.min(gw, x1); x++) if (grey[y * gw + x]) { cells.push(y * gw + x); gc++; }
+      return { x0, y0, x1, y1, cells, gc, huge: !!b.big };
+    });
+    guide = { gw, gh, N, zone, zn: wboxes.some((b) => b.big) ? 0 : zn, boxes, nb: wboxes.length, dashFrac };   // once the big letter is box 1 it is not counted twice
+  }
+  function recountTrace() {
+    if (!cw || !baseLum || !baseLum.length || !vis || !info || !(info.mode === 'trace' || wboxes.length)) { traceSt = null; return; }   // only tracing / writing pages need this
+    if (!guide || guide.nb !== wboxes.length) buildGuide();
+    const { gw, gh, N } = guide, d = ic.getImageData(0, 0, cw, ch).data, ink = new Uint8Array(N);
+    for (let y = 0; y < ch; y++) { const row = y * cw, gy = ((y / TS) | 0) * gw; for (let x = 0; x < cw; x++) if (d[(row + x) * 4 + 3] > 40) ink[gy + ((x / TS) | 0)] = 1; }
+    const tmp = new Uint8Array(N), near = new Uint8Array(N);   // ink spread by TR cells: "the pen went over / right next to this part of the guide"
+    for (let y = 0; y < gh; y++) { let c = 0; for (let x = -TR; x < gw; x++) { if (x + TR < gw) c += ink[y * gw + x + TR]; if (x - TR - 1 >= 0) c -= ink[y * gw + x - TR - 1]; if (x >= 0) tmp[y * gw + x] = c > 0 ? 1 : 0; } }
+    for (let x = 0; x < gw; x++) { let c = 0; for (let y = -TR; y < gh; y++) { if (y + TR < gh) c += tmp[(y + TR) * gw + x]; if (y - TR - 1 >= 0) c -= tmp[(y - TR - 1) * gw + x]; if (y >= 0) near[y * gw + x] = c > 0 ? 1 : 0; } }
+    let near5 = null;
+    if (guide.boxes.some((b) => b.huge)) {
+      const R = 5, t5 = new Uint8Array(N); near5 = new Uint8Array(N);
+      for (let y = 0; y < gh; y++) { let c = 0; for (let x = -R; x < gw; x++) { if (x + R < gw) c += ink[y * gw + x + R]; if (x - R - 1 >= 0) c -= ink[y * gw + x - R - 1]; if (x >= 0) t5[y * gw + x] = c > 0 ? 1 : 0; } }
+      for (let x = 0; x < gw; x++) { let c = 0; for (let y = -R; y < gh; y++) { if (y + R < gh) c += t5[(y + R) * gw + x]; if (y - R - 1 >= 0) c -= t5[(y - R - 1) * gw + x]; if (y >= 0) near5[y * gw + x] = c > 0 ? 1 : 0; } }
+    }
+    let zc = 0; if (guide.zn >= 40) for (let i = 0; i < N; i++) if (guide.zone[i] && near[i]) zc++;
+    const boxes = guide.boxes.map((b) => {
+      if (b.gc >= 10) { const nr = b.huge && near5 ? near5 : near; let c = 0; for (const k of b.cells) if (nr[k]) c++; const cov = c / b.gc, p = Math.min(1, cov / (b.huge ? ZONE_NEED * 0.8 : BOX_NEED)); return { cov, p: p >= 1 ? 1 : Math.min(0.95, p), done: p >= 1 }; }
+      let n = 0, mx0 = 1e9, my0 = 1e9, mx1 = -1, my1 = -1;   // a blank box: a real letter-sized piece of writing, not a straight line across it
+      for (let y = Math.max(0, b.y0); y < Math.min(gh, b.y1); y++) for (let x = Math.max(0, b.x0); x < Math.min(gw, b.x1); x++) if (ink[y * gw + x]) { n++; if (x < mx0) mx0 = x; if (x > mx1) mx1 = x; if (y < my0) my0 = y; if (y > my1) my1 = y; }
+      const bw = Math.max(1, b.x1 - b.x0), bh = Math.max(1, b.y1 - b.y0), p = n ? Math.min(1, n / (0.04 * bw * bh), (mx1 - mx0 + 1) / (0.3 * bw), (my1 - my0 + 1) / (0.3 * bh)) : 0;
+      return { cov: p, p: p >= 1 ? 1 : Math.min(0.95, p), done: p >= 1 };
+    });
+    traceSt = { zone: guide.zn >= 40 ? zc / guide.zn : null, boxes };
+  }
+  function traceRatio() {   // null = this page has nothing the app can measure
+    const st = traceSt; if (!st) return null; if (traceComplete()) return 1; const parts = [];
+    if (wboxes.length && st.boxes.length === wboxes.length) parts.push(st.boxes.reduce((a, b) => a + b.p, 0) / wboxes.length);
+    if (st.zone !== null) parts.push(Math.min(1, st.zone / ZONE_ALL));
+    return parts.length ? parts.reduce((a, b) => a + b, 0) / parts.length : null;
+  }
+  function traceComplete() {   // every writing box really written AND the big letter really traced (when the page has one): then the page is done, whatever step a lesson is on
+    const st = traceSt; if (!st || !(info.mode === 'trace' || wboxes.length > 0) || !((wboxes.length && st.boxes.length === wboxes.length) || st.zone !== null)) return false;
+    const boxesOk = !wboxes.length || (st.boxes.length === wboxes.length && st.boxes.every((b) => b.done));
+    return boxesOk && (st.zone === null || st.zone >= ZONE_ALL);
+  }
+  async function finishTraceNow() {
+    if (completed) return; completed = true; lesson = null; lessonBar.replaceChildren(); stepText = ''; claudeProg = 1; updateHud(); fxDraw(); confetti(60);
+    await sleep(700); finishPage();   // finishPage plays the celebration and the praise itself
+  }
+  const traceMeasured = () => (info.mode === 'trace' || wboxes.length > 0) && traceRatio() !== null;
+  const measuredRatio = () => (info.mode === 'color' || (info.mode === 'free' && sizable().length >= 1)) ? colourRatio() : traceMeasured() ? traceRatio() : null;   // null = nothing to count on this page
+  const measured = () => info.mode === 'color' || traceMeasured() || (info.mode === 'free' && sizable().length >= 1);   // the app itself can count how much of the page is done
+
   /* ---------- writing boxes: Claude shows exactly which boxes to write in, numbers them, and the page ends when the last one is filled ---------- */
-  const boxDone = (i) => wInk[i] >= Math.max(wboxes[i].w * cw, wboxes[i].h * ch) * 0.8;
+  const boxDone = (i) => !!(traceSt && traceSt.boxes[i] && traceSt.boxes[i].done);
   const wCount = () => wboxes.filter((_, i) => boxDone(i)).length;
   const wCur = () => wboxes.findIndex((_, i) => !boxDone(i));
-  const boxText = () => { const n = wCount(), N = wboxes.length, l = qlang(); return n >= N ? '' : l === 'ta' ? `${N} பெட்டிகளில் ${n + 1}-வது பெட்டியில் எழுது` : `Write in box ${n + 1} of ${N}`; };
+  const boxText = () => { const n = wCount(), N = wboxes.length, l = qlang(); if (n < N && wboxes[wCur()] && wboxes[wCur()].big) return l === 'ta' ? 'முதலில் பெரிய எழுத்தின் மேல் எழுது' : 'First trace the big letter'; return n >= N ? '' : l === 'ta' ? `${N} பெட்டிகளில் ${n + 1}-வது பெட்டியில் எழுது` : `Write in box ${n + 1} of ${N}`; };
   function setupWriteBoxes(raw, lang) {
     const wb = (Array.isArray(raw) ? raw : []).map((b) => ({ x: +b.x, y: +b.y, w: +b.w, h: +b.h })).filter((b) => b.w > 0.02 && b.h > 0.01 && b.w < 0.6 && b.h < 0.3 && b.x >= 0 && b.y >= 0 && b.x + b.w <= 1.02 && b.y + b.h <= 1.02).slice(0, 60);
+    for (const b of wb) { const ex = b.h * 0.22; b.y = Math.max(0, b.y - ex); b.h = Math.min(1 - b.y, b.h + 2 * ex); if (b.w * b.h > 0.035) b.big = true; }   // taller boxes; the biggest (the big letter to trace) is flagged
     if (wb.length < 2) return;
     const rows = []; for (const b of [...wb].sort((a, c) => a.y - c.y)) { const r = rows.find((q) => Math.abs(q.y - b.y) < Math.max(b.h, q.h) * 0.5); if (r) r.items.push(b); else rows.push({ y: b.y, h: b.h, items: [b] }); }
-    wboxes = rows.flatMap((r) => r.items.sort((a, c) => a.x - c.x)); wInk = wboxes.map(() => 0);
+    wboxes = rows.flatMap((r) => r.items.sort((a, c) => a.x - c.x)); wInk = wboxes.map(() => 0); guide = null; recountTrace();
     stepText = boxText(); updateHud(); fxDraw();
     clearInterval(wTimer); wTimer = setInterval(() => { if (!wboxes.length || !stage.isConnected) return clearInterval(wTimer); if (!ptr) fxDraw(); }, 140);
     const N = wboxes.length, my = loadToken;
@@ -585,13 +722,11 @@ export function openStudio(root, { book, src, startPage = 0, progress, cat = '',
       const a = pts[k - 1], b = pts[k], mx = (a.x + b.x) / (2 * cw), my = (a.y + b.y) / (2 * ch), i = wboxes.findIndex((q) => mx >= q.x - 0.004 && mx <= q.x + q.w + 0.004 && my >= q.y - 0.004 && my <= q.y + q.h + 0.004);
       if (i >= 0) wInk[i] += Math.hypot(b.x - a.x, b.y - a.y);
     }
-    const now = wCount(); if (now <= before) return;
+    recountTrace(); updateHud(); const now = wCount(); if (now <= before) return;
     const N = wboxes.length, left = N - now, l = qlang(); sfx.ding(); chip('✍️ ' + now + '/' + N);
-    if (left === 0 && claudeBase() !== null) { stepText = ''; updateHud(); fxDraw(); verifyDone(); return; }   // all boxes counted: Claude checks they really hold writing
     if (left === 0) {
-      completed = true; stepText = ''; updateHud(); fxDraw(); confetti(60);
-      speakSeq([{ text: l === 'ta' ? `அருமை! ${N} பெட்டிகளையும் முடித்துவிட்டாய்!` : `Wonderful! You filled all ${N} boxes!`, lang: l }], l, true).then(() => sleep(500)).then(() => { if (completed) finishPage(); });
-      return;
+      if (!traceComplete()) { stepText = l === 'ta' ? 'இப்போது பெரிய எழுத்தின் மேலும் எழுது!' : 'Now trace the big letter too!'; updateHud(); fxDraw(); return; }   // every box is done but the big letter is not
+      finishTraceNow(); return;
     }
     stepText = boxText(); updateHud(); fxDraw(); lastReact = 0;
     reactNow([{ text: l === 'ta' ? `${now}-வது பெட்டி முடிந்தது! இன்னும் ${left} மீதம்.` : `Box ${now} done! ${left} more to go.`, lang: l }], { action: 'finished writing in a box', boxNumber: now, boxesTotal: N, boxesLeft: left });
@@ -612,7 +747,7 @@ export function openStudio(root, { book, src, startPage = 0, progress, cat = '',
   }
   function have() {
     switch (info.mode) {
-      case 'color': case 'free': return [...filled].filter((id) => sizable().some((r) => r.id === id) || info.mode === 'free').length;
+      case 'color': case 'free': return sizable().filter((r) => areaOf[r.id] && (rcount[r.id] || 0) / areaOf[r.id] >= 0.8).length;
       case 'trace': return Math.min(1, inkLen / 3000);
       case 'pair': return found.size / 2;
       case 'shadow': return lines.length;
@@ -621,27 +756,29 @@ export function openStudio(root, { book, src, startPage = 0, progress, cat = '',
       default: return found.size;
     }
   }
-  function areaRatio() { // share of all colourable area that is coloured (brush strokes + fills)
+  function areaRatio() { // share of all colourable area that is REALLY coloured: counted from the painted pixels themselves (fills, brush, rainbow), never from "this shape was tapped"
     if (!vis) return 0;
-    const W = vis.regW, H = vis.regH; let tot = 0, got = 0;
-    for (const r of sizable()) { const a = areaOf[r.id] || r.frac * W * H; tot += a; got += filled.has(r.id) ? a : Math.min(a, rcount[r.id] || 0); }
+    let tot = 0, got = 0;
+    for (const r of sizable()) { const a = areaOf[r.id]; if (!a) continue; tot += a; got += Math.min(a, rcount[r.id] || 0); }
     return tot ? got / tot : 0;
   }
+  function colourRatio() { const r = Math.min(1, areaRatio() / 0.995); return maxHole > 3 ? Math.min(r, 0.99) : r; }   // 100%: every shape painted all the way. Any white patch bigger than ~6 px keeps the bar below full and the page open (edge pixels next to the outline are ignored)
   /** the bar and the finish line: while Claude is reachable, a colouring / tracing / writing page can only be finished by Claude's own check of the real work */
-  function ratio() { const r = rawRatio(); return manual() && info.mode !== 'color' && !lesson && !completed && claudeBase() !== null ? Math.min(r, 0.95) : r; }   // colouring is counted by the app itself (every bit of the letter is either coloured or not); tracing / writing need Claude's eyes
+  function ratio() { const r = rawRatio(); return manual() && info.mode !== 'color' && !lesson && !completed && claudeBase() !== null && !measured() ? Math.min(r, 0.95) : r; }   // colouring is counted by the app itself (every bit of the letter is either coloured or not); tracing / writing need Claude's eyes
   async function verifyDone() {
     if (checking || completed) return; clearTimeout(checkTimer); const lt = loadToken, r = await claudeCheck(true);
     if (r === 'more' && info.mode === 'color' && rawRatio() >= 1 && vetoes++ >= 1) { if (lt === loadToken && !completed) { completed = true; updateHud(); await sleep(900); finishPage(); } return; }   // the whole picture is coloured: Claude may ask once, not forever
     if (r === 'err' && lt === loadToken && !completed && rawRatio() >= 1 && canFinish()) { completed = true; updateHud(); await sleep(900); finishPage(); }   // Claude unreachable: the app's own count decides
   }
   function rawRatio() {
-    if (info.mode === 'color') return Math.min(1, areaRatio() / 0.93);   // the bar is the share of the page's colourable area that is really coloured: the whole letter / picture has to be filled
+    if (info.mode === 'color') return colourRatio();   // the bar is the share of the page's colourable area that is really coloured: the whole letter / picture has to be filled
     if (lesson) return Math.min(1, lesson.i / lesson.steps.length);
     if (info.mode === 'read') return Math.min(1, readTaps / 3);
+    if (info.mode !== 'color' && (info.mode === 'trace' || wboxes.length)) { const tr = traceRatio(); if (tr !== null) return tr; }   // measured from the real ink on the real guide
     if (wboxes.length && info.mode !== 'color') return wCount() / wboxes.length;
     if (info.mode === 'trace') return claudeProg !== null ? claudeProg : Math.min(0.85, goodInk / (cw * 5));   // only ink that stays on the letter counts, and only Claude's check can fill the bar
     if (info.mode === 'free' && claudeProg !== null && !sizable().length) return claudeProg;
-    if (info.mode === 'free') return Math.min(1, sizable().length >= 1 ? areaRatio() / 0.93 : Math.max(have() / need(), inkLen / 6000));
+    if (info.mode === 'free') return Math.min(1, sizable().length >= 1 ? colourRatio() : Math.max(have() / need(), inkLen / 6000));
     return Math.min(1, have() / need());
   }
   const manual = () => ['color', 'trace', 'free'].includes(info.mode);
@@ -665,13 +802,14 @@ export function openStudio(root, { book, src, startPage = 0, progress, cat = '',
     interacted = true; acts++; updateHud(); scheduleSave(); scheduleCheck();
     if (info.mode === 'color' && !completed && rawRatio() >= 1 && !canFinish()) { const w = Math.max(300, 4200 - (performance.now() - pageT0)), lt0 = loadToken; setTimeout(() => { if (lt0 === loadToken && !completed) afterAction(); }, w); return; }
     if (info.mode === 'color' && !completed && rawRatio() >= 1 && canFinish()) { completed = true; updateHud(); await sleep(900); finishPage(); return; }
+    if (traceMeasured() && !completed && traceComplete() && canFinish()) { finishTraceNow(); return; }   // the guide is really covered: the popup comes, even in the middle of a lesson
     if (manual()) { if (!nudged && ratio() >= 0.85 && info.mode !== 'color') { nudged = true; chip('✅ ' + (qlang() === 'ta' ? 'முடிந்ததும் ✅ தொடு!' : 'Tap ✅ when you are finished!')); tell('traceDone'); } return; }
     if (!completed && ratio() >= 1 && (!manual() || canFinish())) { completed = true; await sleep(450); finishPage(); }
   }
   async function onDone() {
     if (completed) return;
     if (!lesson && claudeBase() !== null && moreCount < 2) { const r = await claudeCheck(true); if (r === 'done') return; if (r === 'more') { moreCount++; return; } }
-    if (ratio() < 0.5) { sfx.oops(); chip('🖍️ ' + (qlang() === 'ta' ? 'இன்னும் கொஞ்சம் வண்ணம் தீட்டு!' : 'A little more first!'), false); speakSeq([{ text: QUEST.keep[qlang()], lang: qlang() }]); return; }
+    if (ratio() < (measured() ? 0.85 : 0.5)) { sfx.oops(); chip('🖍️ ' + (qlang() === 'ta' ? 'இன்னும் கொஞ்சம் வண்ணம் தீட்டு!' : 'A little more first!'), false); speakSeq([{ text: QUEST.keep[qlang()], lang: qlang() }]); return; }
     completed = true; finishPage();
   }
   async function finishPage() {
@@ -707,7 +845,7 @@ export function openStudio(root, { book, src, startPage = 0, progress, cat = '',
   }
   function resetPage() {
     pc.fillStyle = '#fff'; pc.fillRect(0, 0, cw, ch); ic.clearRect(0, 0, cw, ch);
-    inkLen = 0; filled = new Set(); found = new Set(); pending = []; rowsDone = new Set(); lines = []; history = []; completed = false; wrong = 0; cover = null; rcount = {}; quest.i = 0; wordDone = false; nudged = false; claudeProg = null; goodInk = 0; okStrokes = 0; wInk = wboxes.map(() => 0); if (wboxes.length) stepText = boxText();
+    inkLen = 0; filled = new Set(); found = new Set(); pending = []; rowsDone = new Set(); lines = []; history = []; completed = false; wrong = 0; cover = null; rcount = {}; quest.i = 0; wordDone = false; nudged = false; claudeProg = null; goodInk = 0; okStrokes = 0; wInk = wboxes.map(() => 0); recountPaint(); recountTrace(); if (wboxes.length) stepText = boxText();
     updateHud(); fxDraw(); scheduleSave(); if (lesson) { lesson.i = 0; lesson.done = false; runStep(); } else if (info.mode === 'quest') askTarget();
   }
 
@@ -746,7 +884,8 @@ export function openStudio(root, { book, src, startPage = 0, progress, cat = '',
     const s = history.pop(); if (s) reactNow([RK('rUndo')], { action: 'pressed undo' });
     if (!s) { if (interacted && ['color', 'free', 'trace'].includes(info.mode)) { resetPage(); sfx.pop(); chip('↩️ ' + (qlang() === 'ta' ? 'புதிதாக!' : 'Fresh page!')); } else chip('↩️', false); return; }
     for (const { l, d } of s) (l === 'paint' ? pc : ic).putImageData(d, 0, 0);
-    if (['color', 'free'].includes(info.mode)) { filled = new Set(); recountPaint(); }
+    if (['color', 'free'].includes(info.mode)) recountPaint();
+    recountTrace();
     const a = ic.getImageData(0, 0, cw, ch).data; let n = 0; for (let i = 3; i < a.length; i += 40) if (a[i] > 40) n++;
     inkLen = Math.min(inkLen, n * 10 / 6);
     sfx.pop(); updateHud(); fxDraw(); scheduleSave();
@@ -760,18 +899,31 @@ export function openStudio(root, { book, src, startPage = 0, progress, cat = '',
   }
   // after reopening a page: work out again which shapes are already coloured
   function recountPaint() {
-    if (!vis || !vis.regions) return;
+    if (!vis || !vis.regions || !cw) return;
     const W = vis.regW, H = vis.regH, d = pc.getImageData(0, 0, cw, ch).data, dk = ic.getImageData(0, 0, cw, ch).data;
     cover = new Uint8Array(W * H); rcount = {}; areaOf = {};
     const M = vis.regionMap, E = 2; // ignore the thin edge next to the outline: only the inside of a shape must be coloured
+    const aE = {}, cE = {}, aF = {}, cF = {};
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
       const idx = y * W + x, id = M[idx]; if (!id) continue;
-      if (x < E || y < E || x >= W - E || y >= H - E || M[idx - E] !== id || M[idx + E] !== id || M[idx - E * W] !== id || M[idx + E * W] !== id) continue;
-      areaOf[id] = (areaOf[id] || 0) + 1;
       const q = (Math.floor(((y + 0.5) / H) * ch) * cw + Math.floor(((x + 0.5) / W) * cw)) * 4;
-      if (d[q] < 245 || d[q + 1] < 245 || d[q + 2] < 245 || (dk[q + 3] > 40 && (dk[q] < 245 || dk[q + 1] < 245 || dk[q + 2] < 245))) { cover[idx] = 1; rcount[id] = (rcount[id] || 0) + 1; }
+      const got = d[q] < 245 || d[q + 1] < 245 || d[q + 2] < 245 || (dk[q + 3] > 40 && (dk[q] < 245 || dk[q + 1] < 245 || dk[q + 2] < 245));
+      aF[id] = (aF[id] || 0) + 1; if (got) cF[id] = (cF[id] || 0) + 1;
+      if (x < E || y < E || x >= W - E || y >= H - E || M[idx - E] !== id || M[idx + E] !== id || M[idx - E * W] !== id || M[idx + E * W] !== id) continue;
+      aE[id] = (aE[id] || 0) + 1; if (got) { cE[id] = (cE[id] || 0) + 1; cover[idx] = 1; } else cover[idx] = 2;
     }
-    for (const id in areaOf) if (areaOf[id] < 12 || rcount[id] / areaOf[id] >= 0.8) { if (areaOf[id] >= 12 || filled.has(+id)) filled.add(+id); }
+    for (const id in aF) { if ((aE[id] || 0) >= 12) { areaOf[id] = aE[id]; rcount[id] = cE[id] || 0; } else { areaOf[id] = aF[id]; rcount[id] = cF[id] || 0; } }
+    filled = new Set(); for (const id in areaOf) if (areaOf[id] && rcount[id] / areaOf[id] >= 0.8) filled.add(+id);
+    // the biggest connected patch of white still left inside a colourable shape: one visible white streak must stop a page from finishing even when the total looks high
+    const ok = new Set(sizable().map((r) => r.id)); maxHole = 0; holeTot = 0;
+    for (const id of ok) holeTot += areaOf[id] || 0;
+    const seen = new Uint8Array(W * H);
+    for (let i0 = 0; i0 < W * H; i0++) {
+      if (cover[i0] !== 2 || seen[i0] || !ok.has(M[i0])) continue;
+      let n = 0; const st = [i0]; seen[i0] = 1;
+      while (st.length) { const i = st.pop(); n++; const x = i % W, y = (i / W) | 0; for (const [j, g] of [[i - 1, x > 0], [i + 1, x < W - 1], [i - W, y > 0], [i + W, y < H - 1], [i - W - 1, x > 0 && y > 0], [i - W + 1, x < W - 1 && y > 0], [i + W - 1, x > 0 && y < H - 1], [i + W + 1, x < W - 1 && y < H - 1]]) if (g && cover[j] === 2 && !seen[j] && M[j] === M[i0]) { seen[j] = 1; st.push(j); } }
+      if (n > maxHole) maxHole = n;
+    }
   }
   async function restoreLayers(i) {
     try {
@@ -807,11 +959,7 @@ export function openStudio(root, { book, src, startPage = 0, progress, cat = '',
     const r = parseInt(hex.slice(1, 3), 16), g = parseInt(hex.slice(3, 5), 16), b = parseInt(hex.slice(5, 7), 16);
     for (let p = 0; p < N; p++) if (mask[p]) { d[p * 4] = r; d[p * 4 + 1] = g; d[p * 4 + 2] = b; d[p * 4 + 3] = 255; }
     pc.putImageData(id, 0, 0);
-    // progress: map to the coarse region id
-    const rx = Math.min(vis.regW - 1, Math.floor((sx / cw) * vis.regW)), ry = Math.min(vis.regH - 1, Math.floor((sy / ch) * vis.regH));
-    let rid = vis.regionMap[ry * vis.regW + rx];
-    if (!rid) for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1], [2, 2], [-2, -2]]) { const v = vis.regionMap[Math.max(0, Math.min(vis.regH - 1, ry + dy)) * vis.regW + Math.max(0, Math.min(vis.regW - 1, rx + dx))]; if (v) { rid = v; break; } }
-    if (rid && vis.regions.some((q) => q.id === rid)) filled.add(rid);
+    recountPaint();   // progress = what is really painted now (a fill that spills over several shapes counts for all of them)
     return true;
   }
 
@@ -819,7 +967,7 @@ export function openStudio(root, { book, src, startPage = 0, progress, cat = '',
   let ptr = null;
   const toXY = (e) => { const r = fxC.getBoundingClientRect(); return { x: ((e.clientX - r.left) / r.width) * cw, y: ((e.clientY - r.top) / r.height) * ch, sx: e.clientX, sy: e.clientY }; };
   fxC.addEventListener('pointerdown', (e) => {
-    e.preventDefault(); if (busy) return; fxC.setPointerCapture(e.pointerId);
+    e.preventDefault(); if (busy) return; if (info && (info.cover || (cat === 'rhymes' && info.mode === 'read')) && tool !== 'hear') setTool('hear', true); fxC.setPointerCapture(e.pointerId);
     const p = toXY(e); ptr = { pts: [p], len: 0, hue: Math.random() * 360, t0: performance.now() };
     if ((tool === 'draw' || tool === 'rainbow') && (info.mode === 'color' || (info.mode === 'free' && sizable().length >= 1)) && vis && vis.regions.length) {
       ptr.mask = buildMask(p.x, p.y);
@@ -827,7 +975,7 @@ export function openStudio(root, { book, src, startPage = 0, progress, cat = '',
     }
     if (tool === 'draw' || tool === 'rainbow' || tool === 'erase') {
       snap(tool === 'erase' ? ['ink', 'paint'] : ['ink']);
-      dot(p); if (tool !== 'erase') coverAt(p.x, p.y);
+      dot(p);
     }
   });
   fxC.addEventListener('pointermove', (e) => {
@@ -838,7 +986,7 @@ export function openStudio(root, { book, src, startPage = 0, progress, cat = '',
       const dd = Math.hypot(p.x - a.x, p.y - a.y); if (dd < 1.5) continue;
       ptr.pts.push(p); ptr.len += dd;
       if (ptr.skip) continue;
-      if (tool === 'draw' || tool === 'rainbow') { brushSeg(); coverAt(p.x, p.y); }
+      if (tool === 'draw' || tool === 'rainbow') { brushSeg(); liveRecount(); }
       else if (tool === 'erase') seg(a, p);
       else if (tool === 'find') fxDraw();
     }
@@ -846,9 +994,10 @@ export function openStudio(root, { book, src, startPage = 0, progress, cat = '',
   const end = (e) => {
     if (!ptr) return; const pp = ptr; ptr = null;
     const last = pp.pts[pp.pts.length - 1];
-    if (tool === 'fill' && pp.len < 14) { if (floodFill(pp.pts[0].x, pp.pts[0].y, color)) { sfx.splash(); sparkle(last.sx, last.sy, ['✨', '💦', '🌟']); reactFill(pp.pts[0]); afterAction(); } }
-    else if (tool === 'sticker' && pp.len < 14) { snap(['ink']); { const S = Math.round(cw * 0.13), im = stickImg(sticker); ic.drawImage(im, last.x - S / 2, last.y - S / 2, S, S); } inkLen += 700; sfx.pop(); reactNow([RK('rSticker')], { action: 'put a sticker on the page' }); sparkle(last.sx, last.sy); afterAction(); }
-    else if (tool === 'draw' || tool === 'rainbow' || tool === 'erase') { if (tool !== 'erase') brushEnd(); if (tool !== 'erase') { writeTally(pp.pts); judgeStroke(pp); } reactStroke(pp.len); inkLen += tool === 'erase' ? 0 : pp.len; if (tool !== 'erase' && ['color', 'free'].includes(info.mode)) recountPaint(); if (tool !== 'erase' && pp.len > 20 && Math.random() < 0.25) sparkle(last.sx, last.sy, ['✨', '⭐']); afterAction(); }
+    const tapMax = Math.max(14, (14 * cw) / Math.max(1, fxC.getBoundingClientRect().width));   // ~14 screen px of finger wobble still counts as a tap
+    if (tool === 'fill' && pp.len < tapMax) { if (floodFill(pp.pts[0].x, pp.pts[0].y, color)) { sfx.splash(); sparkle(last.sx, last.sy, ['✨', '💦', '🌟']); reactFill(pp.pts[0]); afterAction(); } }
+    else if (tool === 'sticker' && pp.len < tapMax) { snap(['ink']); { const S = Math.round(cw * 0.13), im = stickImg(sticker); ic.drawImage(im, last.x - S / 2, last.y - S / 2, S, S); } inkLen += 700; sfx.pop(); reactNow([RK('rSticker')], { action: 'put a sticker on the page' }); sparkle(last.sx, last.sy); afterAction(); }
+    else if (tool === 'draw' || tool === 'rainbow' || tool === 'erase') { if (tool !== 'erase') brushEnd(); if (tool !== 'erase') { writeTally(pp.pts); judgeStroke(pp); } reactStroke(pp.len); inkLen += tool === 'erase' ? 0 : pp.len; if (['color', 'free'].includes(info.mode)) recountPaint(); recountTrace(); if (tool !== 'erase' && pp.len > 20 && Math.random() < 0.25) sparkle(last.sx, last.sy, ['✨', '⭐']); afterAction(); }
     else if (tool === 'find') findGesture(pp);
     else if (tool === 'hear') hearAt(pp.pts[0]);
     fxDraw();
@@ -929,21 +1078,11 @@ export function openStudio(root, { book, src, startPage = 0, progress, cat = '',
     if (m) mergeMasked(bb);
   }
   function brushEnd() { const P = ptr ? ptr.pts : null; }
-  // brush strokes also count as colouring a region (when most of its area is covered)
-  function coverAt(x, y) {
-    if (!vis || !['color', 'free'].includes(info.mode) || color === '#ffffff') return;
-    const W = vis.regW, H = vis.regH;
-    if (!cover) { cover = new Uint8Array(W * H); rcount = {}; areaOf = {}; vis.regions.forEach((r) => (areaOf[r.id] = r.frac * W * H)); }
-    const cx = (x / cw) * W, cy = (y / ch) * H, rad = Math.max(1.5, (lw() / 2) * (W / cw));
-    for (let dy = -Math.ceil(rad); dy <= rad; dy++) for (let dx = -Math.ceil(rad); dx <= rad; dx++) {
-      if (dx * dx + dy * dy > rad * rad) continue;
-      const px = Math.round(cx + dx), py = Math.round(cy + dy); if (px < 0 || py < 0 || px >= W || py >= H) continue;
-      const idx = py * W + px, id = vis.regionMap[idx];
-      if (id && ptr && ptr.mask && ptr.mask.rid && id !== ptr.mask.rid) continue;
-      if (id && !cover[idx]) { cover[idx] = 1; rcount[id] = (rcount[id] || 0) + 1; }
-    }
+  let lastLive = 0, maxHole = 0, holeTot = 0;
+  function liveRecount() { // the yellow bar moves while the child paints, from the real pixels (throttled)
+    const n = performance.now(); if (n - lastLive < 350 || !['color', 'free'].includes(info.mode) || !vis) return;
+    lastLive = n; recountPaint(); updateHud();
   }
-
   /* ---------- find-game gestures ---------- */
   function inPoly(pt, poly) { let c = false; for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) { const a = poly[i], b = poly[j]; if ((a.y > pt.y) !== (b.y > pt.y) && pt.x < ((b.x - a.x) * (pt.y - a.y)) / (b.y - a.y) + a.x) c = !c; } return c; }
   function selectObjects(pp) {
@@ -1006,9 +1145,10 @@ export function openStudio(root, { book, src, startPage = 0, progress, cat = '',
     } else if (mode === 'odd') {
       const o = sel[0]; if (rowsDone.has(o.row)) return;
       const row = vis.rows[o.row];
-      if (row && row.odd != null && row.odd !== o.id) { wrong++; afterStep(oops(lang)); return; }
+      if (!row || row.odd == null || row.odd !== o.id) { wrong++; afterStep(oops(lang)); return; }
       rowsDone.add(o.row); found.add(o.id);
-      sfx.ding(); sparkle(last.sx, last.sy, ['🌟', '🧠', '✨']); chip('🧠 ' + (lang === 'ta' ? 'அருமை!' : 'Great thinking!'));
+      const hype = lang === 'ta' ? ['அருமை!', 'சூப்பர்!', 'புத்திசாலி!', 'கலக்கல்!', 'மேதை!'] : ['Great thinking!', 'You are on fire!', 'Super brain!', 'Unstoppable!', 'Genius!'], icons = ['🧠', '🔥', '🌟', '🚀', '👑'], k = (rowsDone.size - 1) % 5;
+      sfx.ding(); sparkle(last.sx, last.sy, ['🌟', '🧠', '✨', '🎈', '🦄']); confetti(40 + rowsDone.size * 15, { x: last.sx, y: last.sy }); chip(icons[k] + ' ' + hype[k] + (rowsDone.size > 1 ? '  ×' + rowsDone.size : ''));
       const lab = labels.get(o.id);
       afterStep(speakSeq(row && row.odd != null ? [{ text: QUEST.oddyes[lang], lang }, ...(lab && lab.p >= 0.5 ? [{ text: wordOf(lab), lang }] : [])] : [{ text: QUEST.smart[lang], lang }]));
       afterAction();
@@ -1038,16 +1178,17 @@ export function openStudio(root, { book, src, startPage = 0, progress, cat = '',
     lessonBar.replaceChildren(); updateHud(); setGuide(null);
     if (st.type === 'tap') setTool('hear', true); else if (tool === 'hear') setTool(info.mode === 'trace' ? 'draw' : 'fill', true);
     const sp = stepSpeak(st), my = loadToken;
-    if (st.type === 'tell') { await sp; if (my === loadToken && lesson) lessonBar.replaceChildren(lbtn(ta ? 'அடுத்து' : 'Next', () => lessonNext(false), 'go')); }
+    if (st.type === 'tell') { await sp; if (my === loadToken && lesson) { await sleep(500); if (my === loadToken && lesson) lessonNext(false); } }   // no Next button: the teacher just moves on
     else if (st.type === 'choose') {
       const opts = shuffle((st.options || []).slice(0, 4), true);   // the right answer is not always first
       lessonBar.replaceChildren(...opts.map((o) => lbtn(sayOf(o), (e) => { if (o.correct) { e.target.classList.add('ok'); lessonNext(); } else { e.target.classList.add('no'); wrong++; oops(qlang()); } })));
     }
     else if (st.type === 'tap') { /* handled in hearAt */ }
     else if (st.type === 'do') {
-      const ink0 = inkLen, fill0 = filled.size;
+      const ink0 = inkLen, fill0 = filled.size, m0 = measuredRatio();
       lessonBar.replaceChildren(lbtn(ta ? 'முடிந்தது' : "I'm done!", async (e) => {
-        const worked = inkLen - ink0 > cw * 0.4 || filled.size > fill0;
+        const m1 = measuredRatio();   // the page itself must show the work: more of the letter / guide really covered than when the step began
+        const worked = (inkLen - ink0 > cw * 0.4 || filled.size > fill0) && (m0 === null || m1 === null || m1 - m0 >= 0.03 || m1 >= 0.9);
         if (!worked) { wrong++; oops(qlang()); chip(ta ? 'முதலில் செய்து பார்!' : 'Try it first!', false); return; }
         const btn = e.currentTarget; btn.disabled = true;
         const r = await claudeCheck(true, true, sayOf(st.say));   // Claude looks at the real work before the lesson moves on
@@ -1088,7 +1229,7 @@ export function openStudio(root, { book, src, startPage = 0, progress, cat = '',
       if (step) { const sy = r.say && String(r.say[lang] || r.say.en || '').trim(); if (sy) speakSeq([{ text: sy, lang }], lang, true); return r.done ? 'done' : 'more'; }
       if (typeof r.progress === 'number') { claudeProg = Math.max(0, Math.min(r.done ? 1 : 0.95, r.progress / 100)); updateHud(); }   // the yellow bar now shows what Claude saw, not how much ink there is
       const say = r.say && String(r.say[lang] || r.say.en || '').trim();
-      if (r.done && ((!canFinish() && !manual) || (info.mode === 'color' && !step && rawRatio() < 0.9))) r.done = false;   // Claude cannot end a colouring page before the letter / picture is really filled   // too early: never finish a page the child has barely touched
+      if (r.done && ((!canFinish() && !manual) || (!step && measured() && rawRatio() < 0.9) || (!step && !measured() && (info.mode === 'trace' ? goodInk < cw * 2 : info.mode === 'free' && inkLen < cw * 3)))) r.done = false;   // Claude's 'done' never beats the page: measurable pages need the real coverage, the rest need real writing   // Claude cannot end a colouring page before the letter / picture is really filled   // too early: never finish a page the child has barely touched
       if (r.done) { completed = true; claudeProg = 1; updateHud(); await sleep(900); if (say) { stepText = say; updateHud(); await speakSeq([{ text: say, lang }], lang, true); } if (lt === loadToken) finishPage(); return 'done'; }
       if (say && (manual || (!ptr && performance.now() - lastCoach > 2500))) { stepText = say; updateHud(); speakSeq([{ text: say, lang }], lang, true); }
       return 'more';
@@ -1144,7 +1285,8 @@ export function openStudio(root, { book, src, startPage = 0, progress, cat = '',
     const id = ++readSeq, ql = qlang(); let L;
     if (sung && sung.length) { // lines chosen by Claude; find each one on the page so it can be highlighted
       const tl = textLines(), tok = (x) => new Set(x.toLowerCase().replace(/[^\p{L}\p{M}\s]/gu, ' ').split(/\s+/).filter(Boolean));
-      L = sung.map((str) => { const A = tok(str); let best = null, bs = 0.45; for (const l of tl) { const B = tok(l.str), n = [...A].filter((w) => B.has(w)).length / Math.max(1, Math.min(A.size, B.size)); if (n > bs) { bs = n; best = l; } } return best ? { ...best, str } : { str, x: 0, y: 0, w: 0, h: 0 }; });
+      const usedL = new Set();   // every sung line gets its OWN line on the page, so the orange box never goes missing or doubles up
+      L = sung.map((str, k) => { const A = tok(str); let best = null, bs = 0.3; for (const l of tl) { if (usedL.has(l)) continue; const B = tok(l.str), n = [...A].filter((w) => B.has(w)).length / Math.max(1, Math.min(A.size, B.size)); if (n > bs) { bs = n; best = l; } } if (!best && tl.length === sung.length && !usedL.has(tl[k])) best = tl[k]; if (best) usedL.add(best); return best ? { ...best, str } : { str, x: 0, y: 0, w: 0, h: 0 }; });
     } else L = textLines().filter((l) => l.w * l.h > 0 && !isHeading(l.str));
     const alive = () => id === readSeq && my === loadToken;
     const lang = (l) => (isTamil(l.str) ? 'ta' : 'en');
@@ -1156,7 +1298,7 @@ export function openStudio(root, { book, src, startPage = 0, progress, cat = '',
     preloadSing(items4.slice(3), 120000);                                                  // ... the rest is made while the first lines are sung
     stepText = ''; updateHud(); if (!alive()) { micClose(); return; }
     const sing = async (l, i) => {
-      flashBox = l.w * l.h > 0 ? { ...l, t: performance.now() } : null; fxDraw();
+      if (l.w * l.h > 0) flashBox = { ...l, t: performance.now() }; fxDraw();   // a line the page can't place keeps the last box instead of hiding it
       const t0 = performance.now(), beat = startBeat(); let ok = false;
       try { ok = await singLine(l.str, lang(l), i); if (!ok) await speak(l.str, lang(l)); } finally { beat(); }
       if (performance.now() - t0 < 700) await sleep(700 - (performance.now() - t0));

@@ -5,6 +5,7 @@ import { QUEST } from './phrases.js';
 import { sfx, confetti, chip, celebrate } from './fx.js';
 import { openSource } from './source.js';
 import { openStudio } from './studio.js';
+import { shelfActivities, openActivity } from './activities.js';
 import { icon } from './icons.js';
 import { setPhoto, hasPhoto, avatar, kid, piece, AVATAR_KEYS, avatarKey, THEME_ART } from './art.js';
 
@@ -129,7 +130,8 @@ async function home(cat) {
   if (studio) { studio.destroy(); studio = null; }
   setTimeout(refileGuessed, 4000);
   stopSpeaking();
-  const books = [...BUILTIN, ...(await store.books()).sort((a, b) => b.added - a.added)];
+  const hiddenB = (await store.get('hiddenBuiltin')) || [];
+  const books = [...BUILTIN.filter((b) => !hiddenB.includes(b.id)), ...(await store.books()).sort((a, b) => b.added - a.added)];
   const prog = {}; let totalStars = 0;
   for (const b of books) { prog[b.id] = await getProg(b.id); totalStars += Object.values(prog[b.id].done).reduce((s, v) => s + v, 0); }
   const ta = settings.ui === 'ta';
@@ -180,13 +182,21 @@ async function home(cat) {
         img,
         h('div', { class: 'tile-foot' },
           h('div', { class: 'tile-title' }, b.title),
-          h('div', { class: 'tile-meta' }, h('span', { class: 'pgs' }, ''), h('span', { class: 'stars' }, '')),
+          h('div', { class: 'tile-meta' }, h('span', { class: 'pgs' }, ''), h('span', { class: 'stars' }, ''), b.cls ? h('span', { class: 'cls-chip' }, optLabel(CLASSES.find((x) => x[0] === b.cls) || ['', b.cls, b.cls])) : null),
           h('div', { class: 'bar' }, h('div', { class: 'barfill' }))),
         h('span', { class: 'tile-go' }, icon('chev')),
         pr.cert ? h('button', { class: 'tile-x', title: t('cert'), onclick: (e) => { e.stopPropagation(); showCertificate(b, pr); } }, icon('cup')) : null,
-        !b.builtin ? h('button', { class: 'tile-x del', title: t('delete'), onclick: (e) => { e.stopPropagation(); delBook(b); } }, icon('close')) : null);
+        h('button', { class: 'tile-x del', title: t('delete'), onclick: (e) => { e.stopPropagation(); delBook(b); } }, icon('close')),
+        h('button', { class: 'tile-x dl', title: ta ? 'பதிவிறக்கு' : 'Download', onclick: (e) => { e.stopPropagation(); downloadBook(b); } }, dlIco()),
+        !b.builtin ? h('button', { class: 'tile-x ed', title: ta ? 'விவரங்கள்' : 'Details', onclick: (e) => { e.stopPropagation(); bookDetails(b, false); } }, icon('pencil')) : null);
       items.push(card); cards.push({ b, card, pr, img });
     });
+    // the app's own playable activities for this shelf (letters, counting, memory…) sit beside the books
+    const acts = await shelfActivities(cat).catch(() => []);
+    acts.forEach((x) => items.push(h('div', { class: 'tile', style: `--c:${CAT[cat][3]}`, role: 'button', onclick: () => { sfx.pop(); openActivity(x.c, x.a, () => home(cat), acts); } },
+      h('img', { class: 'tile-art cover', src: `art/c_${cat}.jpg`, alt: '' }),
+      h('div', { class: 'tile-foot' }, h('div', { class: 'tile-title' }, x.title), h('div', { class: 'tile-meta' }, [1, 2, 3].map((i) => h('span', { class: 'a-mini' + (i <= x.p.best ? ' on' : '') }, icon('star'))))),
+      h('span', { class: 'tile-go' }, icon('chev')))));
     (async () => { // real cover, page counts and stars fill in one by one
       for (const { b, card, pr, img } of cards) {
         try {
@@ -214,7 +224,6 @@ async function home(cat) {
   root.replaceChildren(h('div', { class: 'home2' + (cat ? ' incat' : '') },
     h('nav', { class: 'side' },
       nav('home', ta ? 'முகப்பு' : 'Home', () => home(), !cat),
-      nav('learn', ta ? 'கற்க' : 'Learn', async () => { const last = books.find((b) => prog[b.id].last > 0) || books[0]; openBook(last); }),
       nav('star', ta ? 'பரிசுகள்' : 'Rewards', () => rewardsDialog(books, prog, totalStars)),
       nav('gear', ta ? 'அமைப்பு' : 'Settings', () => settingsDialog(false)),
       nav('plus', ta ? 'சேர்' : 'Add', () => fileInput.click())),
@@ -254,13 +263,52 @@ async function rewardsDialog(books, prog, totalStars) {
   draw(); document.body.append(ov);
 }
 
+
+/* ---------- my books: download the original file, and the parent's details (class, subject, language) ---------- */
+const CLASSES = [['lkg', 'LKG', 'எல்.கே.ஜி'], ['ukg', 'UKG', 'யூ.கே.ஜி'], ['c1', '1st Standard', '1ம் வகுப்பு'], ['c2', '2nd Standard', '2ம் வகுப்பு']];
+const SUBJECTS = [['tamil', 'Tamil', 'தமிழ்'], ['english', 'English', 'ஆங்கிலம்'], ['maths', 'Mathematics', 'கணிதம்'], ['drawing', 'Drawing', 'வரைதல்'], ['evs', 'EVS / Science', 'சுற்றுச்சூழல்'], ['rhymes', 'Rhymes & Songs', 'பாடல்கள்'], ['stories', 'Stories', 'கதைகள்'], ['other', 'Other', 'மற்றவை']];
+const LANGS = [['ta', 'Tamil', 'தமிழ்'], ['en', 'English', 'ஆங்கிலம்'], ['both', 'Both', 'இரண்டும்']];
+const optLabel = (x) => (settings.ui === 'ta' ? x[2] : x[1]);
+const dlIco = () => { const d = document.createElement('span'); d.className = 'ico'; d.innerHTML = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#2d4a7a" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 11l5 5 5-5M5 21h14"/></svg>'; return d; };
+async function downloadBook(b) {   // the ORIGINAL uploaded file, untouched, with a readable file name
+  const ta = settings.ui === 'ta';
+  try {
+    let blobs = b.blob ? [b.blob] : b.blobs ? b.blobs : [];
+    if (!blobs.length && b.url) { const r = await fetch(b.url); if (!r.ok) throw new Error('http ' + r.status); blobs = [await r.blob()]; }
+    if (!blobs.length) throw new Error('no file');
+    const base = String(b.title || 'book').replace(/[\\/:*?"<>|…]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 80) || 'book';
+    blobs.forEach((bl, i) => {
+      const ext = b.kind === 'img' ? (bl.type.split('/')[1] || 'jpg').replace('jpeg', 'jpg') : 'pdf', a = document.createElement('a');
+      a.href = URL.createObjectURL(bl); a.download = base + (blobs.length > 1 ? ' ' + (i + 1) : '') + '.' + ext; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+    });
+    chip('⬇ ' + (ta ? 'பதிவிறக்கம் தொடங்கியது' : 'Download started'));
+  } catch (e) { console.error(e); chip('😕 ' + (ta ? 'இந்தப் புத்தகத்தைப் பதிவிறக்க முடியவில்லை' : 'Could not download this book'), false); }
+}
+function bookDetails(b, firstTime) {   // the parent chooses the class / subject / language (never guessed silently)
+  const ta = settings.ui === 'ta', title = h('input', { class: 'inp', value: b.title || '' });
+  const sel = (opts, val, none) => h('select', { class: 'inp sel' }, h('option', { value: '' }, none), ...opts.map((o) => h('option', { value: o[0], selected: o[0] === val }, optLabel(o))));
+  const cl = sel(CLASSES, b.cls, ta ? '— வகுப்பைத் தேர்ந்தெடு —' : '— choose a class —'), sub = sel(SUBJECTS, b.subject, ta ? '— பாடம் —' : '— choose a subject —'), lg = sel(LANGS, b.lang, ta ? '— மொழி —' : '— language —');
+  const shelfSel = h('select', { class: 'inp sel' }, ...CATS.map((c) => h('option', { value: c[0], selected: c[0] === catOf(b) }, ta ? c[2] : c[1])));
+  const ov = h('div', { class: 'overlay' }, h('div', { class: 'popup form' },
+    h('h2', {}, firstTime ? (ta ? 'புத்தகத்தைப் பற்றி சொல்லுங்கள்' : 'Tell us about this book') : (ta ? 'புத்தக விவரங்கள்' : 'Book details')),
+    h('div', { class: 'form-body' }, h('label', {}, ta ? 'பெயர்' : 'Title'), title, h('label', {}, ta ? 'வகுப்பு' : 'Class'), cl, h('label', {}, ta ? 'பாடம்' : 'Subject'), sub, h('label', {}, ta ? 'மொழி' : 'Language'), lg, h('label', {}, ta ? 'அலமாரி' : 'Shelf'), shelfSel),
+    h('div', { class: 'popup-btns' },
+      h('button', { class: 'btn alt', onclick: () => ov.remove() }, firstTime ? (ta ? 'பிறகு' : 'Later') : icon('close')),
+      h('button', { class: 'btn go', onclick: async () => {
+        b.title = title.value.trim() || b.title; b.cls = cl.value || ''; b.subject = sub.value || ''; b.lang = lg.value || b.lang || '';
+        if (shelfSel.value !== catOf(b)) { b.cat = shelfSel.value; b.catGuess = false; b.catDone = true; }
+        await store.putBook(b); ov.remove(); home(catOf(b));
+      } }, icon('tick')))));
+  document.body.append(ov);
+}
+
 /* ---------- upload ---------- */
 async function handleFiles(files) {
   if (!files.length) return;
   const pdfs = files.filter((f) => /pdf$/i.test(f.type) || /\.pdf$/i.test(f.name));
   const imgs = files.filter((f) => /^image\//.test(f.type));
   if (!pdfs.length && !imgs.length) { chip(t('onlyPdf'), false); return; }
-  const loader = h('div', { class: 'overlay' }, h('div', { class: 'popup' }, h('div', { class: 'popup-mascot spin' }, piece('star')), h('h2', {}, t('magic'))));
+  const loader = kidLoader(t('magic'), ['star', 'rocket', 'balloon', 'flower', 'star']);
   document.body.append(loader);
   speak(QUEST.magic[settings.ui], settings.ui);
   try {
@@ -282,6 +330,7 @@ async function handleFiles(files) {
     if (made.length) await shelfMoment(made[0]);            // Claude puts the book on its shelf (you see it fly there and hear which shelf)
     await home(made.length ? catOf(made[0]) : undefined);
     chip('🎉 ' + (settings.ui === 'ta' ? 'புத்தகம் தயார்!' : 'Your book is ready!'));
+    if (made.length) bookDetails(made[0], true);
     speakSeq([{ text: QUEST.rLetsPlay[settings.ui], lang: settings.ui }]);
     if (dupes.length) dupeDialog(dupes[0]);
   } catch (e) {
@@ -405,7 +454,9 @@ const prettify = (n) => n.replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ').replace
 
 async function delBook(b) {
   if (!confirm(t('confirmDel') + '\n' + b.title)) return;
-  await store.delBook(b.id); await store.del(progKey(b.id)); await store.del('meta:' + b.id); home();
+  if (b.builtin) { const hd = (await store.get('hiddenBuiltin')) || []; if (!hd.includes(b.id)) hd.push(b.id); await store.set('hiddenBuiltin', hd); }
+  else await store.delBook(b.id);
+  await store.del(progKey(b.id)); await store.del('meta:' + b.id); home();
 }
 
 /* No Claude to ask? Skip the front pages (cover, "this book belongs to", notes, contents) by reading their text; a picture-only page is never skipped blindly. */
@@ -422,9 +473,19 @@ async function localRhymeStart(src) {
   return 0;
 }
 
+
+/** a playful loading card: bouncing pictures, floating shapes and a shimmering bar (instead of one plain spinning icon) */
+function kidLoader(text, set = ['balloon', 'star', 'flower', 'heart', 'cloud']) {
+  const float = ['star', 'heart', 'bubble', 'flower', 'balloon', 'star'];
+  const floaters = float.map((k, i) => h('span', { class: 'kl-float', style: `left:${6 + i * 16}%;animation-delay:${(i * 0.6).toFixed(1)}s` }, piece(k)));
+  return h('div', { class: 'overlay' }, h('div', { class: 'popup kl' }, ...floaters,
+    h('div', { class: 'kl-row' }, ...set.map((k, i) => h('span', { class: 'kl-pic', style: `animation-delay:${(i * 0.18).toFixed(2)}s` }, piece(k)))),
+    h('h2', {}, text), h('div', { class: 'kl-bar' }, h('i', {}))));
+}
+
 /* ---------- open a book ---------- */
 async function openBook(b) {
-  const loader = h('div', { class: 'overlay' }, h('div', { class: 'popup' }, h('div', { class: 'popup-mascot spin' }, icon('learn')), h('h2', {}, t('loading'))));
+  const loader = kidLoader(t('loading'), catOf(b) === 'rhymes' ? ['star', 'cloud', 'heart', 'flower', 'star'] : ['balloon', 'flower', 'star', 'heart', 'cloud']);
   document.body.append(loader);
   try {
     let src = await openSource(b);

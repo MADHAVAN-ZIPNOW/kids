@@ -1,0 +1,28 @@
+<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Story videos</title>
+<style>body{font:15px system-ui;margin:0;background:#fff8e8;color:#2b3a67}main{max-width:900px;margin:auto;padding:16px}h1{margin:.2em 0}h2{margin-top:1.4em}
+.row{background:#fff;border-radius:14px;padding:10px 12px;margin:8px 0;box-shadow:0 3px 0 #e6d3a8;display:grid;gap:6px}.row p{margin:0}code{background:#f3ead4;padding:1px 6px;border-radius:6px}
+button,label.up{border:0;border-radius:99px;padding:8px 14px;font-weight:700;background:#3bbf6b;color:#fff;cursor:pointer;font-size:14px}label.up{background:#6b7bd6}.ok{color:#168a3d;font-weight:700}.no{color:#b45309}
+.drop{border:2px dashed #b9a56a;border-radius:12px;padding:8px;text-align:center}.drop.on{background:#fff3c4}</style></head><body><main>
+<h1>Story videos</h1>
+<p><b>1.</b> Open <a href="https://gemini.google.com" target="_blank">gemini.google.com</a> and choose the video option. <b>2.</b> Press <b>Copy prompt</b> below and paste it there. <b>3.</b> Download the clip and drop it on its box (or press Choose file). It is saved as the right file name and the story plays it at once. Keep the same character in all 5 clips of a story.</p>
+<p class="no">This page works only on the computer that runs the app (localhost).</p><div id="list">Loading…</div></main>
+<script>
+(async()=>{
+  const md=await (await fetch('../art/story/PROMPTS.md')).text(), style=(md.match(/\*\*Style line to add to every prompt:\*\* (.+)/)||[])[1]||'';
+  const box=document.getElementById('list'); box.textContent=''; let ch='';
+  for(const line of md.split('\n')){
+    let m=line.match(/^## (.+?)\s+\(files/); if(m){const h=document.createElement('h2');h.textContent=m[1];box.append(h);continue}
+    m=line.match(/^\*\*Keep the same character in all 5 clips:\*\* (.+)\.$/); if(m){ch=m[1];const p=document.createElement('p');p.innerHTML='Character: <b></b>';p.lastChild.textContent=ch;box.append(p);continue}
+    m=line.match(/^\d\. `([\w-]+)\.mp4` — (.+)/); if(!m) continue;
+    const name=m[1], prompt=`${m[2]} Character: ${ch}. ${style}`, row=document.createElement('div'); row.className='row';
+    row.innerHTML=`<p><code>${name}.mp4</code> <span class="st"></span></p><p class="pr"></p><div class="drop">Drop the video here or <label class="up">Choose file<input type="file" accept="video/*,image/*" hidden></label> <button class="cp">Copy prompt</button></div>`;
+    row.querySelector('.pr').textContent=m[2]; const st=row.querySelector('.st');
+    const check=async()=>{let ok=false;for(const e of ['mp4','jpg']){const r=await fetch(`../art/story/${name}.${e}`,{method:'HEAD',cache:'no-store'}).catch(()=>null);if(r&&r.ok&&/(video|image)/.test(r.headers.get('content-type')||'')){ok=true;break}}st.textContent=ok?'— done':'— not added yet';st.className='st '+(ok?'ok':'no')};
+    const send=async f=>{if(!f)return;st.textContent='— saving…';const r=await fetch(`../api/story-clip?name=${name}&ext=${/image/.test(f.type)?'jpg':'mp4'}`,{method:'POST',body:f});st.textContent=r.ok?'— saved':'— could not save ('+r.status+')';check()};
+    row.querySelector('.cp').onclick=async e=>{await navigator.clipboard.writeText(prompt);e.target.textContent='Copied';setTimeout(()=>e.target.textContent='Copy prompt',1500)};
+    row.querySelector('input').onchange=e=>send(e.target.files[0]);
+    const dz=row.querySelector('.drop');dz.ondragover=e=>{e.preventDefault();dz.classList.add('on')};dz.ondragleave=()=>dz.classList.remove('on');dz.ondrop=e=>{e.preventDefault();dz.classList.remove('on');send(e.dataTransfer.files[0])};
+    box.append(row); check();
+  }
+})();
+</script></body></html>

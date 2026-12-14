@@ -1,0 +1,2164 @@
+{
+ "stories": [
+  {
+   "id": "crow",
+   "lang": "en",
+   "title": "The Thirsty Crow",
+   "pages": [
+    {
+     "text": "Once upon a time, on a super hot summer day, there was a little black crow. Oh, it was so, so thirsty! Her tummy went grumble, and her throat went dry, dry, dry.",
+     "scene": {
+      "bg": "#ffe9b8",
+      "ground": "#86d36b",
+      "items": [
+       [
+        "sun",
+        118,
+        2,
+        36
+       ],
+       [
+        "bird",
+        34,
+        24,
+        40,
+        "#1f2937"
+       ],
+       [
+        "tree",
+        4,
+        34,
+        44
+       ]
+      ]
+     },
+     "media": {
+      "k": "crow",
+      "video": "art/video/crow.webm",
+      "credit": "Video: The Nature Box · CC BY-SA 4.0 · Wikimedia Commons"
+     }
+    },
+    {
+     "text": "So she flapped her wings, flap flap flap, and flew here and there, looking for water. Where is the water? Where is the water? And then, guess what she saw? A big round pot under a tree!",
+     "scene": {
+      "bg": "#cfeaff",
+      "ground": "#86d36b",
+      "items": [
+       [
+        "tree",
+        96,
+        22,
+        56
+       ],
+       [
+        "pot",
+        64,
+        48,
+        30
+       ],
+       [
+        "bird",
+        20,
+        14,
+        40,
+        "#1f2937"
+       ]
+      ]
+     },
+     "media": {
+      "k": "crow",
+      "video": "art/video/crow.webm",
+      "credit": "Video: The Nature Box · CC BY-SA 4.0 · Wikimedia Commons"
+     }
+    },
+    {
+     "text": "She peeped inside, and oh dear! There was only a tiny bit of water, way down at the bottom. She stretched her neck, and stretched, and stretched. But her beak could not reach it. Poor little crow!",
+     "scene": {
+      "bg": "#cfeaff",
+      "ground": "#86d36b",
+      "items": [
+       [
+        "tree",
+        4,
+        30,
+        44
+       ],
+       [
+        "pot",
+        56,
+        22,
+        64
+       ],
+       [
+        "bird",
+        108,
+        30,
+        38,
+        "#1f2937"
+       ]
+      ]
+     },
+     "media": {
+      "k": "crow",
+      "video": "art/video/crow.webm",
+      "credit": "Video: The Nature Box · CC BY-SA 4.0 · Wikimedia Commons"
+     }
+    },
+    {
+     "text": "Then she thought, hmm, hmm, hmm. And, ting! She got a clever idea! She picked up a little pebble, and plop! She dropped it in the pot. Then another pebble, plop! And another, plop, plop, plop!",
+     "scene": {
+      "bg": "#d8f0ff",
+      "ground": "#86d36b",
+      "items": [
+       [
+        "sun",
+        4,
+        4,
+        28
+       ],
+       [
+        "pot",
+        54,
+        22,
+        64
+       ],
+       [
+        "pebbles",
+        116,
+        56,
+        26
+       ],
+       [
+        "bird",
+        100,
+        12,
+        38,
+        "#1f2937"
+       ]
+      ]
+     },
+     "media": {
+      "k": "crow",
+      "video": "art/video/crow.webm",
+      "credit": "Video: The Nature Box · CC BY-SA 4.0 · Wikimedia Commons"
+     }
+    },
+    {
+     "text": "And guess what? The water came up, and up, and up! The crow bent down and sip, sip, sip, she drank it all. Aaah! So happy! And that is how a clever little crow got her water. The end!",
+     "scene": {
+      "bg": "#d6f5d6",
+      "ground": "#86d36b",
+      "items": [
+       [
+        "sun",
+        122,
+        2,
+        32
+       ],
+       [
+        "pot",
+        52,
+        22,
+        64
+       ],
+       [
+        "bird",
+        108,
+        36,
+        38,
+        "#1f2937"
+       ],
+       [
+        "flower",
+        14,
+        58,
+        22
+       ],
+       [
+        "flower",
+        132,
+        62,
+        20
+       ]
+      ]
+     },
+     "media": {
+      "k": "crow",
+      "video": "art/video/crow.webm",
+      "credit": "Video: The Nature Box · CC BY-SA 4.0 · Wikimedia Commons"
+     }
+    }
+   ],
+   "quiz": [
+    {
+     "q": "What did the crow drop into the pot?",
+     "o": [
+      "Pebbles",
+      "Apples",
+      "Flowers",
+      "Balls"
+     ],
+     "a": 0,
+     "why": "The crow dropped pebbles, and the water came up!"
+    },
+    {
+     "q": "Why did the water come up?",
+     "o": [
+      "The pebbles filled the pot",
+      "It started to rain",
+      "The crow cried",
+      "The sun was hot"
+     ],
+     "a": 0,
+     "why": "The pebbles took up space, so the water rose."
+    }
+   ],
+   "moral": {
+    "learn": [
+     "The little crow did not give up.",
+     "She stopped, she thought, and she found a clever way!",
+     "When something is hard, think and try, and you can solve it!"
+    ],
+    "proverb": "Where there's a will, there's a way."
+   }
+  },
+  {
+   "id": "crow-ta",
+   "lang": "ta",
+   "title": "தாகமுள்ள காகம்",
+   "pages": [
+    {
+     "text": "ஒரு ஊர்ல, ஒரு பெரிய வெயில் காலத்துல, ஒரு குட்டிக் காகம் இருந்துச்சாம். அந்தக் காகத்துக்கு ஒரே தாகமாம்! தொண்டை எல்லாம் வறண்டு போச்சாம், வயிறு வேற கொர் கொர் என்று சத்தம் போட்டுச்சாம்.",
+     "scene": {
+      "bg": "#ffe9b8",
+      "ground": "#86d36b",
+      "items": [
+       [
+        "sun",
+        118,
+        2,
+        36
+       ],
+       [
+        "bird",
+        34,
+        24,
+        40,
+        "#1f2937"
+       ],
+       [
+        "tree",
+        4,
+        34,
+        44
+       ]
+      ]
+     },
+     "media": {
+      "k": "crow",
+      "video": "art/video/crow.webm",
+      "credit": "Video: The Nature Box · CC BY-SA 4.0 · Wikimedia Commons"
+     }
+    },
+    {
+     "text": "உடனே காகம் படபடவென்று றெக்கையை அடிச்சு, அங்கயும் இங்கயும் பறந்து பறந்து தண்ணி தேடுச்சாம். தண்ணி எங்க? தண்ணி எங்க? அப்போ என்ன பார்த்துச்சு தெரியுமா? ஒரு மரத்தடியில ஒரு பெரிய பானை இருந்துச்சாம்!",
+     "scene": {
+      "bg": "#cfeaff",
+      "ground": "#86d36b",
+      "items": [
+       [
+        "tree",
+        96,
+        22,
+        56
+       ],
+       [
+        "pot",
+        64,
+        48,
+        30
+       ],
+       [
+        "bird",
+        20,
+        14,
+        40,
+        "#1f2937"
+       ]
+      ]
+     },
+     "media": {
+      "k": "crow",
+      "video": "art/video/crow.webm",
+      "credit": "Video: The Nature Box · CC BY-SA 4.0 · Wikimedia Commons"
+     }
+    },
+    {
+     "text": "காகம் பானைக்குள்ள எட்டிப் பார்த்துச்சாம். ஐயோ பாவம்! பானையோட அடியில கொஞ்சூண்டு தண்ணிதான் இருந்துச்சாம். கழுத்தை நீட்டி நீட்டிப் பார்த்துச்சு. ஆனா அலகு எட்டவே இல்லையாம்!",
+     "scene": {
+      "bg": "#cfeaff",
+      "ground": "#86d36b",
+      "items": [
+       [
+        "tree",
+        4,
+        30,
+        44
+       ],
+       [
+        "pot",
+        56,
+        22,
+        64
+       ],
+       [
+        "bird",
+        108,
+        30,
+        38,
+        "#1f2937"
+       ]
+      ]
+     },
+     "media": {
+      "k": "crow",
+      "video": "art/video/crow.webm",
+      "credit": "Video: The Nature Box · CC BY-SA 4.0 · Wikimedia Commons"
+     }
+    },
+    {
+     "text": "அப்போ காகம் யோசிச்சுச்சாம், ம்ம்ம்... திடீரென்று அதுக்கு ஒரு நல்ல யோசனை வந்துச்சாம்! ஒரு சின்னக் கூழாங்கல்லை எடுத்து, டொபுக்! பானைக்குள்ள போட்டுச்சாம். இன்னொரு கல்லு, டொபுக்! இன்னொண்ணு, டொபுக் டொபுக்!",
+     "scene": {
+      "bg": "#d8f0ff",
+      "ground": "#86d36b",
+      "items": [
+       [
+        "sun",
+        4,
+        4,
+        28
+       ],
+       [
+        "pot",
+        54,
+        22,
+        64
+       ],
+       [
+        "pebbles",
+        116,
+        56,
+        26
+       ],
+       [
+        "bird",
+        100,
+        12,
+        38,
+        "#1f2937"
+       ]
+      ]
+     },
+     "media": {
+      "k": "crow",
+      "video": "art/video/crow.webm",
+      "credit": "Video: The Nature Box · CC BY-SA 4.0 · Wikimedia Commons"
+     }
+    },
+    {
+     "text": "அப்புறம் என்ன ஆச்சு தெரியுமா? தண்ணி மேல மேல மேல வந்துச்சாம்! காகம் குனிஞ்சு, மடக் மடக் என்று தண்ணியைக் குடிச்சுச்சாம். ஆஹா! என்ன சந்தோஷம்! அப்புறம் காகம் சந்தோஷமா பறந்து போச்சாம். கதை முடிஞ்சுது!",
+     "scene": {
+      "bg": "#d6f5d6",
+      "ground": "#86d36b",
+      "items": [
+       [
+        "sun",
+        122,
+        2,
+        32
+       ],
+       [
+        "pot",
+        52,
+        22,
+        64
+       ],
+       [
+        "bird",
+        108,
+        36,
+        38,
+        "#1f2937"
+       ],
+       [
+        "flower",
+        14,
+        58,
+        22
+       ],
+       [
+        "flower",
+        132,
+        62,
+        20
+       ]
+      ]
+     },
+     "media": {
+      "k": "crow",
+      "video": "art/video/crow.webm",
+      "credit": "Video: The Nature Box · CC BY-SA 4.0 · Wikimedia Commons"
+     }
+    }
+   ],
+   "quiz": [
+    {
+     "q": "காகம் பானையில் என்ன போட்டது?",
+     "o": [
+      "கூழாங்கற்கள்",
+      "ஆப்பிள்கள்",
+      "பூக்கள்",
+      "பந்துகள்"
+     ],
+     "a": 0,
+     "why": "காகம் கூழாங்கற்களைப் போட்டது, தண்ணீர் மேலே வந்தது!"
+    },
+    {
+     "q": "தண்ணீர் ஏன் மேலே வந்தது?",
+     "o": [
+      "கற்கள் பானையை நிரப்பின",
+      "மழை பெய்தது",
+      "காகம் அழுதது",
+      "வெயில் அடித்தது"
+     ],
+     "a": 0,
+     "why": "கற்கள் இடத்தை அடைத்ததால் தண்ணீர் உயர்ந்தது."
+    }
+   ],
+   "moral": {
+    "learn": [
+     "குட்டிக் காகம் விட்டுக் கொடுக்கல.",
+     "நின்று யோசிச்சு, ஒரு நல்ல வழி கண்டுபிடிச்சுச்சு!",
+     "கஷ்டமா இருந்தா யோசிச்சு முயற்சி பண்ணா, எதையும் செய்யலாம்!"
+    ],
+    "proverb": "முயற்சி திருவினை ஆக்கும்."
+   }
+  },
+  {
+   "id": "lion",
+   "lang": "en",
+   "title": "The Lion and the Mouse",
+   "pages": [
+    {
+     "text": "Once upon a time, in a big green forest, there lived a great big lion. Roooar! He was the king of the forest! One sunny day, he lay down under a tree, and snore, snore, he fell fast asleep.",
+     "scene": {
+      "bg": "#d6f0ff",
+      "ground": "#86d36b",
+      "items": [
+       [
+        "tree",
+        100,
+        26,
+        54
+       ],
+       [
+        "lion",
+        26,
+        36,
+        58
+       ],
+       [
+        "mouse",
+        92,
+        62,
+        20
+       ]
+      ]
+     },
+     "media": {
+      "k": "lion"
+     }
+    },
+    {
+     "text": "Now, a teeny tiny mouse came running, pitter-patter, pitter-patter, and, oops! She ran right over the lion's nose! The lion woke up with a big GRRR! He caught her with his big paw. \"Who dares to wake me up?\"",
+     "scene": {
+      "bg": "#ffe9b8",
+      "ground": "#86d36b",
+      "items": [
+       [
+        "lion",
+        28,
+        32,
+        60
+       ],
+       [
+        "mouse",
+        104,
+        56,
+        26
+       ],
+       [
+        "sun",
+        124,
+        2,
+        28
+       ]
+      ]
+     },
+     "media": {
+      "k": "mouse",
+      "video": "art/video/mouse.webm",
+      "credit": "Video: The Nature Box · CC BY-SA 4.0 · Wikimedia Commons"
+     }
+    },
+    {
+     "text": "The little mouse shook, shiver shiver. \"Please, please, Mr. Lion,\" she squeaked, \"let me go! One day, I will help you, I promise!\" The lion laughed, ha ha ha! \"You? Help me? You are so tiny!\" But he was kind, so he let her go.",
+     "scene": {
+      "bg": "#d6f5d6",
+      "ground": "#86d36b",
+      "items": [
+       [
+        "lion",
+        24,
+        32,
+        60
+       ],
+       [
+        "mouse",
+        104,
+        56,
+        26
+       ],
+       [
+        "heart",
+        72,
+        8,
+        20
+       ]
+      ]
+     },
+     "media": {
+      "k": "lion"
+     }
+    },
+    {
+     "text": "A few days later, the lion was walking in the forest, when, whoosh! A hunter's net fell on him! He pulled and pulled. He roared and roared. ROOOAR! But he could not get out. Oh no, poor lion!",
+     "scene": {
+      "bg": "#cfd8ff",
+      "ground": "#86d36b",
+      "items": [
+       [
+        "tree",
+        4,
+        28,
+        40
+       ],
+       [
+        "lion",
+        52,
+        34,
+        58
+       ],
+       [
+        "net",
+        40,
+        18,
+        86
+       ]
+      ]
+     },
+     "media": {
+      "k": "lion"
+     }
+    },
+    {
+     "text": "The little mouse heard him, and she ran, pitter-patter, as fast as she could! Nibble, nibble, nibble, she bit the ropes with her tiny teeth. Snap! The net opened, and the lion was free! \"Thank you, little friend!\" Now they were best friends forever. The end!",
+     "scene": {
+      "bg": "#d6f5d6",
+      "ground": "#86d36b",
+      "items": [
+       [
+        "lion",
+        78,
+        34,
+        52
+       ],
+       [
+        "mouse",
+        36,
+        58,
+        24
+       ],
+       [
+        "net",
+        8,
+        40,
+        34
+       ],
+       [
+        "heart",
+        108,
+        6,
+        22
+       ]
+      ]
+     },
+     "media": {
+      "k": "mouse",
+      "video": "art/video/mouse.webm",
+      "credit": "Video: The Nature Box · CC BY-SA 4.0 · Wikimedia Commons"
+     }
+    }
+   ],
+   "quiz": [
+    {
+     "q": "Who helped the lion?",
+     "o": [
+      "The mouse",
+      "The cat",
+      "The duck",
+      "The rabbit"
+     ],
+     "a": 0,
+     "why": "The little mouse helped the big lion!"
+    },
+    {
+     "q": "What did the mouse cut?",
+     "o": [
+      "The net",
+      "The tree",
+      "The pot",
+      "The flag"
+     ],
+     "a": 0,
+     "why": "She cut the net with her teeth."
+    }
+   ],
+   "moral": {
+    "learn": [
+     "The big lion was kind to the tiny mouse.",
+     "And the tiny mouse helped the big lion back!",
+     "Nobody is too small to help. Be kind to everyone!"
+    ],
+    "proverb": "No kindness, however small, is ever wasted."
+   }
+  },
+  {
+   "id": "lion-ta",
+   "lang": "ta",
+   "title": "சிங்கமும் எலியும்",
+   "pages": [
+    {
+     "text": "ஒரு ஊர்ல, ஒரு பெரிய பச்சைக் காட்டுல, ஒரு பெரிய சிங்கம் இருந்துச்சாம். அது தான் காட்டுக்கே ராஜாவாம்! ஒருநாள் அது ஒரு மரத்தடியில படுத்துச்சு, குர்ர்ர் குர்ர்ர் என்று நல்லா தூங்கிடுச்சாம்.",
+     "scene": {
+      "bg": "#d6f0ff",
+      "ground": "#86d36b",
+      "items": [
+       [
+        "tree",
+        100,
+        26,
+        54
+       ],
+       [
+        "lion",
+        26,
+        36,
+        58
+       ],
+       [
+        "mouse",
+        92,
+        62,
+        20
+       ]
+      ]
+     },
+     "media": {
+      "k": "lion"
+     }
+    },
+    {
+     "text": "அப்போ ஒரு குட்டி எலி ஓடி வந்துச்சாம், ஓடி வந்து, ஐயையோ! சிங்கத்தோட மூக்கு மேலயே ஓடிடுச்சாம்! சிங்கம் முழிச்சு, கர்ர்ர் என்று கோபமா, தன்னோட பெரிய கையால எலியைப் பிடிச்சுச்சாம். \"யாருடா என்னை எழுப்பினது?\"",
+     "scene": {
+      "bg": "#ffe9b8",
+      "ground": "#86d36b",
+      "items": [
+       [
+        "lion",
+        28,
+        32,
+        60
+       ],
+       [
+        "mouse",
+        104,
+        56,
+        26
+       ],
+       [
+        "sun",
+        124,
+        2,
+        28
+       ]
+      ]
+     },
+     "media": {
+      "k": "mouse",
+      "video": "art/video/mouse.webm",
+      "credit": "Video: The Nature Box · CC BY-SA 4.0 · Wikimedia Commons"
+     }
+    },
+    {
+     "text": "குட்டி எலி நடுநடுங்கிப் போச்சாம். \"சிங்க ராஜா, சிங்க ராஜா, என்னை விட்டுடுங்க! ஒருநாள் நானும் உங்களுக்கு உதவி பண்ணுவேன்\" என்று சொல்லுச்சாம். சிங்கம் ஹா ஹா ஹா என்று சிரிச்சுச்சாம். \"நீயா? எனக்கு உதவியா? இவ்ளோ குட்டியா இருக்கியே!\" ஆனாலும் அது நல்ல மனசுக்காரன், அதனால விட்டுடுச்சாம்.",
+     "scene": {
+      "bg": "#d6f5d6",
+      "ground": "#86d36b",
+      "items": [
+       [
+        "lion",
+        24,
+        32,
+        60
+       ],
+       [
+        "mouse",
+        104,
+        56,
+        26
+       ],
+       [
+        "heart",
+        72,
+        8,
+        20
+       ]
+      ]
+     },
+     "media": {
+      "k": "lion"
+     }
+    },
+    {
+     "text": "கொஞ்ச நாள் கழிச்சு, சிங்கம் காட்டுல நடந்து போகும்போது, சரக்! ஒரு வேடனோட வலை அதன் மேல விழுந்துச்சாம்! இழுத்து இழுத்துப் பார்த்துச்சு, கர்ஜிச்சு கர்ஜிச்சுப் பார்த்துச்சு. ஆனா வெளிய வரவே முடியலையாம். ஐயோ பாவம் சிங்கம்!",
+     "scene": {
+      "bg": "#cfd8ff",
+      "ground": "#86d36b",
+      "items": [
+       [
+        "tree",
+        4,
+        28,
+        40
+       ],
+       [
+        "lion",
+        52,
+        34,
+        58
+       ],
+       [
+        "net",
+        40,
+        18,
+        86
+       ]
+      ]
+     },
+     "media": {
+      "k": "lion"
+     }
+    },
+    {
+     "text": "சிங்கத்தோட சத்தம் கேட்டதும், குட்டி எலி ஓடோடி வந்துச்சாம்! கரக் கரக் கரக் என்று தன்னோட குட்டிப் பல்லால கயிறைக் கடிச்சுச்சாம். சடக்! வலை திறந்துடுச்சாம், சிங்கம் வெளிய வந்துடுச்சாம்! \"ரொம்ப நன்றி நண்பா!\" என்று சொல்லுச்சாம். அன்னைக்கு இருந்து ரெண்டும் உயிர் நண்பர்கள் ஆயிடுச்சுங்க. கதை முடிஞ்சுது!",
+     "scene": {
+      "bg": "#d6f5d6",
+      "ground": "#86d36b",
+      "items": [
+       [
+        "lion",
+        78,
+        34,
+        52
+       ],
+       [
+        "mouse",
+        36,
+        58,
+        24
+       ],
+       [
+        "net",
+        8,
+        40,
+        34
+       ],
+       [
+        "heart",
+        108,
+        6,
+        22
+       ]
+      ]
+     },
+     "media": {
+      "k": "mouse",
+      "video": "art/video/mouse.webm",
+      "credit": "Video: The Nature Box · CC BY-SA 4.0 · Wikimedia Commons"
+     }
+    }
+   ],
+   "quiz": [
+    {
+     "q": "சிங்கத்திற்கு யார் உதவினார்?",
+     "o": [
+      "எலி",
+      "பூனை",
+      "வாத்து",
+      "முயல்"
+     ],
+     "a": 0,
+     "why": "சிறிய எலி பெரிய சிங்கத்திற்கு உதவியது!"
+    },
+    {
+     "q": "எலி எதைக் கடித்தது?",
+     "o": [
+      "வலையை",
+      "மரத்தை",
+      "பானையை",
+      "கொடியை"
+     ],
+     "a": 0,
+     "why": "எலி தன் பற்களால் வலையைக் கடித்தது."
+    }
+   ],
+   "moral": {
+    "learn": [
+     "பெரிய சிங்கம் குட்டி எலிக்கு இரக்கம் காட்டுச்சு.",
+     "அப்புறம் அந்தக் குட்டி எலியே சிங்கத்துக்கு உதவுச்சு!",
+     "யாரும் உதவி பண்ண முடியாத அளவு சின்னவங்க இல்ல. எல்லார்கிட்டயும் அன்பா இருங்க!"
+    ],
+    "proverb": "சிறு உதவியும் பெரிய நன்மை தரும்."
+   }
+  },
+  {
+   "id": "hare",
+   "lang": "en",
+   "title": "The Rabbit and the Tortoise",
+   "pages": [
+    {
+     "text": "Once upon a time, in a big green forest, lived a speedy little rabbit and a slow, slow tortoise. The rabbit loved to run, zoom zoom zoom! And he always laughed at the tortoise. \"Ha ha! You are so slow!\"",
+     "scene": {
+      "bg": "#d6f0ff",
+      "ground": "#86d36b",
+      "items": [
+       [
+        "tree",
+        110,
+        24,
+        46
+       ],
+       [
+        "rabbit",
+        18,
+        38,
+        42
+       ],
+       [
+        "tortoise",
+        70,
+        56,
+        36
+       ]
+      ]
+     },
+     "media": {
+      "k": "rabbit",
+      "video": "art/video/rabbit.webm",
+      "credit": "Video: Alexis Lours · CC BY 4.0 · Wikimedia Commons"
+     }
+    },
+    {
+     "text": "The tortoise just smiled. \"Slow I may be,\" he said, \"but let us have a race, my friend!\" The rabbit laughed so hard, tee-hee-hee! \"A race? With you? Okay, okay!\" And the whole forest came to watch.",
+     "scene": {
+      "bg": "#ffe9b8",
+      "ground": "#86d36b",
+      "items": [
+       [
+        "rabbit",
+        20,
+        38,
+        42
+       ],
+       [
+        "tortoise",
+        88,
+        56,
+        36
+       ],
+       [
+        "sun",
+        124,
+        2,
+        28
+       ]
+      ]
+     },
+     "media": {
+      "k": "turtle"
+     }
+    },
+    {
+     "text": "Ready, steady, go! Zoom! The rabbit ran so fast, he was far, far away in a blink. And the tortoise? Step, step, step. Slowly, slowly, one little step at a time. But he never, ever stopped.",
+     "scene": {
+      "bg": "#d6f5d6",
+      "ground": "#86d36b",
+      "items": [
+       [
+        "flag",
+        126,
+        26,
+        30
+       ],
+       [
+        "rabbit",
+        92,
+        38,
+        40
+       ],
+       [
+        "tortoise",
+        28,
+        58,
+        32
+       ]
+      ]
+     },
+     "media": {
+      "k": "rabbit",
+      "video": "art/video/rabbit.webm",
+      "credit": "Video: Alexis Lours · CC BY 4.0 · Wikimedia Commons"
+     }
+    },
+    {
+     "text": "The rabbit looked back. \"Oh, where is that tortoise? Way behind!\" he said. \"I have so much time. Let me rest a little.\" He lay down under a big tree, yawn, and, zzz, zzz, zzz, he fell fast asleep.",
+     "scene": {
+      "bg": "#cfd8ff",
+      "ground": "#86d36b",
+      "items": [
+       [
+        "tree",
+        88,
+        18,
+        60
+       ],
+       [
+        "rabbit",
+        98,
+        52,
+        30
+       ],
+       [
+        "tortoise",
+        28,
+        58,
+        32
+       ]
+      ]
+     },
+     "media": {
+      "k": "rabbit",
+      "video": "art/video/rabbit.webm",
+      "credit": "Video: Alexis Lours · CC BY 4.0 · Wikimedia Commons"
+     }
+    },
+    {
+     "text": "Step, step, step, the tortoise kept going, past the sleeping rabbit, and all the way to the finish line! Hooray! When the rabbit woke up, it was too late. The tortoise had won! So remember, slow and steady wins the race. The end!",
+     "scene": {
+      "bg": "#d6f5d6",
+      "ground": "#86d36b",
+      "items": [
+       [
+        "flag",
+        114,
+        22,
+        40
+       ],
+       [
+        "tortoise",
+        84,
+        56,
+        36
+       ],
+       [
+        "heart",
+        56,
+        6,
+        22
+       ],
+       [
+        "rabbit",
+        4,
+        46,
+        36
+       ]
+      ]
+     },
+     "media": {
+      "k": "turtle"
+     }
+    }
+   ],
+   "quiz": [
+    {
+     "q": "Who won the race?",
+     "o": [
+      "The tortoise",
+      "The rabbit",
+      "The duck",
+      "The cat"
+     ],
+     "a": 0,
+     "why": "The tortoise never stopped, so he won!"
+    },
+    {
+     "q": "What did the rabbit do under the tree?",
+     "o": [
+      "He fell asleep",
+      "He ate an apple",
+      "He sang a song",
+      "He painted a picture"
+     ],
+     "a": 0,
+     "why": "The rabbit fell asleep, so he lost time."
+    }
+   ],
+   "moral": {
+    "learn": [
+     "The rabbit was fast, but he stopped and slept.",
+     "The tortoise was slow, but he never stopped.",
+     "Keep going, little by little, and do not give up!"
+    ],
+    "proverb": "Slow and steady wins the race."
+   }
+  },
+  {
+   "id": "hare-ta",
+   "lang": "ta",
+   "title": "முயலும் ஆமையும்",
+   "pages": [
+    {
+     "text": "ஒரு ஊர்ல, ஒரு பெரிய பச்சைக் காட்டுல, ஒரு வேகமான முயலும், ஒரு மெதுவான ஆமையும் இருந்துச்சுங்களாம். முயலுக்கு ஓடுறதுன்னா ரொம்பப் பிடிக்கும், ஜூம் ஜூம் என்று! அது எப்பவும் ஆமையைப் பார்த்துச் சிரிக்குமாம். \"ஹா ஹா! நீ ரொம்ப மெதுவு!\"",
+     "scene": {
+      "bg": "#d6f0ff",
+      "ground": "#86d36b",
+      "items": [
+       [
+        "tree",
+        110,
+        24,
+        46
+       ],
+       [
+        "rabbit",
+        18,
+        38,
+        42
+       ],
+       [
+        "tortoise",
+        70,
+        56,
+        36
+       ]
+      ]
+     },
+     "media": {
+      "k": "rabbit",
+      "video": "art/video/rabbit.webm",
+      "credit": "Video: Alexis Lours · CC BY 4.0 · Wikimedia Commons"
+     }
+    },
+    {
+     "text": "ஆமை சும்மா சிரிச்சுச்சாம். \"நான் மெதுவா இருக்கலாம். ஆனா வா நண்பா, ஒரு ஓட்டப்பந்தயம் வைப்போம்!\" என்று சொல்லுச்சாம். முயல் விழுந்து விழுந்து சிரிச்சுச்சாம். \"உன்கூடவா பந்தயம்? சரி சரி!\" காட்டுல இருந்த எல்லாரும் வேடிக்கை பார்க்க வந்துட்டாங்களாம்.",
+     "scene": {
+      "bg": "#ffe9b8",
+      "ground": "#86d36b",
+      "items": [
+       [
+        "rabbit",
+        20,
+        38,
+        42
+       ],
+       [
+        "tortoise",
+        88,
+        56,
+        36
+       ],
+       [
+        "sun",
+        124,
+        2,
+        28
+       ]
+      ]
+     },
+     "media": {
+      "k": "turtle"
+     }
+    },
+    {
+     "text": "ரெடி, ஸ்டெடி, கோ! ஜூம்! முயல் கண்ணை மூடித் திறக்குறதுக்குள்ள ரொம்ப தூரம் ஓடிப் போயிடுச்சாம். ஆமை என்ன பண்ணுச்சு? அடி மேல அடி வச்சு, மெதுவா, மெதுவா நடந்துச்சாம். ஆனா எங்கேயும் நிக்கவே இல்லையாம்.",
+     "scene": {
+      "bg": "#d6f5d6",
+      "ground": "#86d36b",
+      "items": [
+       [
+        "flag",
+        126,
+        26,
+        30
+       ],
+       [
+        "rabbit",
+        92,
+        38,
+        40
+       ],
+       [
+        "tortoise",
+        28,
+        58,
+        32
+       ]
+      ]
+     },
+     "media": {
+      "k": "rabbit",
+      "video": "art/video/rabbit.webm",
+      "credit": "Video: Alexis Lours · CC BY 4.0 · Wikimedia Commons"
+     }
+    },
+    {
+     "text": "முயல் திரும்பிப் பார்த்துச்சாம். \"ஆமை எங்க? ரொம்ப பின்னாடியே இருக்கு! எனக்கு நிறைய நேரம் இருக்கு, கொஞ்சம் தூங்கலாம்\" என்று நினைச்சு, ஒரு பெரிய மரத்தடியில படுத்து, ஆவ்வ் என்று கொட்டாவி விட்டு, குர்ர் குர்ர் என்று தூங்கிடுச்சாம்.",
+     "scene": {
+      "bg": "#cfd8ff",
+      "ground": "#86d36b",
+      "items": [
+       [
+        "tree",
+        88,
+        18,
+        60
+       ],
+       [
+        "rabbit",
+        98,
+        52,
+        30
+       ],
+       [
+        "tortoise",
+        28,
+        58,
+        32
+       ]
+      ]
+     },
+     "media": {
+      "k": "rabbit",
+      "video": "art/video/rabbit.webm",
+      "credit": "Video: Alexis Lours · CC BY 4.0 · Wikimedia Commons"
+     }
+    },
+    {
+     "text": "ஆமை நடந்துகிட்டே இருந்துச்சாம், தூங்குற முயலைத் தாண்டி, நேரா எல்லைக் கோட்டுக்கே போயிடுச்சாம்! ஹைய்யா! முயல் முழிச்சுப் பார்த்தப்போ, ரொம்ப லேட்டாயிடுச்சு. ஆமைதான் ஜெயிச்சுச்சாம்! அதனால மெதுவா இருந்தாலும் நிக்காம போனா, ஜெயிக்கலாம். கதை முடிஞ்சுது!",
+     "scene": {
+      "bg": "#d6f5d6",
+      "ground": "#86d36b",
+      "items": [
+       [
+        "flag",
+        114,
+        22,
+        40
+       ],
+       [
+        "tortoise",
+        84,
+        56,
+        36
+       ],
+       [
+        "heart",
+        56,
+        6,
+        22
+       ],
+       [
+        "rabbit",
+        4,
+        46,
+        36
+       ]
+      ]
+     },
+     "media": {
+      "k": "turtle"
+     }
+    }
+   ],
+   "quiz": [
+    {
+     "q": "பந்தயத்தில் யார் வென்றார்?",
+     "o": [
+      "ஆமை",
+      "முயல்",
+      "வாத்து",
+      "பூனை"
+     ],
+     "a": 0,
+     "why": "ஆமை நிற்காமல் நடந்ததால் வென்றது!"
+    },
+    {
+     "q": "முயல் மரத்தடியில் என்ன செய்தது?",
+     "o": [
+      "தூங்கியது",
+      "ஆப்பிள் சாப்பிட்டது",
+      "பாட்டுப் பாடியது",
+      "படம் வரைந்தது"
+     ],
+     "a": 0,
+     "why": "முயல் தூங்கிவிட்டதால் நேரம் வீணானது."
+    }
+   ],
+   "moral": {
+    "learn": [
+     "முயல் வேகமா ஓடுச்சு, ஆனா நடுவுல தூங்கிடுச்சு.",
+     "ஆமை மெதுவா போச்சு, ஆனா நிக்கவே இல்ல.",
+     "கொஞ்சம் கொஞ்சமா விடாம போனா, ஜெயிக்கலாம்!"
+    ],
+    "proverb": "மெதுவாகவும் உறுதியாகவும் சென்றால் வெற்றி கிடைக்கும்."
+   }
+  },
+  {
+   "id": "duck",
+   "lang": "en",
+   "title": "Little Duck Shares",
+   "pages": [
+    {
+     "text": "Once upon a time, early in the morning, a little yellow duck woke up. Quack, quack! The sun was shining bright, and the sky was blue, blue, blue. \"What a lovely day!\" said Little Duck.",
+     "scene": {
+      "bg": "#ffe9b8",
+      "ground": "#86d36b",
+      "items": [
+       [
+        "sun",
+        104,
+        2,
+        44
+       ],
+       [
+        "duck",
+        28,
+        36,
+        46
+       ],
+       [
+        "cloud",
+        2,
+        4,
+        32
+       ]
+      ]
+     },
+     "media": {
+      "k": "duck",
+      "video": "art/video/duck.webm",
+      "credit": "Video: NaIzletuSi ™ · CC BY 3.0 · Wikimedia Commons"
+     }
+    },
+    {
+     "text": "Waddle, waddle, waddle, she walked to the river to find some breakfast. And what did she see under a big tree? A shiny red apple! \"Yummy!\" she said. Her tummy went rumble, rumble.",
+     "scene": {
+      "bg": "#d6f0ff",
+      "ground": "#86d36b",
+      "items": [
+       [
+        "tree",
+        102,
+        22,
+        52
+       ],
+       [
+        "apple",
+        70,
+        56,
+        22
+       ],
+       [
+        "duck",
+        18,
+        36,
+        46
+       ]
+      ]
+     },
+     "media": {
+      "k": "duck",
+      "video": "art/video/duck.webm",
+      "credit": "Video: NaIzletuSi ™ · CC BY 3.0 · Wikimedia Commons"
+     }
+    },
+    {
+     "text": "Just then, splash! A little fish popped up from the water. \"Hello, Duck!\" said the fish. \"I am so hungry. I have no food at all.\" Little Duck looked at her yummy breakfast, and then at the hungry fish.",
+     "scene": {
+      "bg": "#d6f0ff",
+      "ground": "#86d36b",
+      "items": [
+       [
+        "duck",
+        22,
+        36,
+        46
+       ],
+       [
+        "fish",
+        96,
+        56,
+        32
+       ],
+       [
+        "flower",
+        70,
+        60,
+        18
+       ]
+      ]
+     },
+     "media": {
+      "k": "fish"
+     }
+    },
+    {
+     "text": "What do you think she did? She smiled, and she shared! She broke her food into tiny crumbs, and dropped them in the water, plip, plip, plip. The little fish ate and ate. Munch, munch, munch!",
+     "scene": {
+      "bg": "#d6f0ff",
+      "ground": "#86d36b",
+      "items": [
+       [
+        "duck",
+        22,
+        36,
+        46
+       ],
+       [
+        "fish",
+        94,
+        54,
+        32
+       ],
+       [
+        "bubble",
+        84,
+        40,
+        14
+       ],
+       [
+        "bubble",
+        126,
+        36,
+        10
+       ]
+      ]
+     },
+     "media": {
+      "k": "fish"
+     }
+    },
+    {
+     "text": "\"Thank you, thank you, Duck!\" said the fish, and he did a happy dance in the water. They played splish-splash all day long. Little Duck learned something special: when we share, everyone is happy! The end!",
+     "scene": {
+      "bg": "#d6f5d6",
+      "ground": "#86d36b",
+      "items": [
+       [
+        "duck",
+        18,
+        36,
+        46
+       ],
+       [
+        "fish",
+        90,
+        54,
+        34
+       ],
+       [
+        "sun",
+        122,
+        2,
+        32
+       ],
+       [
+        "heart",
+        68,
+        6,
+        20
+       ]
+      ]
+     },
+     "media": {
+      "k": "duck",
+      "video": "art/video/duck.webm",
+      "credit": "Video: NaIzletuSi ™ · CC BY 3.0 · Wikimedia Commons"
+     }
+    }
+   ],
+   "quiz": [
+    {
+     "q": "Who did Duck share with?",
+     "o": [
+      "A fish",
+      "A lion",
+      "A rabbit",
+      "A crow"
+     ],
+     "a": 0,
+     "why": "Duck shared her food with a little fish."
+    },
+    {
+     "q": "What colour was the apple?",
+     "o": [
+      "Red",
+      "Blue",
+      "Black",
+      "Purple"
+     ],
+     "a": 0,
+     "why": "It was a red apple under the tree."
+    }
+   ],
+   "moral": {
+    "learn": [
+     "Little Duck had only a little food.",
+     "But she shared it with a hungry friend, and both were happy!",
+     "When we share, we make friends and make hearts happy."
+    ],
+    "proverb": "Sharing is caring."
+   }
+  },
+  {
+   "id": "duck-ta",
+   "lang": "ta",
+   "title": "சிறு வாத்தின் பகிர்வு",
+   "pages": [
+    {
+     "text": "ஒரு ஊர்ல, ஒரு நாள் அதிகாலையில, ஒரு குட்டி மஞ்சள் வாத்து முழிச்சுச்சாம். க்வாக் க்வாக்! சூரியன் பளிச்சென்று இருந்துச்சாம், வானம் நீலமா நீலமா இருந்துச்சாம். \"எவ்ளோ அழகான நாள்!\" என்று குட்டி வாத்து சொல்லுச்சாம்.",
+     "scene": {
+      "bg": "#ffe9b8",
+      "ground": "#86d36b",
+      "items": [
+       [
+        "sun",
+        104,
+        2,
+        44
+       ],
+       [
+        "duck",
+        28,
+        36,
+        46
+       ],
+       [
+        "cloud",
+        2,
+        4,
+        32
+       ]
+      ]
+     },
+     "media": {
+      "k": "duck",
+      "video": "art/video/duck.webm",
+      "credit": "Video: NaIzletuSi ™ · CC BY 3.0 · Wikimedia Commons"
+     }
+    },
+    {
+     "text": "தத்தித் தத்தி நடந்து, ஆத்துப் பக்கம் சாப்பிட ஏதாவது தேடிப் போச்சாம். அப்போ ஒரு பெரிய மரத்தடியில என்ன பார்த்துச்சு தெரியுமா? ஒரு பளபளவென்று சிவப்பு ஆப்பிள்! \"ஆஹா, சூப்பர்!\" என்று சொல்லுச்சாம். வயிறு கொர் கொர் என்று சத்தம் போட்டுச்சாம்.",
+     "scene": {
+      "bg": "#d6f0ff",
+      "ground": "#86d36b",
+      "items": [
+       [
+        "tree",
+        102,
+        22,
+        52
+       ],
+       [
+        "apple",
+        70,
+        56,
+        22
+       ],
+       [
+        "duck",
+        18,
+        36,
+        46
+       ]
+      ]
+     },
+     "media": {
+      "k": "duck",
+      "video": "art/video/duck.webm",
+      "credit": "Video: NaIzletuSi ™ · CC BY 3.0 · Wikimedia Commons"
+     }
+    },
+    {
+     "text": "அப்போ தான், ஜல்! தண்ணியில இருந்து ஒரு குட்டி மீன் எட்டிப் பார்த்துச்சாம். \"வணக்கம் வாத்தக்கா! எனக்கு ரொம்பப் பசிக்குது. சாப்பிட ஒண்ணுமே இல்லை\" என்று சொல்லுச்சாம். குட்டி வாத்து தன்னோட சாப்பாட்டையும் பார்த்துச்சு, பசியா இருக்கிற மீனையும் பார்த்துச்சாம்.",
+     "scene": {
+      "bg": "#d6f0ff",
+      "ground": "#86d36b",
+      "items": [
+       [
+        "duck",
+        22,
+        36,
+        46
+       ],
+       [
+        "fish",
+        96,
+        56,
+        32
+       ],
+       [
+        "flower",
+        70,
+        60,
+        18
+       ]
+      ]
+     },
+     "media": {
+      "k": "fish"
+     }
+    },
+    {
+     "text": "அது என்ன பண்ணுச்சு என்று நினைக்கிறீங்க? சிரிச்சுகிட்டே பகிர்ந்துக்கிச்சாம்! தன்னோட சாப்பாட்டை சின்னச் சின்னத் துணுக்கா பிச்சு, தண்ணியில பிளிப் பிளிப் என்று போட்டுச்சாம். மீன் நல்லா மொக் மொக் என்று சாப்பிட்டுச்சாம்!",
+     "scene": {
+      "bg": "#d6f0ff",
+      "ground": "#86d36b",
+      "items": [
+       [
+        "duck",
+        22,
+        36,
+        46
+       ],
+       [
+        "fish",
+        94,
+        54,
+        32
+       ],
+       [
+        "bubble",
+        84,
+        40,
+        14
+       ],
+       [
+        "bubble",
+        126,
+        36,
+        10
+       ]
+      ]
+     },
+     "media": {
+      "k": "fish"
+     }
+    },
+    {
+     "text": "\"ரொம்ப நன்றி வாத்தக்கா!\" என்று சொல்லி, மீன் தண்ணியில சந்தோஷமா டான்ஸ் ஆடுச்சாம். ரெண்டும் நாள் முழுக்க ஜலப் ஜலப் என்று விளையாடுச்சுங்களாம். குட்டி வாத்து ஒரு நல்ல விஷயம் கத்துக்கிச்சு: பகிர்ந்து சாப்பிட்டா எல்லாருக்கும் சந்தோஷம்! கதை முடிஞ்சுது!",
+     "scene": {
+      "bg": "#d6f5d6",
+      "ground": "#86d36b",
+      "items": [
+       [
+        "duck",
+        18,
+        36,
+        46
+       ],
+       [
+        "fish",
+        90,
+        54,
+        34
+       ],
+       [
+        "sun",
+        122,
+        2,
+        32
+       ],
+       [
+        "heart",
+        68,
+        6,
+        20
+       ]
+      ]
+     },
+     "media": {
+      "k": "duck",
+      "video": "art/video/duck.webm",
+      "credit": "Video: NaIzletuSi ™ · CC BY 3.0 · Wikimedia Commons"
+     }
+    }
+   ],
+   "quiz": [
+    {
+     "q": "வாத்து யாருடன் பகிர்ந்து கொண்டது?",
+     "o": [
+      "மீன்",
+      "சிங்கம்",
+      "முயல்",
+      "காகம்"
+     ],
+     "a": 0,
+     "why": "வாத்து ஒரு சிறிய மீனுடன் உணவைப் பகிர்ந்தது."
+    },
+    {
+     "q": "ஆப்பிள் என்ன நிறம்?",
+     "o": [
+      "சிவப்பு",
+      "நீலம்",
+      "கருப்பு",
+      "ஊதா"
+     ],
+     "a": 0,
+     "why": "மரத்தடியில் இருந்தது ஒரு சிவப்பு ஆப்பிள்."
+    }
+   ],
+   "moral": {
+    "learn": [
+     "குட்டி வாத்துகிட்ட கொஞ்சம் சாப்பாடுதான் இருந்துச்சு.",
+     "ஆனா பசியா இருந்த நண்பனோட பகிர்ந்துக்கிச்சு, ரெண்டு பேரும் சந்தோஷப்பட்டாங்க!",
+     "பகிர்ந்தா நண்பர்கள் கிடைப்பாங்க, மனசும் சந்தோஷமா இருக்கும்."
+    ],
+    "proverb": "பகிர்ந்து உண்டால் பசி இல்லை."
+   }
+  },
+  {
+   "id": "fox",
+   "lang": "en",
+   "title": "The Fox and the Stork",
+   "pages": [
+    {
+     "text": "Once upon a time, in a big green forest, there lived a sly little fox and a tall, graceful stork. They were neighbours. The fox loved to play tricks, hee hee hee, but the stork was calm and kind.",
+     "scene": {
+      "bg": "#d6f0ff",
+      "ground": "#86d36b",
+      "items": [
+       [
+        "tree",
+        2,
+        26,
+        40
+       ],
+       [
+        "flower",
+        60,
+        70,
+        14
+       ],
+       [
+        "sun",
+        124,
+        2,
+        30
+       ],
+       [
+        "fox",
+        4,
+        38,
+        40,
+        null
+       ],
+       [
+        "stork",
+        54,
+        4,
+        40,
+        null
+       ]
+      ]
+     },
+     "media": {
+      "k": "fox",
+      "video": "art/video/red-fox.webm",
+      "credit": "Video: Alexis Lours · CC BY 4.0 · Wikimedia Commons"
+     }
+    },
+    {
+     "text": "One day, the fox said, \"Dear Stork, come to my house for dinner tonight!\" The stork was so happy. Flap, flap, flap, she flew to the fox's house. But guess what the fox did? He poured the soup on a flat, flat plate!",
+     "scene": {
+      "bg": "#ffe9b8",
+      "ground": "#86d36b",
+      "items": [
+       [
+        "tree",
+        104,
+        26,
+        44
+       ],
+       [
+        "sun",
+        4,
+        4,
+        26
+       ],
+       [
+        "fox",
+        8,
+        42,
+        40,
+        null
+       ],
+       [
+        "stork",
+        58,
+        24,
+        40,
+        null
+       ]
+      ]
+     },
+     "media": {
+      "k": "stork",
+      "video": "art/video/stork.webm",
+      "credit": "Video: NaIzletuSi ™ · CC BY 3.0 · Wikimedia Commons"
+     }
+    },
+    {
+     "text": "The stork tried and tried, tap, tap, tap, but her long beak could not drink the soup from the flat plate. The fox licked up all the soup, slurp, slurp! Ha ha ha! The stork said nothing, and she went home. But she did not forget.",
+     "scene": {
+      "bg": "#ffe9b8",
+      "ground": "#86d36b",
+      "items": [
+       [
+        "tree",
+        104,
+        26,
+        44
+       ],
+       [
+        "fox",
+        8,
+        42,
+        40,
+        null
+       ],
+       [
+        "stork",
+        66,
+        32,
+        36,
+        null
+       ]
+      ]
+     },
+     "media": {
+      "k": "fox",
+      "video": "art/video/red-fox.webm",
+      "credit": "Video: Alexis Lours · CC BY 4.0 · Wikimedia Commons"
+     }
+    },
+    {
+     "text": "The next day, the stork said, \"Dear Fox, come to my house for dinner!\" The fox came, licking his lips. And what did the stork do? She put yummy food in a tall, thin jar! The stork's long beak went in easily, gulp, gulp, gulp.",
+     "scene": {
+      "bg": "#d6f5d6",
+      "ground": "#86d36b",
+      "items": [
+       [
+        "pot",
+        60,
+        44,
+        34
+       ],
+       [
+        "flower",
+        20,
+        70,
+        14
+       ],
+       [
+        "heart",
+        122,
+        6,
+        18
+       ],
+       [
+        "fox",
+        4,
+        44,
+        38,
+        null
+       ],
+       [
+        "stork",
+        100,
+        16,
+        44,
+        null
+       ]
+      ]
+     },
+     "media": {
+      "k": "stork",
+      "video": "art/video/stork.webm",
+      "credit": "Video: NaIzletuSi ™ · CC BY 3.0 · Wikimedia Commons"
+     }
+    },
+    {
+     "text": "But the fox could not put his nose in the thin jar. He sat there with his tummy rumbling. Now the fox knew how the stork felt. \"I am so sorry, dear Stork,\" he said. The stork smiled and forgave him, and they shared a big dinner together. The end!",
+     "scene": {
+      "bg": "#d6f5d6",
+      "ground": "#86d36b",
+      "items": [
+       [
+        "pot",
+        60,
+        44,
+        34
+       ],
+       [
+        "heart",
+        70,
+        4,
+        22
+       ],
+       [
+        "flower",
+        20,
+        70,
+        14
+       ],
+       [
+        "fox",
+        10,
+        44,
+        38,
+        null
+       ],
+       [
+        "stork",
+        96,
+        14,
+        44,
+        null
+       ]
+      ]
+     },
+     "media": {
+      "k": "fox",
+      "video": "art/video/red-fox.webm",
+      "credit": "Video: Alexis Lours · CC BY 4.0 · Wikimedia Commons"
+     }
+    }
+   ],
+   "quiz": [
+    {
+     "q": "What did the fox serve the stork's soup on?",
+     "o": [
+      "A flat plate",
+      "A tall jar",
+      "A big bowl",
+      "A cup"
+     ],
+     "a": 0,
+     "why": "The fox used a flat plate, so the stork could not drink."
+    },
+    {
+     "q": "Why could the fox not eat from the stork's jar?",
+     "o": [
+      "His nose could not go in",
+      "He was not hungry",
+      "It was empty",
+      "The food was cold"
+     ],
+     "a": 0,
+     "why": "The jar was tall and thin, so the fox's nose did not fit."
+    }
+   ],
+   "moral": {
+    "learn": [
+     "The fox played a trick on his friend.",
+     "Then the stork showed him how it felt!",
+     "Be kind, and treat others the way you want to be treated."
+    ],
+    "proverb": "As you sow, so shall you reap."
+   }
+  },
+  {
+   "id": "fox-ta",
+   "lang": "ta",
+   "title": "நரியும் நாரையும்",
+   "pages": [
+    {
+     "text": "ஒரு ஊர்ல, ஒரு பெரிய பச்சைக் காட்டுல, ஒரு தந்திரமான குட்டி நரியும், ஒரு உயரமான நாரையும் இருந்துச்சுங்களாம். ரெண்டும் பக்கத்து வீட்டுக்காரங்க. நரிக்கு எப்பவும் குறும்பு பண்ணப் பிடிக்கும், ஆனா நாரை அமைதியா, நல்லவளா இருந்துச்சாம்.",
+     "scene": {
+      "bg": "#d6f0ff",
+      "ground": "#86d36b",
+      "items": [
+       [
+        "tree",
+        2,
+        26,
+        40
+       ],
+       [
+        "flower",
+        60,
+        70,
+        14
+       ],
+       [
+        "sun",
+        124,
+        2,
+        30
+       ],
+       [
+        "fox",
+        4,
+        38,
+        40,
+        null
+       ],
+       [
+        "stork",
+        54,
+        4,
+        40,
+        null
+       ]
+      ]
+     },
+     "media": {
+      "k": "fox",
+      "video": "art/video/red-fox.webm",
+      "credit": "Video: Alexis Lours · CC BY 4.0 · Wikimedia Commons"
+     }
+    },
+    {
+     "text": "ஒருநாள் நரி, \"நாரையக்கா, இன்னைக்கு ராத்திரி என் வீட்டுக்கு சாப்பிட வாங்க!\" என்று சொல்லுச்சாம். நாரைக்கு ஒரே சந்தோஷம்! படபடவென்று றெக்கையை அடிச்சு, நரி வீட்டுக்குப் பறந்து போச்சாம். ஆனா நரி என்ன பண்ணுச்சு தெரியுமா? சூப்பை ஒரு தட்டையான தட்டுல ஊத்திடுச்சாம்!",
+     "scene": {
+      "bg": "#ffe9b8",
+      "ground": "#86d36b",
+      "items": [
+       [
+        "tree",
+        104,
+        26,
+        44
+       ],
+       [
+        "sun",
+        4,
+        4,
+        26
+       ],
+       [
+        "fox",
+        8,
+        42,
+        40,
+        null
+       ],
+       [
+        "stork",
+        58,
+        24,
+        40,
+        null
+       ]
+      ]
+     },
+     "media": {
+      "k": "stork",
+      "video": "art/video/stork.webm",
+      "credit": "Video: NaIzletuSi ™ · CC BY 3.0 · Wikimedia Commons"
+     }
+    },
+    {
+     "text": "நாரை முயற்சி பண்ணிச்சு, டக் டக் டக்! ஆனா அதோட நீளமான அலகால தட்டையான தட்டுல இருந்த சூப்பைக் குடிக்கவே முடியலையாம். நரி சூப் முழுசையும் சர்ர் சர்ர் என்று நக்கிக் குடிச்சுடுச்சாம். ஹா ஹா ஹா! நாரை ஒண்ணுமே சொல்லாம வீட்டுக்குப் போயிடுச்சாம். ஆனா அது மறக்கவே இல்லையாம்.",
+     "scene": {
+      "bg": "#ffe9b8",
+      "ground": "#86d36b",
+      "items": [
+       [
+        "tree",
+        104,
+        26,
+        44
+       ],
+       [
+        "fox",
+        8,
+        42,
+        40,
+        null
+       ],
+       [
+        "stork",
+        66,
+        32,
+        36,
+        null
+       ]
+      ]
+     },
+     "media": {
+      "k": "fox",
+      "video": "art/video/red-fox.webm",
+      "credit": "Video: Alexis Lours · CC BY 4.0 · Wikimedia Commons"
+     }
+    },
+    {
+     "text": "மறுநாள் நாரை, \"நரியண்ணா, என் வீட்டுக்கு சாப்பிட வாங்க!\" என்று கூப்பிட்டுச்சாம். நரி நாக்கைச் சப்புக் கொட்டிகிட்டே வந்துச்சாம். நாரை என்ன பண்ணுச்சு தெரியுமா? ருசியான சாப்பாட்டை ஒரு உயரமான, குறுகலான ஜாடியில வச்சுடுச்சாம்! நாரையோட நீளமான அலகு ஈசியா உள்ள போச்சு, மடக் மடக் மடக்!",
+     "scene": {
+      "bg": "#d6f5d6",
+      "ground": "#86d36b",
+      "items": [
+       [
+        "pot",
+        60,
+        44,
+        34
+       ],
+       [
+        "flower",
+        20,
+        70,
+        14
+       ],
+       [
+        "heart",
+        122,
+        6,
+        18
+       ],
+       [
+        "fox",
+        4,
+        44,
+        38,
+        null
+       ],
+       [
+        "stork",
+        100,
+        16,
+        44,
+        null
+       ]
+      ]
+     },
+     "media": {
+      "k": "stork",
+      "video": "art/video/stork.webm",
+      "credit": "Video: NaIzletuSi ™ · CC BY 3.0 · Wikimedia Commons"
+     }
+    },
+    {
+     "text": "ஆனா நரியோட மூக்கு அந்தக் குறுகலான ஜாடிக்குள்ள போகவே இல்லையாம். வயிறு கொர் கொர் என்று சத்தம் போட, நரி சும்மா உட்கார்ந்திருந்துச்சாம். அப்போதான் நரிக்குப் புரிஞ்சுது, நாரைக்கு எப்படி இருந்திருக்கும் என்று! \"மன்னிச்சிடுங்க நாரையக்கா\" என்று சொல்லுச்சாம். நாரை புன்னகைச்சு மன்னிச்சுச்சாம். ரெண்டும் சேர்ந்து பெரிய விருந்து சாப்பிட்டுச்சுங்களாம். கதை முடிஞ்சுது!",
+     "scene": {
+      "bg": "#d6f5d6",
+      "ground": "#86d36b",
+      "items": [
+       [
+        "pot",
+        60,
+        44,
+        34
+       ],
+       [
+        "heart",
+        70,
+        4,
+        22
+       ],
+       [
+        "flower",
+        20,
+        70,
+        14
+       ],
+       [
+        "fox",
+        10,
+        44,
+        38,
+        null
+       ],
+       [
+        "stork",
+        96,
+        14,
+        44,
+        null
+       ]
+      ]
+     },
+     "media": {
+      "k": "fox",
+      "video": "art/video/red-fox.webm",
+      "credit": "Video: Alexis Lours · CC BY 4.0 · Wikimedia Commons"
+     }
+    }
+   ],
+   "quiz": [
+    {
+     "q": "நரி நாரைக்கு சூப்பை எதில் ஊத்திச்சு?",
+     "o": [
+      "தட்டையான தட்டில்",
+      "உயரமான ஜாடியில்",
+      "பெரிய கிண்ணத்தில்",
+      "கோப்பையில்"
+     ],
+     "a": 0,
+     "why": "நரி தட்டையான தட்டைப் பயன்படுத்தியதால் நாரையால் குடிக்க முடியவில்லை."
+    },
+    {
+     "q": "நரியால் ஏன் ஜாடியில் இருந்து சாப்பிட முடியவில்லை?",
+     "o": [
+      "மூக்கு உள்ளே போகவில்லை",
+      "பசிக்கவில்லை",
+      "ஜாடி காலியாக இருந்தது",
+      "சாப்பாடு ஆறிவிட்டது"
+     ],
+     "a": 0,
+     "why": "ஜாடி உயரமாகவும் குறுகலாகவும் இருந்ததால் நரியின் மூக்கு உள்ளே போகவில்லை."
+    }
+   ],
+   "moral": {
+    "learn": [
+     "நரி தன் நண்பனுக்குத் தந்திரம் பண்ணுச்சு.",
+     "அப்புறம் நாரை அதே மாதிரி பண்ணி, எப்படி இருக்கும் என்று காட்டிடுச்சு!",
+     "நமக்குப் பிடிக்கிற மாதிரியே மத்தவங்ககிட்டயும் அன்பா நடந்துக்கணும்."
+    ],
+    "proverb": "விதைத்ததை அறுப்பாய்."
+   }
+  }
+ ]
+}
