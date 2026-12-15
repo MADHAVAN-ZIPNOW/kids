@@ -19,7 +19,18 @@ function allowed(req, kind) {
   if (quota.all >= ALL_CAP || (u[k] || 0) >= CAPS[k]) return false;
   u[k] = (u[k] || 0) + 1; quota.dev.set(dev, u); quota.all++; return true;
 }
+process.on('uncaughtException', (e) => { console.error('[monitor] uncaughtException', e && e.stack || e); try { pushEv({ t: new Date().toISOString(), kind: 'crash', msg: String(e && e.message || e).slice(0, 300), src: 'server', stack: String(e && e.stack || '').slice(0, 700), page: '', ver: '', ua: '' }); } catch {} });   // log and keep serving: one bad request must not take the app down
+process.on('unhandledRejection', (e) => console.error('[monitor] unhandledRejection', e && e.stack || e));
+const logHits = new Map();
+const EV = [], SUP = [], T0 = Date.now(), ST = { req: 0, c2: 0, c3: 0, c4: 0, c5: 0, api: {}, ms: {} };   // monitor: recent events, support messages, request counters
+let supId = 1;
+const evFile = () => path.join(cacheDir, 'monitor-events.jsonl');
+const pushEv = (e) => { EV.push(e); if (EV.length > 600) EV.shift(); try { fs.appendFileSync(evFile(), JSON.stringify(e) + '\n'); } catch {} };
+const pushSup = (m) => { m.id = supId++; SUP.push(m); if (SUP.length > 300) SUP.shift(); try { fs.appendFileSync(evFile(), JSON.stringify({ support: m }) + '\n'); } catch {} return m; };
+const monitorAuth = (req) => { const tok = process.env.HP_MONITOR_TOKEN || '', given = String(req.headers['x-monitor-token'] || ''); if (tok) return given.length === tok.length && crypto.timingSafeEqual(Buffer.from(given), Buffer.from(tok)); return process.env.NODE_ENV !== 'production' && /^(::1|127\.0\.0\.1|::ffff:127\.0\.0\.1)$/.test(req.socket.remoteAddress || ''); };   // no token set: only this computer, and never in production
+const badTries = new Map();   // per-address counter: a client cannot flood the log
 const cacheDir = process.env.CACHE_DIR || path.join(__dirname, '.claude-cache'); fs.mkdirSync(cacheDir, { recursive: true });
+try { for (const l of fs.readFileSync(path.join(cacheDir, 'monitor-events.jsonl'), 'utf8').split('\n').slice(-900)) { if (!l) continue; const j = JSON.parse(l); if (j.support) { SUP.push(j.support); supId = Math.max(supId, j.support.id + 1); } else if (j.t) EV.push(j); } } catch {}
 const SHELF = {
   alphabet: 'ALPHABET shelf. Teach letters and words like a phonics teacher: say the letter and its sound, ask which picture starts with it (tap), ask "which letter does apple start with?" (choose, 3 letters), then have the child say the word and spell it (speak/spell). For Tamil pages teach the Tamil letter and the example word the same way. If the page has dotted letters, add a trace step ("do") with a gentle tip about where to start. Vary the order every page.',
   numbers: 'NUMBERS shelf. Teach like a maths teacher for toddlers: count the objects together (choose the right count among 3 numbers), tap the group that has more/less, find the number named, trace the number (do), say the number word. Use the real objects on the page ("How many ducks?").',
@@ -123,6 +134,7 @@ function askClaude(m, kind) {
   const r = busy.then(run, run); busy = r.catch(() => {}); return r;
 }
 http.createServer((req, res) => {
+  const t0 = Date.now(); res.on('finish', () => { ST.req++; ST['c' + Math.floor(res.statusCode / 100)] = (ST['c' + Math.floor(res.statusCode / 100)] || 0) + 1; const m = /^\/api\/([a-z-]+)/.exec(req.url); if (m) { ST.api[m[1]] = (ST.api[m[1]] || 0) + 1; ST.ms[m[1]] = Math.round(((ST.ms[m[1]] || 0) * (ST.api[m[1]] - 1) + (Date.now() - t0)) / ST.api[m[1]]); } if (res.statusCode >= 500) pushEv({ t: new Date().toISOString(), kind: 'server', msg: `HTTP ${res.statusCode} ${req.method} ${req.url.split('?')[0].slice(0, 80)}`, src: 'server', page: '', ver: '', ua: '' }); });
   if (req.method === 'OPTIONS') { res.writeHead(204, { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'content-type,x-hp-key,x-hp-device', 'Access-Control-Allow-Methods': 'POST,GET' }); return res.end(); }
   if (req.method === 'GET' && req.url.startsWith('/api/tts')) { // any new sentence, spoken in the same child voices as the recorded clips
     const q = new URL(req.url, 'http://x').searchParams, text = (q.get('q') || '').slice(0, 400), lang = q.get('l') === 'ta' ? 'ta' : 'en', who = ['boy', 'granny'].includes(q.get('v')) ? q.get('v') : 'girl';
@@ -189,6 +201,34 @@ http.createServer((req, res) => {
     }
   }
   if (p === '/HappyPages.apk') { const a = path.join(__dirname, '..', 'HappyPages.apk'); if (fs.existsSync(a)) { res.writeHead(200, { 'Content-Type': 'application/vnd.android.package-archive', 'Content-Disposition': 'attachment; filename=HappyPages.apk', 'Access-Control-Allow-Origin': '*' }); return fs.createReadStream(a).pipe(res); } }
+  if (req.url === '/api/health') { res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', 'Access-Control-Allow-Origin': '*' }); return res.end(JSON.stringify({ ok: true, uptime: Math.round(process.uptime()), version: (() => { try { return JSON.parse(fs.readFileSync(path.join(root, 'version.json'), 'utf8')).version; } catch { return ''; } })() })); }
+  if (req.method === 'POST' && req.url === '/api/log') {   // error monitoring: small anonymous error reports from the app (see web/js/monitor.js)
+    const H = { 'Access-Control-Allow-Origin': '*' }, ip = String(req.headers['x-forwarded-for'] || req.socket.remoteAddress || '').split(',')[0].trim(), minute = Math.floor(Date.now() / 60000), k = ip + minute;
+    logHits.set(k, (logHits.get(k) || 0) + 1); if (logHits.size > 5000) logHits.clear();
+    if (logHits.get(k) > 30) { res.writeHead(429, H); return res.end(); }
+    let body = ''; req.on('data', (d) => { body += d; if (body.length > 4000) req.destroy(); });
+    req.on('end', () => { try { const j = JSON.parse(body), line = JSON.stringify({ t: new Date().toISOString(), kind: String(j.kind).slice(0, 12), msg: String(j.msg).slice(0, 300), src: String(j.src).slice(0, 120), stack: String(j.stack).slice(0, 700), page: String(j.page).slice(0, 60), ver: String(j.ver).slice(0, 12), ua: String(j.ua).slice(0, 160) }); console.error('[client-error] ' + line); pushEv(JSON.parse(line)); res.writeHead(204, H); res.end(); } catch { res.writeHead(400, H); res.end(); } });
+    return;
+  }
+  if (req.method === 'POST' && req.url === '/api/support') {   // a grown-up writes to us from Settings -> Help; anonymous unless they leave a contact
+    const H = { 'Access-Control-Allow-Origin': '*' }, ip = String(req.headers['x-forwarded-for'] || req.socket.remoteAddress || '').split(',')[0].trim(), hour = Math.floor(Date.now() / 3600000), k = 's' + ip + hour;
+    logHits.set(k, (logHits.get(k) || 0) + 1); if (logHits.get(k) > 5) { res.writeHead(429, H); return res.end(); }
+    let body = ''; req.on('data', (d) => { body += d; if (body.length > 6000) req.destroy(); });
+    req.on('end', () => { try { const j = JSON.parse(body), msg = String(j.msg || '').trim().slice(0, 1500); if (msg.length < 3) { res.writeHead(400, H); return res.end(); } const m = pushSup({ t: new Date().toISOString(), msg, contact: String(j.contact || '').trim().slice(0, 120), ver: String(j.ver || '').slice(0, 12), ua: String(j.ua || '').slice(0, 160), status: 'open' }); console.error('[support] #' + m.id + ' ' + msg.slice(0, 80)); res.writeHead(200, { ...H, 'Content-Type': 'application/json' }); res.end(JSON.stringify({ ok: true, id: m.id })); } catch { res.writeHead(400, H); res.end(); } });
+    return;
+  }
+  if (req.url.startsWith('/api/monitor')) {   // the monitoring dashboard's data: needs HP_MONITOR_TOKEN (or this computer, while developing)
+    const H = { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'x-monitor-token,content-type' }, ip = String(req.headers['x-forwarded-for'] || req.socket.remoteAddress || '').split(',')[0].trim(), min = 'b' + ip + Math.floor(Date.now() / 60000);
+    if (!monitorAuth(req)) {   // wrong guesses are limited, but a correct token always gets in (nobody can lock the owner out)
+      const n = (badTries.get(min) || 0) + 1; badTries.set(min, n); if (badTries.size > 2000) badTries.clear();
+      if (n > 10) { res.writeHead(429, H); return res.end('{"error":"slow down"}'); }
+      res.writeHead(403, H); return res.end('{"error":"forbidden"}');
+    }
+    if (req.method === 'POST' && /^\/api\/monitor\/support\/\d+\/(done|open)$/.test(req.url)) { const m = /support\/(\d+)\/(done|open)/.exec(req.url), x = SUP.find((q) => q.id === +m[1]); if (x) { x.status = m[2]; try { fs.appendFileSync(evFile(), JSON.stringify({ support: x }) + '\n'); } catch {} } res.writeHead(200, H); return res.end('{"ok":true}'); }
+    const now = Date.now(), hourly = Array.from({ length: 24 }, () => 0); for (const e of EV) { const a = Math.floor((now - Date.parse(e.t)) / 3600000); if (a >= 0 && a < 24) hourly[23 - a]++; }
+    res.writeHead(200, H);
+    return res.end(JSON.stringify({ health: { ok: true, uptime: Math.round((now - T0) / 1000), node: process.version, mem: Math.round(process.memoryUsage().rss / 1e6), version: (() => { try { return JSON.parse(fs.readFileSync(path.join(root, 'version.json'), 'utf8')).version; } catch { return ''; } })(), claude: !!process.env.HP_MODEL || undefined }, stats: ST, hourly, events: EV.slice(-300).reverse(), support: SUP.slice().reverse() }));
+  }
   if (req.method === 'POST' && req.url.startsWith('/api/story-clip')) {   // saves a story clip you made in the Gemini app: only from this computer, only the 25 known file names
     const H = { 'Access-Control-Allow-Origin': '*' }, ip = req.socket.remoteAddress || '', qs = new URL(req.url, 'http://x').searchParams, name = qs.get('name') || '', ext = qs.get('ext') === 'jpg' ? 'jpg' : 'mp4';
     if (!/^(::1|127\.0\.0\.1|::ffff:127\.0\.0\.1)$/.test(ip) || !/^(crow|lion|hare|duck|fox)-[1-5]$/.test(name)) { res.writeHead(403, H); return res.end('no'); }

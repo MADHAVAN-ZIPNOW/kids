@@ -1,0 +1,56 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Happy Pages · Monitor</title>
+<style>
+:root{--bg:#f6f3ec;--card:#fff;--ink:#1f2a44;--mut:#6b7280;--ok:#168a3d;--bad:#c2410c;--line:#e8e2d3}
+*{box-sizing:border-box}body{margin:0;font:15px/1.45 system-ui,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--ink)}
+header{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;padding:14px 18px;background:#fff;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5}
+h1{font-size:18px;margin:0}main{max-width:1100px;margin:0 auto;padding:16px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+.card b{display:block;font-size:24px}.card span{color:var(--mut);font-size:12px;text-transform:uppercase;letter-spacing:.04em}
+.ok{color:var(--ok)}.bad{color:var(--bad)}h2{font-size:15px;margin:22px 0 8px}
+table{width:100%;border-collapse:collapse;background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden}th,td{padding:8px 10px;text-align:left;border-bottom:1px solid var(--line);vertical-align:top;font-size:13px}th{background:#faf7ef;color:var(--mut);font-weight:600}
+td.msg{word-break:break-word}.tag{display:inline-block;padding:1px 8px;border-radius:99px;font-size:11px;font-weight:700;color:#fff;background:#6b7280}.tag.error,.tag.promise,.tag.crash{background:#dc2626}.tag.server{background:#9333ea}.tag.resource{background:#d97706}
+.bars{display:flex;align-items:flex-end;gap:3px;height:70px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px}.bars i{flex:1;background:#3b82f6;border-radius:3px 3px 0 0;min-height:2px}
+button,input,select{font:inherit}button{border:0;background:#2563eb;color:#fff;border-radius:8px;padding:6px 12px;cursor:pointer}button.alt{background:#e5e7eb;color:var(--ink)}input,select{padding:6px 8px;border:1px solid var(--line);border-radius:8px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.mut{color:var(--mut)}pre{white-space:pre-wrap;margin:4px 0 0;color:var(--mut);font-size:11px}
+#gate{max-width:380px;margin:80px auto;background:#fff;border:1px solid var(--line);border-radius:14px;padding:20px}.sup{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:8px 0}.sup.done{opacity:.55}
+</style></head><body>
+<div id="gate" hidden><h1>Monitor</h1><p class="mut">Enter the monitor token.</p><div class="row"><input id="tok" type="password" placeholder="token" autocomplete="off"><button id="go">Open</button></div><p id="err" class="bad"></p></div>
+<div id="app" hidden>
+<header><h1>Happy Pages · Monitor</h1><div class="row"><span id="upd" class="mut"></span><select id="kind"><option value="">All kinds</option><option>error</option><option>promise</option><option>resource</option><option>server</option><option>crash</option></select><button id="rf" class="alt">Refresh</button><button id="out" class="alt">Lock</button></div></header>
+<main>
+<div class="grid" id="cards"></div>
+<h2>Errors per hour (last 24 h)</h2><div class="bars" id="bars"></div>
+<h2>Most frequent problems</h2><table><thead><tr><th>Count</th><th>Kind</th><th>Message</th><th>Last seen</th></tr></thead><tbody id="top"></tbody></table>
+<h2>Support messages <span id="supn" class="mut"></span></h2><div id="sup"></div>
+<h2>Recent events</h2><table><thead><tr><th>Time</th><th>Kind</th><th>Message</th><th>Screen</th><th>Version</th><th>Browser</th></tr></thead><tbody id="ev"></tbody></table>
+<h2>API usage</h2><table><thead><tr><th>Endpoint</th><th>Calls</th><th>Avg ms</th></tr></thead><tbody id="api"></tbody></table>
+</main></div>
+<script>
+const $=id=>document.getElementById(id), esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+let token=sessionStorage.getItem('mon')||new URLSearchParams(location.hash.slice(1)).get('t')||'', timer=0; if(location.hash) history.replaceState(null,'',location.pathname);
+const ago=t=>{const s=Math.max(0,(Date.now()-Date.parse(t))/1000);return s<90?Math.round(s)+'s ago':s<5400?Math.round(s/60)+' min ago':s<172800?Math.round(s/3600)+' h ago':Math.round(s/86400)+' d ago'};
+const dur=s=>s<3600?Math.round(s/60)+' min':s<172800?(s/3600).toFixed(1)+' h':Math.round(s/86400)+' d';
+const browser=u=>/Edg\//.test(u)?'Edge':/Firefox\//.test(u)?'Firefox':/Chrome\//.test(u)?(/Android/.test(u)?'Chrome Android':'Chrome'):/Safari\//.test(u)?(/iPhone|iPad/.test(u)?'Safari iOS':'Safari'):u.slice(0,18);
+async function load(){
+  const r=await fetch('../api/monitor',{headers:{'x-monitor-token':token},cache:'no-store'}).catch(()=>null);
+  if(!r||r.status===403||r.status===429){$('app').hidden=true;$('gate').hidden=false;$('err').textContent=r&&r.status===429?'Too many tries, wait a minute.':token?'Wrong token.':'';sessionStorage.removeItem('mon');clearInterval(timer);return}
+  sessionStorage.setItem('mon',token);$('gate').hidden=true;$('app').hidden=false;const d=await r.json();render(d);
+  clearInterval(timer);timer=setInterval(load,15000);
+}
+function render(d){
+  const h=d.health,s=d.stats,ev=d.events,hr=d.hourly,last1=ev.filter(e=>Date.now()-Date.parse(e.t)<3600e3).length,last24=hr.reduce((a,b)=>a+b,0),open=d.support.filter(x=>x.status!=='done').length;
+  $('upd').textContent='updated '+new Date().toLocaleTimeString();
+  $('cards').innerHTML=[['Status',h.ok?'<b class="ok">Online</b>':'<b class="bad">Down</b>'],['Uptime','<b>'+dur(h.uptime)+'</b>'],['App version','<b>'+esc(h.version)+'</b>'],['Errors (1 h)','<b class="'+(last1?'bad':'ok')+'">'+last1+'</b>'],['Errors (24 h)','<b>'+last24+'</b>'],['Requests','<b>'+s.req+'</b>'],['Server errors (5xx)','<b class="'+(s.c5?'bad':'ok')+'">'+s.c5+'</b>'],['Open support','<b class="'+(open?'bad':'ok')+'">'+open+'</b>'],['Memory','<b>'+h.mem+' MB</b>']].map(([k,v])=>'<div class="card"><span>'+k+'</span>'+v+'</div>').join('');
+  const mx=Math.max(1,...hr);$('bars').innerHTML=hr.map((n,i)=>'<i title="'+(23-i)+' h ago: '+n+'" style="height:'+Math.max(3,n/mx*100)+'%;background:'+(n?'#dc2626':'#93c5fd')+'"></i>').join('');
+  const g={};for(const e of ev){const k=e.kind+'|'+e.msg;(g[k]||(g[k]={n:0,e}));g[k].n++}
+  $('top').innerHTML=Object.values(g).sort((a,b)=>b.n-a.n).slice(0,8).map(x=>'<tr><td>'+x.n+'</td><td><span class="tag '+esc(x.e.kind)+'">'+esc(x.e.kind)+'</span></td><td class="msg">'+esc(x.e.msg)+'<pre>'+esc(x.e.src||'')+'</pre></td><td>'+ago(x.e.t)+'</td></tr>').join('')||'<tr><td colspan=4 class="mut">No errors recorded. 🎉</td></tr>';
+  const kind=$('kind').value,list=ev.filter(e=>!kind||e.kind===kind);
+  $('ev').innerHTML=list.slice(0,100).map(e=>'<tr><td title="'+esc(e.t)+'">'+ago(e.t)+'</td><td><span class="tag '+esc(e.kind)+'">'+esc(e.kind)+'</span></td><td class="msg">'+esc(e.msg)+'<pre>'+esc((e.src||'')+(e.stack?'\n'+e.stack:''))+'</pre></td><td>'+esc(e.page)+'</td><td>'+esc(e.ver)+'</td><td>'+esc(browser(e.ua||''))+'</td></tr>').join('')||'<tr><td colspan=6 class="mut">Nothing to show.</td></tr>';
+  $('supn').textContent='('+open+' open of '+d.support.length+')';
+  $('sup').innerHTML=d.support.map(x=>'<div class="sup '+(x.status==='done'?'done':'')+'"><div class="row"><b>#'+x.id+'</b><span class="mut">'+ago(x.t)+' · v'+esc(x.ver)+' · '+esc(browser(x.ua||''))+'</span><span style="flex:1"></span><button class="alt" data-id="'+x.id+'" data-to="'+(x.status==='done'?'open':'done')+'">'+(x.status==='done'?'Reopen':'Mark done')+'</button></div><div>'+esc(x.msg)+'</div>'+(x.contact?'<div class="mut">Contact: '+esc(x.contact)+'</div>':'')+'</div>').join('')||'<p class="mut">No messages yet.</p>';
+  $('api').innerHTML=Object.keys(s.api).sort((a,b)=>s.api[b]-s.api[a]).map(k=>'<tr><td>/api/'+esc(k)+'</td><td>'+s.api[k]+'</td><td>'+(s.ms[k]||0)+'</td></tr>').join('')||'<tr><td colspan=3 class="mut">No API calls yet.</td></tr>';
+}
+$('sup').onclick=async e=>{const b=e.target.closest('button[data-id]');if(!b)return;await fetch('../api/monitor/support/'+b.dataset.id+'/'+b.dataset.to,{method:'POST',headers:{'x-monitor-token':token}});load()};
+$('go').onclick=()=>{token=$('tok').value.trim();load()};$('tok').onkeydown=e=>{if(e.key==='Enter')$('go').click()};$('rf').onclick=load;$('kind').onchange=load;$('out').onclick=()=>{sessionStorage.removeItem('mon');token='';clearInterval(timer);$('app').hidden=true;$('gate').hidden=false};
+load();
+</script></body></html>

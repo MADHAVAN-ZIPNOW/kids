@@ -1,4 +1,5 @@
 // app.js — home screen, bookshelf, upload, settings, certificate
+import './monitor.js';
 import { h, $, store, settings, saveSettings, t, sleep, rnd, isTamil , hpDevice } from './core.js';
 import { speak, speakSeq, stopSpeaking } from './voice.js';
 import { QUEST } from './phrases.js';
@@ -509,6 +510,27 @@ async function openBook(b) {
 }
 
 /* ---------- settings / onboarding ---------- */
+/** Help & feedback for grown-ups: one message to us (shown on the Monitor dashboard). Nothing but the message, an optional contact, the app version and the browser name is sent. */
+function supportDialog() {
+  const ta0 = settings.ui === 'ta';
+  const msg = h('textarea', { class: 'inp', rows: 4, maxlength: 1500, placeholder: ta0 ? 'என்ன பிரச்சினை, அல்லது உங்கள் யோசனை என்ன? (பெரியவர்கள் எழுதவும்)' : 'What went wrong, or what would you like? (a grown-up, please)', style: 'width:100%;resize:none' });
+  const contact = h('input', { class: 'inp', type: 'text', maxlength: 120, autocomplete: 'off', placeholder: ta0 ? 'பதில் பெற மின்னஞ்சல் / எண் (விரும்பினால்)' : 'Email or phone for a reply (optional)', style: 'width:100%' });
+  let ov; const close = () => ov.remove(), send = h('button', { class: 'btn go', onclick: async () => {
+    const m = msg.value.trim(); if (m.length < 3) { msg.focus(); return; }
+    send.disabled = true;
+    try {
+      const ver = await fetch('version.json').then((r) => r.json()).then((v) => v.version).catch(() => '');
+      const r = await fetch(claudeBase() + '/api/support', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ msg: m, contact: contact.value.trim(), ver, ua: navigator.userAgent.slice(0, 160) }) });
+      if (!r.ok) throw new Error(r.status);
+      chip(ta0 ? 'நன்றி! செய்தி அனுப்பப்பட்டது.' : 'Thank you! Your message was sent.'); close();
+    } catch { send.disabled = false; chip(ta0 ? 'அனுப்ப முடியவில்லை. இணையத்தைப் பார்த்து மீண்டும் முயலவும்.' : 'Could not send. Check the internet and try again.', false); }
+  } }, ta0 ? 'அனுப்பு' : 'Send');
+  ov = h('div', { class: 'overlay', role: 'dialog', 'aria-modal': 'true', 'aria-label': ta0 ? 'உதவி மற்றும் கருத்து' : 'Help and feedback' }, h('div', { class: 'popup form' },
+    h('h2', {}, ta0 ? 'உதவி / கருத்து' : 'Help & feedback'), msg, contact,
+    h('p', { style: 'font-size:13px;opacity:.7;margin:6px 0' }, ta0 ? 'குழந்தையின் பெயர் அல்லது தனிப்பட்ட விவரங்களை எழுத வேண்டாம். செய்தி, ஆப் பதிப்பு, உலாவியின் பெயர் மட்டும் அனுப்பப்படும்.' : 'Please do not write a child\'s name or personal details. Only your message, the app version and the browser name are sent.'),
+    h('div', { class: 'popup-btns' }, h('button', { class: 'btn alt', onclick: close }, ta0 ? 'மூடு' : 'Close'), send)));
+  document.body.append(ov); msg.focus();
+}
 function settingsDialog(first) {
   const name = h('input', { class: 'inp', type: 'text', maxlength: 18, value: settings.name, placeholder: t('yourName'), autocomplete: 'off' });
   let th = settings.theme || 'garden', av = avatarKey(settings.avatar), vc = settings.voice, ui = settings.ui, snd = settings.sound;
@@ -568,6 +590,7 @@ function settingsDialog(first) {
     h('button', { class: 'btn alt sm', onclick: async () => { close(); const b = BUILTIN[0]; showCertificate(b, await getProg(b.id), true); } }, t('previewCert')),
     h('input', { class: 'inp upd', placeholder: ta0 ? 'அப்டேட் முகவரி (எ.கா. http://192.168.1.5:5190)' : 'Update address (e.g. http://192.168.1.5:5190)', value: localStorage.getItem('hp.updurl') || '', onchange: (e) => localStorage.setItem('hp.updurl', e.target.value.trim().replace(/\/$/, '')) }),
     h('button', { class: 'btn alt sm', onclick: () => checkUpdate(true) }, ta0 ? 'அப்டேட் பார்' : 'Check for updates'),
+    h('button', { class: 'btn alt sm', onclick: () => supportDialog() }, ta0 ? 'உதவி / கருத்து' : 'Help & feedback'),
     h('button', { class: 'btn alt sm', onclick: async () => { if (!confirm(t('resetProg') + '?')) return; for (const k of ['b-abc', 'b-vidya', 'b-chunnu', 'b-dream', 'b-tiny']) await store.del(progKey(k)); for (const b of await store.books()) await store.del(progKey(b.id)); close(); home(); } }, t('resetProg'))) : null;
   const panels = [
     () => [name, avRow, lab(ta0 ? 'குரல்' : 'Voice'), vbtns],
