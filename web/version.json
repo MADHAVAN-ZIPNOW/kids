@@ -1,9 +1,9 @@
 {
-  "version": "1.6.0",
+  "version": "1.6.1",
   "notes": [
-    "New Stories shelf: 10 stories to listen to in English and Tamil, with moving 3D pictures, a \"what we learned\" page and questions.",
-    "More games on every shelf: letters, maths, shapes, colours and puzzles, with real animal photos and 3D animals.",
-    "Pick the story voice (girl, boy or grandma) and the tone.",
-    "Help & feedback for grown-ups in Settings, and everything now fits phones and tablets better."
+    "Fixed: book pages could show as a blank purple screen. They open normally now.",
+    "Stories speak instantly in the girl, boy or grandma voice.",
+    "Connect the Dots has 18 different pictures that take turns.",
+    "Keyboard access to the shelf cards, and a backup and restore of progress in Settings."
   ]
 }
