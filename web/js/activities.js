@@ -300,7 +300,7 @@ export async function shelfActivities(shelf) {
 export async function openActivity(c, a, exit, list) {
   await loadData(); onExit = exit || null; stopSpeaking(); curList = (list && list.length ? list : [{ c, a }]);
   sess++; live3d?.dispose(); live3d = null;
-  root?.remove(); root = h('section', { class: 'act', 'aria-label': L(a.title) }); document.body.append(root);
+  root?.remove(); root = h('section', { class: 'hp-act', 'aria-label': L(a.title) }); document.body.append(root);
   intro(c, a);
 }
 function close() { sess++; live3d?.dispose(); live3d = null; stopSpeaking(); setStoryVoice(null); setStoryRate(1); root?.remove(); root = null; if (onExit) onExit(); }
@@ -585,8 +585,16 @@ async function playMatch(c, a) {
 }
 
 /* ---------- JOIN THE DOTS ---------- */
+/** every picture of the class is shown once before any picture comes again (remembered between visits, never the same one twice in a row) */
+function nextDot(list) {
+  const key = 'hp.dots.' + cls(); let q = []; try { q = JSON.parse(localStorage.getItem(key) || '[]').filter((x) => list.includes(x)); } catch {}
+  const last = localStorage.getItem(key + '.last');
+  if (!q.length) { q = shuffle(list); if (q.length > 1 && q[q.length - 1] === last) q.unshift(q.pop()); }   // the one that will be taken next is q[q.length - 1]
+  const name = q.pop(); try { localStorage.setItem(key, JSON.stringify(q)); localStorage.setItem(key + '.last', name); } catch {}
+  return name;
+}
 async function playDots(c, a) {
-  const P = DATA.pools, name = rnd(P.dotLevels[cls()]), pts = P.dotPics[name], n = pts.length, t0 = performance.now();
+  const P = DATA.pools, name = nextDot(P.dotLevels[cls()]), pts = P.dotPics[name], n = pts.length, t0 = performance.now();
   const { area, foot } = shell(c, a, `1 / ${n}`, 0), NS = 'http://www.w3.org/2000/svg';
   const msg = h('div', { class: 'a-msg' }, ' '), svg = document.createElementNS(NS, 'svg'); svg.setAttribute('viewBox', '0 0 100 100'); svg.setAttribute('class', 'd-svg');
   const el = (tag, at) => { const e = document.createElementNS(NS, tag); for (const k in at) e.setAttribute(k, at[k]); return e; };
