@@ -134,6 +134,8 @@ function askClaude(m, kind) {
   const r = busy.then(run, run); busy = r.catch(() => {}); return r;
 }
 http.createServer((req, res) => {
+  res.setHeader('X-Content-Type-Options', 'nosniff'); res.setHeader('X-Frame-Options', 'SAMEORIGIN'); res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin'); res.setHeader('Permissions-Policy', 'camera=(), geolocation=(), microphone=(self)');
+  if (req.headers['x-forwarded-proto'] === 'https') res.setHeader('Strict-Transport-Security', 'max-age=15552000');
   const t0 = Date.now(); res.on('finish', () => { ST.req++; ST['c' + Math.floor(res.statusCode / 100)] = (ST['c' + Math.floor(res.statusCode / 100)] || 0) + 1; const m = /^\/api\/([a-z-]+)/.exec(req.url); if (m) { ST.api[m[1]] = (ST.api[m[1]] || 0) + 1; ST.ms[m[1]] = Math.round(((ST.ms[m[1]] || 0) * (ST.api[m[1]] - 1) + (Date.now() - t0)) / ST.api[m[1]]); } if (res.statusCode >= 500) pushEv({ t: new Date().toISOString(), kind: 'server', msg: `HTTP ${res.statusCode} ${req.method} ${req.url.split('?')[0].slice(0, 80)}`, src: 'server', page: '', ver: '', ua: '' }); });
   if (req.method === 'OPTIONS') { res.writeHead(204, { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'content-type,x-hp-key,x-hp-device', 'Access-Control-Allow-Methods': 'POST,GET' }); return res.end(); }
   if (req.method === 'GET' && req.url.startsWith('/api/tts')) { // any new sentence, spoken in the same child voices as the recorded clips
@@ -191,7 +193,9 @@ http.createServer((req, res) => {
       catch (e) { res.writeHead(500, H); res.end(JSON.stringify({ error: String(e.message || e) })); }
     }); return;
   }
-  let p = decodeURIComponent(req.url.split('?')[0]); if (p === '/') p = '/index.html';
+  let p; try { p = decodeURIComponent(req.url.split('?')[0]); } catch { res.writeHead(400); return res.end('Bad request'); }   // a broken % in the address used to crash the whole server
+  if (p.includes('\0')) { res.writeHead(400); return res.end('Bad request'); }
+  if (p === '/') p = '/index.html';
   if (p === '/HappyPages.apk') {
     const dl = path.join(__dirname, 'downloads'), parts = fs.existsSync(dl) ? fs.readdirSync(dl).filter((n) => /^HappyPages\.apk\.part\d+$/.test(n)).sort((a, b) => +a.split('part')[1] - +b.split('part')[1]) : [];
     if (parts.length) {
@@ -237,7 +241,7 @@ http.createServer((req, res) => {
     return;
   }
   const f = path.join(root, p);
-  if (!f.startsWith(root) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) { res.writeHead(404); return res.end('Not found'); }
+  if (!(f === root || f.startsWith(root + path.sep)) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) { res.writeHead(404); return res.end('Not found'); }
   const ct = mime[path.extname(f)] || 'application/octet-stream', size = fs.statSync(f).size, rg = /bytes=(\d*)-(\d*)/.exec(req.headers.range || '');
   if (rg && (rg[1] || rg[2])) {   // byte ranges: videos need them to loop and seek
     const a = rg[1] ? +rg[1] : Math.max(0, size - +rg[2]), b = rg[1] && rg[2] ? Math.min(+rg[2], size - 1) : size - 1;

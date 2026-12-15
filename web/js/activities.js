@@ -288,7 +288,7 @@ function flyInto(btn, gap, text) {
 }
 
 /* ---------- the screen: opened from a shelf's own tiles; the Home screen itself is untouched ---------- */
-let root = null, onExit = null, curList = [];
+let root = null, onExit = null, curList = [], sess = 0;   // sess: which play session is current; a session that was left must never touch the screen again
 const clsName = (id) => L(DATA.classes.find((x) => x.id === id));
 
 /** the built-in activities that belong on one shelf (shown as extra tiles next to that shelf's books) */
@@ -299,13 +299,15 @@ export async function shelfActivities(shelf) {
 }
 export async function openActivity(c, a, exit, list) {
   await loadData(); onExit = exit || null; stopSpeaking(); curList = (list && list.length ? list : [{ c, a }]);
+  sess++; live3d?.dispose(); live3d = null;
   root?.remove(); root = h('div', { class: 'act' }); document.body.append(root);
   intro(c, a);
 }
-function close() { live3d?.dispose(); live3d = null; stopSpeaking(); setStoryVoice(null); setStoryRate(1); root?.remove(); root = null; if (onExit) onExit(); }
+function close() { sess++; live3d?.dispose(); live3d = null; stopSpeaking(); setStoryVoice(null); setStoryRate(1); root?.remove(); root = null; if (onExit) onExit(); }
 const topBar = (title, back, extra) => h('header', { class: 'a-top' }, h('button', { class: 'a-round', title: t('back'), onclick: () => { sfx.pop(); back(); } }, icon('home')), h('h1', {}, title), extra || h('span'));
 
 async function intro(c, a) {   // title, how to play, which class — then Start
+  sess++; live3d?.dispose(); live3d = null; stopSpeaking();
   const p = await getP(a.id);
   const clsBtns = DATA.classes.map((x) => h('button', { class: 'a-cls' + (x.id === cls() ? ' on' : ''), onclick: () => { settings.cls = x.id; saveSettings(); sfx.pop(); intro(c, a); } }, L(x)));
   root.replaceChildren(h('div', { class: 'a-page' }, topBar(L(a.title), close),
@@ -322,6 +324,7 @@ function nextOf(c, a) { const i = Math.max(0, curList.findIndex((x) => x.a.id ==
 
 let lastPct = 0, lastPage = null;
 function shell(c, a, progressTxt, pct) {
+  if (a.__sess !== sess) return { area: h('div'), foot: h('div'), bar: h('div', {}, h('i')) };   // this session was left (Home, another game…): draw into nothing, never over the screen now shown
   const sound = h('button', { class: 'a-round sm', title: t('sound'), onclick: () => { settings.sound = !settings.sound; saveSettings(); sound.classList.toggle('off', !settings.sound); if (!settings.sound) stopSpeaking(); } }, icon('speaker'));
   sound.classList.toggle('off', !settings.sound);
   const lvl = DATA.classes.find((x) => x.id === cls());
@@ -338,6 +341,7 @@ function shell(c, a, progressTxt, pct) {
 }
 
 async function play(c, a) {
+  a = { ...a, __sess: ++sess }; live3d?.dispose(); live3d = null;
   stopSpeaking(); if (a.engine !== 'story' && !a.__orig) { setStoryVoice(null); setStoryRate(1); }
   if (a.engine === 'memory') return playMemory(c, a);
   if (a.engine === 'match') return playMatch(c, a);
@@ -348,7 +352,7 @@ async function play(c, a) {
   const qs = a.__qs || G[a.gen](DATA.pools, clsIdx()); let i = 0, good = 0, tries = 0; const t0 = performance.now();
   const showQ = () => {
     const q = qs[i], wrongSeen = new Set(); let first = true, locked = false;
-    const { area, foot } = shell(c, a, `${i + 1} / ${qs.length}`, (i / qs.length) * 100);
+    const { area, foot } = shell(c, a, `${i + 1} / ${qs.length}`, (i / qs.length) * 100); if (a.__sess !== sess) return;
     const say = () => { if (settings.sound && (q.say || q.ask)) speak(q.noSayAuto || !q.say ? L(q.ask) : q.say, q.noSayAuto || !q.say ? ui() : q.lang || ui()); };
     const msg = h('div', { class: 'a-msg' }, ' ');
     const opts = h('div', { class: 'a-opts n' + q.opts.length + (q.opts[0].card ? ' cards' : '') });
@@ -425,7 +429,7 @@ async function playStory(c, a) {
   const applyVoice = () => { setStoryVoice(settings.storyVoice || (settings.voice === 'boy' ? 'boy' : 'girl')); setStoryRate((TONES.find((x) => x.id === (settings.storyTone || 'story')) || TONES[0]).rate); };
   applyVoice();
   const wait = (ms, my) => new Promise((r) => { const iv = setInterval(() => { if (my !== run || paused) { clearInterval(iv); r(); } }, 60); setTimeout(() => { clearInterval(iv); r(); }, ms); });
-  const sayLine = async (txt, my) => { if (settings.sound) await speakSeq([{ text: txt, lang, keep: true }], lang); if (my !== run) return false; if (!settings.sound) await wait(Math.min(6000, 900 + txt.length * 70), my); return my === run; };
+  const sayLine = async (txt, my) => { if (a.__sess !== sess) return false; if (settings.sound) await speakSeq([{ text: txt, lang, keep: true }], lang); if (my !== run || a.__sess !== sess) return false; if (!settings.sound) await wait(Math.min(6000, 900 + txt.length * 70), my); return my === run; };
   const prefetch = (pg) => { if (settings.sound && pg) preloadSpeech(sentences(pg.text).map((x) => ({ text: x, lang })), 20000); };
   const panel = (restart) => {
     const row = (items, key, def, label) => h('div', { class: 'st-row' }, h('b', {}, label), ...items.map((x) => h('button', { class: 'st-chip' + ((settings[key] || def) === x.id ? ' on' : ''), onclick: () => { settings[key] = x.id; saveSettings(); applyVoice(); sfx.pop(); restart(); } }, L(x))));
@@ -435,16 +439,16 @@ async function playStory(c, a) {
   const show = async () => {
     const my = ++run; stopSpeaking(); applyVoice();
     const pg = story.pages[page];
-    const { area, foot } = shell(c, a, `${page + 1} / ${n}`, (page / n) * 100);
+    const { area, foot } = shell(c, a, `${page + 1} / ${n}`, (page / n) * 100); if (a.__sess !== sess) return;
     const sents = sentences(pg.text), spans = sents.map((x) => h('span', { class: 'st-s' }, x + ' '));
     const inst = h('p', { class: 'a-inst st-text' + (lang === 'ta' ? ' ta' : '') }, ...spans);
     const scene = h('div', { class: 'st-scene in' }), wrap = h('div', { class: 'st-wrap' }, scene);
-    const ai = await aiClip(story.id, page); if (my !== run) return;   // (a newer page may have started while this one was loading: then stop here)
+    const ai = await aiClip(story.id, page); if (my !== run || a.__sess !== sess) return;   // (a newer page may have started while this one was loading: then stop here)
     // an AI-generated clip for this exact page, when its file has been added (see art/story/PROMPTS.md)
     if (ai && ai.video) { const v = h('video', { src: ai.url, muted: '', loop: '', playsinline: '', autoplay: '', preload: 'auto', class: 'st-real' }); v.muted = true; v.play?.().catch(() => {}); scene.append(v, h('span', { class: 'st-credit' }, 'AI-generated video')); }
     else if (ai) scene.append(h('img', { src: ai.url, alt: '', class: 'st-bgblur' }), h('img', { src: ai.url, alt: '', class: 'st-real st-fit ken' }), h('span', { class: 'st-credit' }, 'AI-generated image'));
     else mount3d(scene, pg.scene);
-    area.append(inst, wrap);
+    area.append(inst, wrap); root.querySelector('.a-side.l')?.append(inst);   // the text goes to the left panel (shell() did this for the other games, but the story adds its text a moment later)
     const goPrev = () => { if (page > 0) { page--; sfx.pop(); show(); } }, goNext = () => { sfx.pop(); next(); };
     const pauseBtn = h('button', { class: 'a-btn', onclick: () => { paused = !paused; pauseBtn.querySelector('.pl').textContent = paused ? t('resume') : t('pause'); if (paused) stopSpeaking(); else show(); } }, icon('speaker'), h('span', { class: 'pl' }, t('pause')));
     const [vb, vp] = voiceBtn(() => { paused = false; show(); });
@@ -455,14 +459,14 @@ async function playStory(c, a) {
     scene.classList.add('in'); prefetch(story.pages[page + 1]);
     await sleep(500);
     for (let i = 0; i < sents.length; i++) {
-      if (my !== run) return;
+      if (my !== run || a.__sess !== sess) return;
       spans.forEach((x, k) => x.classList.toggle('on', k === i));
       if (!(await sayLine(sents[i], my))) return;
       while (paused && my === run) await sleep(150);
-      if (my !== run) return;
+      if (my !== run || a.__sess !== sess) return;
       await sleep(250);
     }
-    if (my !== run) return;
+    if (my !== run || a.__sess !== sess) return;
     spans.forEach((x) => x.classList.remove('on'));
     await sleep(600);
     if (my === run) next();
@@ -471,7 +475,7 @@ async function playStory(c, a) {
   const moralPage = async () => {
     const my = ++run; stopSpeaking(); applyVoice();
     const m = story.moral || { learn: [], proverb: '' };
-    const { area, foot } = shell(c, a, '', 100);
+    const { area, foot } = shell(c, a, '', 100); if (a.__sess !== sess) return;
     const lines = m.learn.map((x, i) => h('p', { class: 'mo-line', style: `animation-delay:${0.3 + i * 0.5}s` }, x));
     const rib = h('div', { class: 'mo-proverb', style: `animation-delay:${0.4 + m.learn.length * 0.5}s` }, h('small', {}, L(PROVERB)), h('strong', { class: lang === 'ta' ? 'ta' : '' }, m.proverb));
     area.append(h('p', { class: 'a-inst' }, L(LEARN)), h('div', { class: 'mo-card' }, h('div', { class: 'mo-pic' }, storyScene(story.pages[n - 1].scene)), h('div', { class: 'mo-txt' }, ...lines, rib)));
@@ -479,7 +483,7 @@ async function playStory(c, a) {
     foot.append(h('button', { class: 'a-btn go', onclick: () => { sfx.pop(); quiz(); } }, h('span', {}, t('nxt')), h('span', { class: 'st-arrow' }, icon('chev'))), h('button', { class: 'a-btn', onclick: () => { sfx.pop(); moralPage(); } }, icon('undo'), h('span', {}, t('replay'))), vb);
     confetti(60);
     await sleep(700);
-    for (const x of [...m.learn, m.proverb]) { if (my !== run) return; if (!(await sayLine(x, my))) return; await sleep(350); }
+    for (const x of [...m.learn, m.proverb]) { if (my !== run || a.__sess !== sess) return; if (!(await sayLine(x, my))) return; await sleep(350); }
     if (my === run) { await sleep(1200); if (my === run) quiz(); }
   };
   const next = () => { if (page < n - 1) { page++; show(); } else moralPage(); };
@@ -515,6 +519,7 @@ async function playMemory(c, a) {
 }
 
 function endScreen(c, a, { stars, line, extra }) {
+  if (a.__sess !== undefined && a.__sess !== sess) return;
   a = a.__orig || a;
   confetti(160); sfx.tada(); if (settings.sound) speak(L({ en: 'Wonderful work!', ta: 'அருமையான வேலை!' }), ui());
   const [nc, na] = nextOf(c, a);
