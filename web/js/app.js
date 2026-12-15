@@ -11,6 +11,10 @@ import { icon } from './icons.js';
 import { setPhoto, hasPhoto, avatar, kid, piece, AVATAR_KEYS, avatarKey, THEME_ART } from './art.js';
 
 const root = $('#app');
+// keyboard: every card made as a "button" can be reached with Tab and pressed with Enter or Space
+const keyable = (el) => { if (el.getAttribute && el.getAttribute('role') === 'button' && !el.hasAttribute('tabindex')) el.setAttribute('tabindex', '0'); };
+new MutationObserver((ms) => { for (const m of ms) for (const n of m.addedNodes) if (n.nodeType === 1) { keyable(n); n.querySelectorAll && n.querySelectorAll('[role=button]').forEach(keyable); } }).observe(document.body, { childList: true, subtree: true });
+document.addEventListener('keydown', (e) => { const el = e.target; if ((e.key === 'Enter' || e.key === ' ') && el && el.getAttribute && el.getAttribute('role') === 'button' && !/^(INPUT|TEXTAREA|SELECT|BUTTON)$/.test(el.tagName)) { e.preventDefault(); el.click(); } });
 // every popup is announced to screen readers as a dialog (one place, so no popup is forgotten)
 new MutationObserver((ms) => { for (const m of ms) for (const n of m.addedNodes) if (n.nodeType === 1 && n.classList && n.classList.contains('overlay') && !n.getAttribute('role')) { n.setAttribute('role', 'dialog'); n.setAttribute('aria-modal', 'true'); n.setAttribute('aria-label', (n.querySelector('h1,h2,h3') || {}).textContent || 'Dialog'); } }).observe(document.body, { childList: true });
 const BUILTIN = [
@@ -513,6 +517,34 @@ async function openBook(b) {
 
 /* ---------- settings / onboarding ---------- */
 /** Help & feedback for grown-ups: one message to us (shown on the Monitor dashboard). Nothing but the message, an optional contact, the app version and the browser name is sent. */
+/** Backup: progress, stars, settings, names and the photo, as one small file the grown-up keeps. Books are NOT in it (they are big): upload them again from the original PDFs. */
+async function backupSave() {
+  const ta = settings.ui === 'ta';
+  try {
+    const out = { app: 'happy-pages-backup', v: 1, at: new Date().toISOString(), settings: JSON.parse(localStorage.getItem('hp.settings') || '{}'), kv: {}, skipped: 0 };
+    for (const k of await store.keys()) { const v = await store.get(k); if (v == null || v instanceof Blob || v instanceof ArrayBuffer) { out.skipped++; continue; } let j; try { j = JSON.stringify(v); } catch { out.skipped++; continue; } if (j.length > 1500000) { out.skipped++; continue; } out.kv[k] = v; }
+    const blob = new Blob([JSON.stringify(out)], { type: 'application/json' }), a = h('a', { href: URL.createObjectURL(blob), download: `happy-pages-backup-${new Date().toISOString().slice(0, 10)}.json` });
+    document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+    chip(ta ? 'காப்புப்பிரதி சேமிக்கப்பட்டது' : `Backup saved (${Object.keys(out.kv).length} items). Books are not included.`);
+  } catch (e) { console.error(e); chip(ta ? 'காப்புப்பிரதி சேமிக்க முடியவில்லை' : 'Could not save the backup', false); }
+}
+function backupRestore() {
+  const ta = settings.ui === 'ta', f = h('input', { type: 'file', accept: '.json,application/json', style: 'position:fixed;left:-9999px;opacity:0' }); document.body.append(f);
+  f.onchange = async () => {
+    const file = f.files[0]; f.remove(); if (!file) return;
+    try {
+      if (file.size > 25e6) throw new Error('too big');
+      const d = JSON.parse(await file.text());
+      if (!d || d.app !== 'happy-pages-backup' || d.v !== 1 || typeof d.kv !== 'object' || typeof d.settings !== 'object') throw new Error('not a Happy Pages backup');
+      const keys = Object.keys(d.kv).filter((k) => typeof k === 'string' && k.length < 120);
+      if (!confirm(ta ? `${keys.length} பொருட்களை மீட்டெடுக்கவா? தற்போதைய முன்னேற்றம் மாற்றப்படும்.` : `Restore ${keys.length} items from this backup? Current progress will be replaced.`)) return;
+      for (const k of keys) await store.set(k, d.kv[k]);
+      const keep = JSON.parse(localStorage.getItem('hp.settings') || '{}'); localStorage.setItem('hp.settings', JSON.stringify({ ...keep, ...d.settings }));
+      chip(ta ? 'மீட்டெடுக்கப்பட்டது' : 'Restored. Reloading…'); setTimeout(() => location.reload(), 900);
+    } catch (e) { console.error(e); chip(ta ? 'இது சரியான காப்புப்பிரதி கோப்பு அல்ல' : 'That is not a valid Happy Pages backup file', false); }
+  };
+  f.click();
+}
 function supportDialog() {
   const ta0 = settings.ui === 'ta';
   const msg = h('textarea', { class: 'inp', rows: 4, maxlength: 1500, placeholder: ta0 ? 'என்ன பிரச்சினை, அல்லது உங்கள் யோசனை என்ன? (பெரியவர்கள் எழுதவும்)' : 'What went wrong, or what would you like? (a grown-up, please)', style: 'width:100%;resize:none' });
@@ -593,6 +625,8 @@ function settingsDialog(first) {
     h('input', { class: 'inp upd', placeholder: ta0 ? 'அப்டேட் முகவரி (எ.கா. http://192.168.1.5:5190)' : 'Update address (e.g. http://192.168.1.5:5190)', value: localStorage.getItem('hp.updurl') || '', onchange: (e) => localStorage.setItem('hp.updurl', e.target.value.trim().replace(/\/$/, '')) }),
     h('button', { class: 'btn alt sm', onclick: () => checkUpdate(true) }, ta0 ? 'அப்டேட் பார்' : 'Check for updates'),
     h('button', { class: 'btn alt sm', onclick: () => supportDialog() }, ta0 ? 'உதவி / கருத்து' : 'Help & feedback'),
+    h('button', { class: 'btn alt sm', onclick: () => backupSave() }, ta0 ? 'காப்புப்பிரதி சேமி' : 'Save a backup'),
+    h('button', { class: 'btn alt sm', onclick: () => backupRestore() }, ta0 ? 'காப்புப்பிரதியை மீட்டெடு' : 'Restore a backup'),
     h('button', { class: 'btn alt sm', onclick: async () => { if (!confirm(t('resetProg') + '?')) return; for (const k of ['b-abc', 'b-vidya', 'b-chunnu', 'b-dream', 'b-tiny']) await store.del(progKey(k)); for (const b of await store.books()) await store.del(progKey(b.id)); close(); home(); } }, t('resetProg'))) : null;
   const panels = [
     () => [name, avRow, lab(ta0 ? 'குரல்' : 'Voice'), vbtns],

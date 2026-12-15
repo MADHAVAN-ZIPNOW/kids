@@ -62,6 +62,7 @@ export const store = {
   get: (k) => tx('kv', 'readonly', (s) => s.get(k)),
   set: (k, v) => tx('kv', 'readwrite', (s) => s.put(v, k)),
   del: (k) => tx('kv', 'readwrite', (s) => s.delete(k)),
+  keys: () => tx('kv', 'readonly', (s) => s.getAllKeys()),
 };
 
 /* ---------- settings ---------- */
