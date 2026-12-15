@@ -63,7 +63,7 @@ function deviceSpeak(text, lang, my) {
 const speechCache = new Map();
 const ttsBase = () => (localStorage.getItem('hp.updurl') || '').replace(/\/$/, '') || (location.port === '5190' ? '' : 'https://happy-pages-emyq.onrender.com');
 export async function preloadSpeech(items, maxMs = 25000) {
-  const who = voiceNow(), todo = items.filter((i) => !speechCache.has(who + '|' + i.lang + '|' + i.text));
+  const who = voiceNow(), man = await loadManifest(who).catch(() => ({})), todo = items.filter((i) => !speechCache.has(who + '|' + i.lang + '|' + i.text) && !man[i.lang + '|' + i.text]);   // lines already recorded in voice/<who>/ are never asked of the server
   const run = async () => { let k = 0; await Promise.all(Array.from({ length: 4 }, async () => { while (k < todo.length) { const i = todo[k++]; try { const r = await fetch(`${ttsBase()}/api/tts?v=${who}&l=${i.lang}&q=${encodeURIComponent(i.text)}`); if (r.ok) speechCache.set(who + '|' + i.lang + '|' + i.text, URL.createObjectURL(await r.blob())); } catch {} } })); };
   await Promise.race([run(), new Promise((r) => setTimeout(r, maxMs))]);
 }
