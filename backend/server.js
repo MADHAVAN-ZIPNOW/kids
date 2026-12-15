@@ -201,11 +201,13 @@ http.createServer((req, res) => {
   let p; try { p = decodeURIComponent(req.url.split('?')[0]); } catch { res.writeHead(400); return res.end('Bad request'); }   // a broken % in the address used to crash the whole server
   if (p.includes('\0')) { res.writeHead(400); return res.end('Bad request'); }
   if (p === '/') p = '/index.html';
+  if (p === '/get' || p === '/get/') p = '/get.html';   // the shareable download page for the Android app
   if (p === '/HappyPages.apk') {
     const dl = path.join(__dirname, 'downloads'), parts = fs.existsSync(dl) ? fs.readdirSync(dl).filter((n) => /^HappyPages\.apk\.part\d+$/.test(n)).sort((a, b) => +a.split('part')[1] - +b.split('part')[1]) : [];
     if (parts.length) {
       const total = parts.reduce((n, f) => n + fs.statSync(path.join(dl, f)).size, 0);
       res.writeHead(200, { 'Content-Type': 'application/vnd.android.package-archive', 'Content-Length': total, 'Content-Disposition': 'attachment; filename=HappyPages.apk', 'Access-Control-Allow-Origin': '*' });
+      if (req.method === 'HEAD') return res.end();   // the download page only asks for the size: do not read 130 MB for that
       (function next(i) { if (i >= parts.length) return res.end(); const st = fs.createReadStream(path.join(dl, parts[i])); st.on('end', () => next(i + 1)); st.on('error', () => res.end()); st.pipe(res, { end: false }); })(0); return;
     }
   }

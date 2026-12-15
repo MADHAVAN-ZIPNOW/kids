@@ -1,0 +1,61 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Get Happy Pages for Android</title>
+<meta name="description" content="Happy Pages — magic books, stories and games for kids. Download the Android app.">
+<meta property="og:title" content="Get Happy Pages for Android"><meta property="og:description" content="Magic books, stories and games for kids (LKG to 2nd). Download the free Android app."><meta property="og:image" content="/art/hero2.jpg">
+<meta name="theme-color" content="#ffe3f3">
+<style>
+:root{--ink:#2b3a67;--pink:#ec4899;--green:#22a559;--card:#fff;--line:#f0dcc0}
+*{box-sizing:border-box}body{margin:0;min-height:100dvh;font:16px/1.5 "Baloo 2",system-ui,Segoe UI,Roboto,sans-serif;color:var(--ink);background:linear-gradient(160deg,#ffe3f3 0%,#e6f4ff 45%,#fff6d6 100%);display:grid;place-items:center;padding:16px}
+main{width:min(94vw,560px);background:var(--card);border-radius:32px;box-shadow:0 10px 0 rgba(139,92,246,.2),0 24px 50px rgba(0,0,0,.18);overflow:hidden}
+.hero{height:170px;background:#ffe3f3 url(art/hero2.jpg) center/cover}
+.body{padding:20px 22px 24px;text-align:center}
+h1{margin:0;font-size:clamp(26px,6vw,34px);color:var(--pink)}.sub{margin:4px 0 14px;color:#5b6890}
+.meta{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:0 0 14px}.pill{background:#f4f0ff;border-radius:99px;padding:3px 12px;font-size:14px;font-weight:700}
+.go{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;border:0;border-radius:999px;padding:16px 22px;font:800 22px/1 inherit;color:#fff;background:linear-gradient(#5fd68a,var(--green));box-shadow:0 6px 0 #178348;text-decoration:none;cursor:pointer}
+.go:active{transform:translateY(3px);box-shadow:0 3px 0 #178348}.go svg{width:26px;height:26px}
+.row{display:flex;gap:10px;margin-top:12px}.alt{flex:1;border:0;border-radius:999px;padding:11px 14px;font:700 16px/1 inherit;color:var(--ink);background:#f1ecff;cursor:pointer}
+h2{font-size:17px;margin:20px 0 6px;text-align:left}ul{margin:0;padding-left:20px;text-align:left}li{margin:3px 0}
+ol{margin:0;padding-left:22px;text-align:left}ol li{margin:5px 0}
+.qr{margin:16px auto 0;display:grid;justify-items:center;gap:4px}.qr svg{width:150px;height:150px;border:6px solid #fff;border-radius:12px;box-shadow:0 0 0 2px var(--line)}.qr small{color:#6b7280}
+.note{font-size:13px;color:#6b7280;margin:14px 0 0}.lang{display:flex;justify-content:flex-end;padding:10px 12px 0}.lang button{border:0;background:#fff;border-radius:99px;padding:4px 12px;font:700 14px inherit;cursor:pointer;color:var(--ink);box-shadow:0 2px 0 var(--line)}
+.hero{position:relative}.hero .lang{position:absolute;right:8px;top:0}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#1f2a44;color:#fff;border-radius:99px;padding:8px 18px;opacity:0;transition:opacity .25s;pointer-events:none}.toast.on{opacity:1}
+@media (max-width:380px){.go{font-size:19px}}
+</style></head><body>
+<main>
+<div class="hero"><div class="lang"><button id="lang">தமிழ்</button></div></div>
+<div class="body">
+<h1>Happy Pages</h1>
+<p class="sub" id="tag">Magic books, stories and games for kids</p>
+<div class="meta"><span class="pill" id="ver">…</span><span class="pill" id="size">Android</span></div>
+<a class="go" id="dl" href="/HappyPages.apk" download="HappyPages.apk"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m0 0l-5-5m5 5l5-5M4 20h16"/></svg><span id="dltxt">Download for Android</span></a>
+<div class="row"><button class="alt" id="copy">Copy link</button><button class="alt" id="share">Share</button></div>
+<div id="qrbox" class="qr"></div>
+<h2 id="nh">What's new</h2><ul id="notes"><li>…</li></ul>
+<h2 id="ih">How to install</h2>
+<ol id="steps"></ol>
+<p class="note" id="safe">The app is free. Only install apps from links you trust. Updates: open the app and press “Update now” when it asks.</p>
+</div></main>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script src="vendor/qrcode.js"></script>
+<script>
+const $=id=>document.getElementById(id);
+const T={en:{tag:'Magic books, stories and games for kids',dl:'Download for Android',copy:'Copy link',copied:'Link copied!',share:'Share',nh:"What's new",ih:'How to install',steps:['Tap <b>Download for Android</b> and wait for the file (about SIZE).','Open the downloaded <b>HappyPages.apk</b>.','If Android asks, allow <b>“Install from this source”</b> for your browser, then tap <b>Install</b>.','Open <b>Happy Pages</b> and have fun!'],safe:'The app is free. Only install apps from links you trust. Updates: open the app and press “Update now” when it asks.',lang:'தமிழ்'},
+ta:{tag:'குழந்தைகளுக்கான மேஜிக் புத்தகங்கள், கதைகள், விளையாட்டுகள்',dl:'ஆண்ட்ராய்டுக்குப் பதிவிறக்கு',copy:'இணைப்பை நகலெடு',copied:'இணைப்பு நகலெடுக்கப்பட்டது!',share:'பகிர்',nh:'புதியவை',ih:'நிறுவுவது எப்படி',steps:['<b>ஆண்ட்ராய்டுக்குப் பதிவிறக்கு</b> தொடு, கோப்பு வரும் வரை காத்திரு (சுமார் SIZE).','பதிவிறக்கிய <b>HappyPages.apk</b> கோப்பைத் திற.','ஆண்ட்ராய்டு கேட்டால், உன் உலாவிக்கு <b>“இந்த மூலத்திலிருந்து நிறுவு”</b> அனுமதி கொடுத்து, <b>நிறுவு</b> தொடு.','<b>Happy Pages</b> திறந்து மகிழ்ந்து கற்றுக்கொள்!'],safe:'ஆப் இலவசம். நம்பகமான இணைப்புகளிலிருந்து மட்டும் நிறுவவும். அப்டேட்: ஆப்பைத் திறந்து கேட்கும்போது “அப்டேட் செய்” தொடு.',lang:'English'}};
+let lang=localStorage.getItem('gl')||((navigator.language||'').startsWith('ta')?'ta':'en'),size='',notes=[];
+const link=location.origin+'/get';
+function paint(){const t=T[lang];document.documentElement.lang=lang;$('tag').textContent=t.tag;$('dltxt').textContent=t.dl;$('copy').textContent=t.copy;$('share').textContent=t.share;$('nh').textContent=t.nh;$('ih').textContent=t.ih;$('safe').textContent=t.safe;$('lang').textContent=t.lang;
+  $('steps').innerHTML=t.steps.map(s=>'<li>'+s.replace('SIZE',size||'130 MB')+'</li>').join('');$('notes').innerHTML=notes.map(n=>'<li>'+n.replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]))+'</li>').join('')||'<li>—</li>'}
+$('lang').onclick=()=>{lang=lang==='en'?'ta':'en';localStorage.setItem('gl',lang);paint()};
+(async()=>{
+  try{const v=await (await fetch('version.json',{cache:'no-store'})).json();$('ver').textContent='Version '+v.version;notes=v.notes||[]}catch{$('ver').textContent='Version —'}
+  try{const r=await fetch('HappyPages.apk',{method:'HEAD'});const n=+r.headers.get('content-length')||0;if(r.ok&&n){size=Math.round(n/1048576)+' MB';$('size').textContent='Android · '+size}else{$('size').textContent='APK not published yet'}}catch{}
+  paint();
+})();
+paint();
+// QR code for this page, so it can be shown on one phone and scanned by another
+try{const q=qrcode(0,'M');q.addData(link);q.make();const d=document.createElement('div');d.innerHTML=q.createSvgTag({cellSize:4,margin:0,scalable:true});$('qrbox').append(d.firstChild);const s=document.createElement('small');s.textContent=link.replace(/^https?:\/\//,'');$('qrbox').append(s)}catch(e){}
+const toast=m=>{$('toast').textContent=m;$('toast').classList.add('on');setTimeout(()=>$('toast').classList.remove('on'),1800)};
+$('copy').onclick=async()=>{try{await navigator.clipboard.writeText(link)}catch{const i=document.createElement('input');i.value=link;document.body.append(i);i.select();document.execCommand('copy');i.remove()}toast(T[lang].copied)};
+$('share').onclick=async()=>{if(navigator.share){try{await navigator.share({title:'Happy Pages',text:T[lang].tag,url:link})}catch{}}else $('copy').click()};
+</script></body></html>
