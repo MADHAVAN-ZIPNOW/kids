@@ -961,3 +961,4 @@ html,body{scrollbar-width:none}
 /* accessibility: a visible ring for keyboard users, and text only for screen readers */
 .sr-only{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
 button:focus-visible,[role=button]:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,.a-opt:focus-visible,.a-card:focus-visible{outline:3px solid #7c3aed;outline-offset:3px}
+.st-panel{padding-top:34px}.st-x{position:absolute;right:8px;top:6px;width:34px;height:34px;border:0;border-radius:50%;background:#f3ead4;color:#2b3a67;display:grid;place-items:center;cursor:pointer;padding:6px}.st-x svg{width:100%;height:100%}

@@ -435,7 +435,7 @@ async function playStory(c, a) {
     const row = (items, key, def, label) => h('div', { class: 'st-row' }, h('b', {}, label), ...items.map((x) => h('button', { class: 'st-chip' + ((settings[key] || def) === x.id ? ' on' : ''), onclick: () => { settings[key] = x.id; saveSettings(); applyVoice(); sfx.pop(); restart(); } }, L(x))));
     return h('div', { class: 'st-panel' }, row(VOICES, 'storyVoice', settings.voice === 'boy' ? 'boy' : 'girl', L({ en: 'Voice', ta: 'குரல்' })), row(TONES, 'storyTone', 'story', L({ en: 'Tone', ta: 'தொனி' })));
   };
-  const voiceBtn = (restart) => { const pn = panel(restart); pn.hidden = true; const b = h('button', { class: 'a-btn', onclick: () => { sfx.pop(); pn.hidden = !pn.hidden; } }, icon('gear'), h('span', {}, L({ en: 'Voice', ta: 'குரல்' }))); return [b, pn]; };
+  const voiceBtn = (restart) => { const pn = panel(restart); pn.hidden = true; pn.prepend(h('button', { class: 'st-x', 'aria-label': L({ en: 'Close', ta: 'மூடு' }), title: L({ en: 'Close', ta: 'மூடு' }), onclick: () => { pn.hidden = true; } }, icon('close'))); const esc = (e) => { if (e.key === 'Escape') pn.hidden = true; if (!pn.isConnected) removeEventListener('keydown', esc); }; addEventListener('keydown', esc); const b = h('button', { class: 'a-btn', onclick: () => { sfx.pop(); pn.hidden = !pn.hidden; } }, icon('gear'), h('span', {}, L({ en: 'Voice', ta: 'குரல்' }))); return [b, pn]; };
   const show = async () => {
     const my = ++run; stopSpeaking(); applyVoice();
     const pg = story.pages[page];
