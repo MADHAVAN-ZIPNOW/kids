@@ -958,3 +958,6 @@ html,body{scrollbar-width:none}
   .a-area.jig .j-tray{width:34vw}
 }
 @media (max-height:480px) and (min-aspect-ratio:5/4){.mo-pic{width:min(28%,calc(22vh*1.6))}.mo-card{overflow:hidden}.mo-line{margin:0}.mo-txt{gap:3px}}
+/* accessibility: a visible ring for keyboard users, and text only for screen readers */
+.sr-only{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+button:focus-visible,[role=button]:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,.a-opt:focus-visible,.a-card:focus-visible{outline:3px solid #7c3aed;outline-offset:3px}

@@ -11,6 +11,8 @@ import { icon } from './icons.js';
 import { setPhoto, hasPhoto, avatar, kid, piece, AVATAR_KEYS, avatarKey, THEME_ART } from './art.js';
 
 const root = $('#app');
+// every popup is announced to screen readers as a dialog (one place, so no popup is forgotten)
+new MutationObserver((ms) => { for (const m of ms) for (const n of m.addedNodes) if (n.nodeType === 1 && n.classList && n.classList.contains('overlay') && !n.getAttribute('role')) { n.setAttribute('role', 'dialog'); n.setAttribute('aria-modal', 'true'); n.setAttribute('aria-label', (n.querySelector('h1,h2,h3') || {}).textContent || 'Dialog'); } }).observe(document.body, { childList: true });
 const BUILTIN = [
   { id: 'b-abc', url: 'books/bookdraw.pdf', title: 'ABC Colouring Fun', lang: 'en', builtin: true },
   { id: 'b-vidya', url: 'books/VidyaPlay_LKG_Brain_Games_Pack.pdf', title: 'LKG Brain Games', lang: 'en', builtin: true },

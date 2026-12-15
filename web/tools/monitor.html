@@ -1,6 +1,6 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Happy Pages · Monitor</title>
 <style>
-:root{--bg:#f6f3ec;--card:#fff;--ink:#1f2a44;--mut:#6b7280;--ok:#168a3d;--bad:#c2410c;--line:#e8e2d3}
+:root{--bg:#f6f3ec;--card:#fff;--ink:#1f2a44;--mut:#4b5563;--ok:#168a3d;--bad:#c2410c;--line:#e8e2d3}
 *{box-sizing:border-box}body{margin:0;font:15px/1.45 system-ui,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--ink)}
 header{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;padding:14px 18px;background:#fff;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5}
 h1{font-size:18px;margin:0}main{max-width:1100px;margin:0 auto;padding:16px}
@@ -16,7 +16,7 @@ button,input,select{font:inherit}button{border:0;background:#2563eb;color:#fff;b
 </style></head><body>
 <div id="gate" hidden><h1>Monitor</h1><p class="mut">Enter the monitor token.</p><div class="row"><input id="tok" type="password" placeholder="token" autocomplete="off"><button id="go">Open</button></div><p id="err" class="bad"></p></div>
 <div id="app" hidden>
-<header><h1>Happy Pages · Monitor</h1><div class="row"><span id="upd" class="mut"></span><select id="kind"><option value="">All kinds</option><option>error</option><option>promise</option><option>resource</option><option>server</option><option>crash</option></select><button id="rf" class="alt">Refresh</button><button id="out" class="alt">Lock</button></div></header>
+<header><h1>Happy Pages · Monitor</h1><div class="row"><span id="upd" class="mut"></span><select id="kind" aria-label="Filter events by kind"><option value="">All kinds</option><option>error</option><option>promise</option><option>resource</option><option>server</option><option>crash</option></select><button id="rf" class="alt">Refresh</button><button id="out" class="alt">Lock</button></div></header>
 <main>
 <div class="grid" id="cards"></div>
 <h2>Errors per hour (last 24 h)</h2><div class="bars" id="bars"></div>

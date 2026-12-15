@@ -300,7 +300,7 @@ export async function shelfActivities(shelf) {
 export async function openActivity(c, a, exit, list) {
   await loadData(); onExit = exit || null; stopSpeaking(); curList = (list && list.length ? list : [{ c, a }]);
   sess++; live3d?.dispose(); live3d = null;
-  root?.remove(); root = h('div', { class: 'act' }); document.body.append(root);
+  root?.remove(); root = h('section', { class: 'act', 'aria-label': L(a.title) }); document.body.append(root);
   intro(c, a);
 }
 function close() { sess++; live3d?.dispose(); live3d = null; stopSpeaking(); setStoryVoice(null); setStoryRate(1); root?.remove(); root = null; if (onExit) onExit(); }
