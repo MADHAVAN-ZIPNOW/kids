@@ -13,12 +13,21 @@ td.msg{word-break:break-word}.tag{display:inline-block;padding:1px 8px;border-ra
 button,input,select{font:inherit}button{border:0;background:#2563eb;color:#fff;border-radius:8px;padding:6px 12px;cursor:pointer}button.alt{background:#e5e7eb;color:var(--ink)}input,select{padding:6px 8px;border:1px solid var(--line);border-radius:8px}
 .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.mut{color:var(--mut)}pre{white-space:pre-wrap;margin:4px 0 0;color:var(--mut);font-size:11px}
 #gate{max-width:380px;margin:80px auto;background:#fff;border:1px solid var(--line);border-radius:14px;padding:20px}.sup{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:8px 0}.sup.done{opacity:.55}
+
+.live{margin-top:18px}.live .bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:8px}.dot{width:10px;height:10px;border-radius:50%;background:#16a34a;display:inline-block;animation:pulse 1.2s infinite}.dot.off{background:#9ca3af;animation:none}@keyframes pulse{50%{opacity:.25}}
+#logwrap{max-height:430px;overflow:auto;border:1px solid var(--line);border-radius:12px;background:#0f172a}
+#logwrap table{border:0;border-radius:0;background:#0f172a;color:#e2e8f0}#logwrap th{background:#1e293b;color:#94a3b8;position:sticky;top:0}#logwrap td{border-bottom:1px solid #1e293b;font:12px/1.35 ui-monospace,Consolas,monospace;padding:4px 8px;white-space:nowrap}#logwrap td.m{white-space:normal;word-break:break-all}
+.st{display:inline-block;min-width:34px;text-align:center;border-radius:6px;padding:0 6px;font-weight:700;color:#fff}.s2{background:#15803d}.s3{background:#2563eb}.s4{background:#d97706}.s5{background:#dc2626}.sl{background:#475569}.sw{background:#b45309}.se{background:#dc2626}
+tr.new td{animation:flash 1.4s}@keyframes flash{from{background:#334155}to{background:transparent}}
 </style></head><body>
 <div id="gate" hidden><h1>Monitor</h1><p class="mut">Enter the monitor token.</p><div class="row"><input id="tok" type="password" placeholder="token" autocomplete="off"><button id="go">Open</button></div><p id="err" class="bad"></p></div>
 <div id="app" hidden>
 <header><h1>Happy Pages · Monitor</h1><div class="row"><span id="upd" class="mut"></span><select id="kind" aria-label="Filter events by kind"><option value="">All kinds</option><option>error</option><option>promise</option><option>resource</option><option>server</option><option>crash</option></select><button id="rf" class="alt">Refresh</button><button id="out" class="alt">Lock</button></div></header>
 <main>
 <div class="grid" id="cards"></div>
+<section class="live"><h2 style="margin-top:0">Live log <span id="liveflag" class="mut"><i class="dot"></i> live</span> <span id="livecount" class="mut"></span></h2>
+<div class="bar"><select id="lf" aria-label="Filter the live log"><option value="">Everything</option><option value="err">Problems only (4xx, 5xx, errors)</option><option value="2">2xx OK</option><option value="4">4xx client errors</option><option value="5">5xx server errors</option><option value="msg">Server messages</option></select><input id="lq" placeholder="search path or message" aria-label="Search the live log" size="22"><label class="mut"><input type="checkbox" id="lhide" checked> hide monitor and health polling</label><button id="lpause" class="alt">Pause</button><button id="lclear" class="alt">Clear</button></div>
+<div id="logwrap"><table><thead><tr><th>Time</th><th>Status</th><th>Method</th><th>Path / message</th><th>ms</th><th>Size</th><th>Client</th></tr></thead><tbody id="logrows"></tbody></table></div></section>
 <h2>Errors per hour (last 24 h)</h2><div class="bars" id="bars"></div>
 <h2>Most frequent problems</h2><table><thead><tr><th>Count</th><th>Kind</th><th>Message</th><th>Last seen</th></tr></thead><tbody id="top"></tbody></table>
 <h2>Support messages <span id="supn" class="mut"></span></h2><div id="sup"></div>
@@ -52,5 +61,29 @@ function render(d){
 }
 $('sup').onclick=async e=>{const b=e.target.closest('button[data-id]');if(!b)return;await fetch('../api/monitor/support/'+b.dataset.id+'/'+b.dataset.to,{method:'POST',headers:{'x-monitor-token':token}});load()};
 $('go').onclick=()=>{token=$('tok').value.trim();load()};$('tok').onkeydown=e=>{if(e.key==='Enter')$('go').click()};$('rf').onclick=load;$('kind').onchange=load;$('out').onclick=()=>{sessionStorage.removeItem('mon');token='';clearInterval(timer);$('app').hidden=true;$('gate').hidden=false};
+
+/* ---- live log: polls the server every 2 seconds for new requests and messages ---- */
+let lastId=0,rows=[],paused=false,liveTimer=0;
+const hhmmss=t=>new Date(t).toLocaleTimeString([], {hour12:false}),bytes=n=>!n?'':n<1024?n+' B':n<1048576?(n/1024).toFixed(1)+' KB':(n/1048576).toFixed(1)+' MB';
+function passes(e){const f=$('lf').value,q=$('lq').value.trim().toLowerCase();
+  if($('lhide').checked&&e.kind==='req'&&/^\/api\/(monitor|health)/.test(e.path))return false;
+  if(f==='msg'&&e.kind==='req')return false;
+  if(f==='err'&&!(e.kind==='error'||e.kind==='warn'||(e.kind==='req'&&e.status>=400)))return false;
+  if(f==='2'&&!(e.kind==='req'&&e.status<300))return false;if(f==='4'&&!(e.kind==='req'&&e.status>=400&&e.status<500))return false;if(f==='5'&&!(e.kind==='req'&&e.status>=500))return false;
+  if(q&&!((e.path||'')+' '+(e.msg||'')).toLowerCase().includes(q))return false;return true}
+function paintLog(fresh){const list=rows.filter(passes).slice(-200).reverse();
+  $('logrows').innerHTML=list.map(e=>{const isNew=fresh&&fresh.has(e.id)?' class="new"':'';
+    if(e.kind==='req'){const c='s'+Math.floor(e.status/100);return '<tr'+isNew+'><td>'+hhmmss(e.t)+'</td><td><span class="st '+c+'">'+e.status+'</span></td><td>'+esc(e.method)+'</td><td class="m">'+esc(e.path)+'</td><td>'+e.ms+'</td><td>'+bytes(e.bytes)+'</td><td>'+esc(e.ip)+' · '+esc(e.ua)+'</td></tr>'}
+    const c=e.kind==='error'?'se':e.kind==='warn'?'sw':'sl';return '<tr'+isNew+'><td>'+hhmmss(e.t)+'</td><td><span class="st '+c+'">'+(e.kind==='error'?'ERR':e.kind==='warn'?'WARN':'LOG')+'</span></td><td>server</td><td class="m" colspan="4">'+esc(e.msg)+'</td></tr>'}).join('')||'<tr><td colspan="7" class="mut" style="color:#94a3b8">Waiting for requests… open the app in another tab and use it.</td></tr>';
+  $('livecount').textContent='('+rows.length+' kept, showing '+list.length+')'}
+async function pollLog(){if(paused||$('app').hidden)return;const r=await fetch('../api/monitor/logs?since='+lastId,{headers:{'x-monitor-token':token},cache:'no-store'}).catch(()=>null);
+  if(!r||!r.ok){$('liveflag').innerHTML='<i class="dot off"></i> disconnected';return}
+  $('liveflag').innerHTML='<i class="dot"></i> live';const d=await r.json();
+  if(d.last<lastId){rows=[];lastId=0}   // the server restarted
+  if(d.logs.length){const fresh=new Set(d.logs.map(e=>e.id));lastId=d.last;rows=rows.concat(d.logs).slice(-600);paintLog(lastId?fresh:null)}else if(!rows.length)paintLog()}
+$('lpause').onclick=()=>{paused=!paused;$('lpause').textContent=paused?'Resume':'Pause';$('liveflag').innerHTML=paused?'<i class="dot off"></i> paused':'<i class="dot"></i> live'};
+$('lclear').onclick=()=>{rows=[];paintLog()};$('lf').onchange=$('lhide').onchange=()=>paintLog();$('lq').oninput=()=>paintLog();
+const startLive=()=>{clearInterval(liveTimer);lastId=0;rows=[];liveTimer=setInterval(pollLog,2000);pollLog()};
+const _load=load;load=async function(){await _load();if($('app').hidden===false&&!liveTimer)startLive()};
 load();
 </script></body></html>
