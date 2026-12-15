@@ -87,5 +87,7 @@ $('lpause').onclick=()=>{paused=!paused;$('lpause').textContent=paused?'Resume':
 $('lclear').onclick=()=>{rows=[];paintLog()};$('lf').onchange=$('lhide').onchange=()=>paintLog();$('lq').oninput=()=>paintLog();
 const startLive=()=>{clearInterval(liveTimer);lastId=0;rows=[];liveTimer=setInterval(pollLog,1500);pollLog()};
 const _load=load;load=async function(){await _load();if($('app').hidden===false&&!liveTimer)startLive()};
+/* when a new version of this page is deployed, the open tab reloads itself (checked once a minute) */
+(async()=>{const get=()=>fetch(location.pathname,{cache:'no-store'}).then(r=>r.text()).catch(()=>null);const base=await get();if(!base)return;setInterval(async()=>{const t=await get();if(t&&t!==base)location.reload()},60000)})();
 load();
 </script></body></html>
