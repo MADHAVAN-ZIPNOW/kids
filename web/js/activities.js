@@ -18,7 +18,28 @@ const clsIdx = () => Math.max(0, ['lkg', 'ukg', 'c1', 'c2'].indexOf(cls()));
 const shuffle = (a) => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 const pick = (a, n) => shuffle(a).slice(0, n);
 const ri = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
-const deck = (arr) => { let q = []; return () => { if (!q.length) q = shuffle(arr); return q.pop(); }; };   // every item once before any repeats
+const DECKS = new Map();   // the shuffle goes on across rounds, so a new round does not start with the same things again
+const deck = (arr) => { const key = JSON.stringify(arr); let st = DECKS.get(key); if (!st) { st = { q: [], last: null }; DECKS.set(key, st); } return () => { if (!st.q.length) { st.q = shuffle(arr); if (arr.length > 1 && JSON.stringify(st.q[st.q.length - 1]) === st.last) st.q.unshift(st.q.pop()); } const x = st.q.pop(); st.last = JSON.stringify(x); return x; }; };   // every item once before any repeats
+/* a round never asks the same question twice, and avoids what was asked in the last rounds (remembered on this device) */
+const sigOf = (q) => { const s = JSON.stringify([q.show, q.ask && q.ask.en, q.opts.filter((o) => o.ok).map((o) => o.d)]); let x = 5381; for (let i = 0; i < s.length; i++) x = ((x * 33) ^ s.charCodeAt(i)) >>> 0; return x.toString(36); };
+const keysOf = (q) => { const sh = q.show || {}; const tk = sh.things ? sh.things[0] : sh.paint ? sh.paint[0] : sh.photo ? sh.photo.k : sh.model ? sh.model.file : sh.shape ? sh.shape : sh.seq || sh.clock ? JSON.stringify(sh) : sh.text != null ? sh.text : JSON.stringify(sh); return [JSON.stringify(q.opts.filter((o) => o.ok).map((o) => (o.d && o.d.shape) || o.d)), tk, sh.color || null]; };
+function freshRound(id, make, n = 8) {
+  const hk = 'hp_seen_' + id; let hist = []; try { hist = JSON.parse(localStorage.getItem(hk) || '[]'); } catch { /* private mode */ }
+  const old = new Set(hist), seen = new Set(), cand = [], ans = new Set(), thg = new Set(), cols = new Set(), out = [], used = new Set();
+  const take = (s, q) => { if (!used.has(s)) { used.add(s); out.push([s, q]); } };
+  for (let t = 0; t < 40 && out.length < n; t++) for (const q of make()) {
+    const s = sigOf(q); if (seen.has(s)) continue; seen.add(s); cand.push([s, q]); if (old.has(s)) continue;
+    const [ak, tk, ck] = keysOf(q); if (ans.has(ak) || thg.has(tk) || (ck && cols.has(ck))) continue; ans.add(ak); thg.add(tk); if (ck) cols.add(ck); take(s, q); if (out.length >= n) break;   // best: new answer AND new picture, never asked lately
+  }
+  for (const [s, q] of cand) { if (out.length >= n) break; if (used.has(s)) continue; const [ak, tk, ck] = keysOf(q); if (ans.has(ak) || thg.has(tk) || (ck && cols.has(ck))) continue; ans.add(ak); thg.add(tk); if (ck) cols.add(ck); take(s, q); }   // then: still all different, even if asked a while ago
+  for (const [s, q] of cand) { if (out.length >= n) break; const ak = keysOf(q)[0]; if (!old.has(s) && !ans.has(ak)) { ans.add(ak); take(s, q); } }   // then: a new answer
+  for (const [s, q] of cand) { if (out.length >= n) break; const tk = keysOf(q)[1]; if (!old.has(s) && !thg.has(tk)) { thg.add(tk); take(s, q); } }   // then: a new picture even if the answer repeats
+  for (const [s, q] of cand) if (out.length < n && !old.has(s)) take(s, q);   // then: at least a new question
+  for (const [s, q] of cand) if (out.length < n) take(s, q);                    // small question sets only: reuse the oldest
+  if (!out.length) for (const q of make()) out.push([sigOf(q), q]);   // never an empty round; a short round is better than a repeated question
+  try { localStorage.setItem(hk, JSON.stringify([...hist.filter((s) => !used.has(s)), ...out.map((x) => x[0])].slice(-120))); } catch { /* ignore */ }
+  return out.map((x) => x[1]);
+}
 const keyName = (P, k) => { const x = (P.pictures || []).find((q) => q.k === k) || P.things[k] || P.paintThings[k]; return x ? nm(x) : k; };
 const others = (pool, not, n) => pick(pool.filter((x) => x !== not), n);
 
@@ -41,7 +62,7 @@ async function saveP(id, stars, score) {
 /* ---------- pictures: the app's own drawn pieces, plain shapes, text ---------- */
 function shapeSvg(kind, color, size = 64) {
   const d = document.createElement('span'); d.className = 'a-shape';
-  const body = kind === 'circle' ? '<circle cx="50" cy="50" r="40"/>' : kind === 'square' ? '<rect x="12" y="12" width="76" height="76" rx="8"/>' : kind === 'triangle' ? '<path d="M50 10 L92 88 H8 Z" stroke-linejoin="round"/>' : '<path d="M50 6 L62 38 L96 38 L68 58 L78 92 L50 72 L22 92 L32 58 L4 38 L38 38 Z" stroke-linejoin="round"/>';
+  const body = kind === 'circle' ? '<circle cx="50" cy="50" r="40"/>' : kind === 'square' ? '<rect x="12" y="12" width="76" height="76" rx="8"/>' : kind === 'triangle' ? '<path d="M50 10 L92 88 H8 Z" stroke-linejoin="round"/>' : kind === 'rectangle' ? '<rect x="6" y="24" width="88" height="52" rx="6"/>' : kind === 'oval' ? '<ellipse cx="50" cy="50" rx="44" ry="30"/>' : kind === 'hexagon' ? '<path d="M27 10 H73 L96 50 L73 90 H27 L4 50 Z" stroke-linejoin="round"/>' : kind === 'pentagon' ? '<path d="M50 6 L94 38 L77 90 H23 L6 38 Z" stroke-linejoin="round"/>' : kind === 'octagon' ? '<path d="M32 6 H68 L94 32 V68 L68 94 H32 L6 68 V32 Z" stroke-linejoin="round"/>' : kind === 'trapezoid' ? '<path d="M28 18 H72 L96 82 H4 Z" stroke-linejoin="round"/>' : kind === 'semicircle' ? '<path d="M6 70 A44 44 0 0 1 94 70 Z" stroke-linejoin="round"/>' : kind === 'crescent' ? '<path d="M60 8 A42 42 0 1 0 92 64 A32 32 0 0 1 60 8 Z" stroke-linejoin="round"/>' : kind === 'cross' ? '<path d="M36 6 H64 V36 H94 V64 H64 V94 H36 V64 H6 V36 H36 Z" stroke-linejoin="round"/>' : kind === 'arrow' ? '<path d="M6 38 H54 V14 L94 50 L54 86 V62 H6 Z" stroke-linejoin="round"/>' : kind === 'diamond' ? '<path d="M50 6 L92 50 L50 94 L8 50 Z" stroke-linejoin="round"/>' : kind === 'heart' ? '<path d="M50 90 C8 58 6 24 28 16 C40 12 48 20 50 28 C52 20 60 12 72 16 C94 24 92 58 50 90 Z" stroke-linejoin="round"/>' : '<path d="M50 6 L62 38 L96 38 L68 58 L78 92 L50 72 L22 92 L32 58 L4 38 L38 38 Z" stroke-linejoin="round"/>';
   d.innerHTML = `<svg viewBox="0 0 100 100" width="${size}" height="${size}" fill="${color}" stroke="#0003" stroke-width="3">${body}</svg>`; return d;
 }
 const PHMAP = { duck: 'duck', elephant: 'elephant', lion: 'lion', rabbit: 'rabbit', tortoise: 'turtle', bird: 'parrot' };   // drawn animal -> real photo
@@ -151,13 +172,21 @@ Object.assign(G, {
     });
   },
   shapeName(P, ci) {
-    const keys = Object.keys(P.shapeNames), kd = deck(ci === 0 ? keys.slice(0, 3) : keys), od = deck(P.shapeObjects);
-    return Array.from({ length: 8 }, () => {
-      const col = rnd(P.patternColors);
-      if (ci === 0) { const kk = kd(), ss = P.shapeNames[kk]; return { show: { shape: kk, color: col, size: 120 }, say: '', ask: { en: 'What shape is this?', ta: 'இது என்ன வடிவம்?' }, opts: shuffle([kk, ...others(keys.slice(0, 3), kk, 2)]).map((x) => ({ d: { text: nm(P.shapeNames[x]), cls: 'mid' + (ui() === 'ta' ? ' ta' : '') }, ok: x === kk })), hint: { en: ss.corners ? `It has ${ss.corners} corners.` : 'It is round, with no corners.', ta: ss.corners ? `இதற்கு ${ss.corners} முனைகள் உள்ளன.` : 'இது உருண்டை, முனைகள் இல்லை.' } }; }
-      if (ci === 1) { const [o, sh] = od(), ss = P.shapeNames[sh]; return { show: { things: [o, 1] }, say: '', ask: { en: `What shape is the ${P.things[o].en}?`, ta: `${P.things[o].ta} எந்த வடிவம்?` }, opts: shuffle([sh, ...others(keys.filter((x) => x !== 'star' || sh === 'star'), sh, 3)]).map((x) => ({ d: { shape: x, color: col, size: 56 }, ok: x === sh, card: true })), hint: { en: ss.corners ? `Count the corners: ${ss.corners}.` : 'It is round all the way.', ta: ss.corners ? `முனைகளை எண்ணு: ${ss.corners}.` : 'முழுவதும் உருண்டை.' }, explain: { en: `The ${P.things[o].en} is a ${ss.en}!`, ta: `${P.things[o].ta} ${ss.ta} வடிவம்!` } }; }
-      if (ci === 2) { const [o, sh] = od(), ss = P.shapeNames[sh]; return { show: { things: [o, 1] }, say: '', ask: { en: `Which shape does the ${P.things[o].en} look like?`, ta: `${P.things[o].ta} எந்த வடிவம் போல் இருக்கிறது?` }, opts: shuffle([sh, ...others(keys, sh, 3)]).map((x) => ({ d: { text: nm(P.shapeNames[x]), cls: 'mid' + (ui() === 'ta' ? ' ta' : '') }, ok: x === sh })), hint: { en: 'Look at its outline.', ta: 'அதன் வெளிக்கோட்டைப் பார்.' }, explain: { en: `The ${P.things[o].en} is a ${ss.en}!`, ta: `${P.things[o].ta} ${ss.ta} வடிவம்!` } }; }
-      const k = kd(), c = P.shapeNames[k].corners; return { show: { shape: k, color: col, size: 120 }, say: '', ask: { en: 'How many corners does it have?', ta: 'இதற்கு எத்தனை முனைகள்?' }, opts: numOpts(c, 3, 0), hint: { en: 'Touch each corner and count.', ta: 'ஒவ்வொரு முனையையும் தொட்டு எண்ணு.' } };
+    const keys = Object.keys(P.shapeNames), kd = deck(keys), cold = deck(P.shapeColors), od = deck([...new Set(P.shapeObjects.map((x) => x[1]))]);
+    const LIKE = [['square', 'rectangle'], ['square', 'diamond'], ['square', 'trapezoid'], ['rectangle', 'trapezoid'], ['circle', 'oval'], ['circle', 'semicircle'], ['circle', 'octagon'], ['hexagon', 'pentagon'], ['hexagon', 'octagon'], ['pentagon', 'octagon'], ['crescent', 'semicircle'], ['crescent', 'circle'], ['diamond', 'rectangle']], MIX = {}; LIKE.forEach(([x, y]) => { (MIX[x] = MIX[x] || []).push(y); (MIX[y] = MIX[y] || []).push(x); });   // look-alikes are never offered together   // look-alikes are never offered together
+    const optShapes = (sh, n) => pick(keys.filter((x) => x !== sh && !(MIX[sh] || []).includes(x)), n);
+    const byShape = {}; P.shapeObjects.forEach(([o, s]) => (byShape[s] = byShape[s] || []).push(o));
+    const cornerKeys = keys.filter((x) => typeof P.shapeNames[x].corners === 'number');
+    const ck = deck(cornerKeys);
+    const draw = (dk, n) => { const seen = new Set(), out = []; for (let i = 0; i < n * 6 && out.length < n; i++) { const x = dk(); if (!seen.has(x)) { seen.add(x); out.push(x); } } while (out.length < n) out.push(dk()); return out; };   // 8 different ones in a round
+    const shapes = draw(ci === 3 ? ck : ci === 0 ? kd : od, ci === 3 ? cornerKeys.length : 16), cols = draw(cold, 16);
+    return shapes.map((sh, qi) => {
+      const col = cols[qi], ss = P.shapeNames[sh];
+      if (ci === 0) return { show: { shape: sh, color: col, size: 120 }, say: '', ask: { en: 'What shape is this?', ta: 'இது என்ன வடிவம்?' }, opts: shuffle([sh, ...optShapes(sh, 2)]).map((x) => ({ d: { text: nm(P.shapeNames[x]), cls: 'mid' + (ui() === 'ta' ? ' ta' : '') }, ok: x === sh })), hint: { en: ss.corners ? `It has ${ss.corners} corners.` : ss.corners === 0 ? 'It is round, with no corners.' : 'Look at its outline.', ta: ss.corners ? `இதற்கு ${ss.corners} முனைகள் உள்ளன.` : ss.corners === 0 ? 'இது உருண்டை, முனைகள் இல்லை.' : 'வெளிக்கோட்டைப் பார்.' } };
+      if (ci === 3) return { show: { shape: sh, color: col, size: 120 }, say: '', ask: { en: 'How many corners does it have?', ta: 'இதற்கு எத்தனை முனைகள்?' }, opts: numOpts(ss.corners, 3, 0), hint: { en: 'Touch each corner and count.', ta: 'ஒவ்வொரு முனையையும் தொட்டு எண்ணு.' } };
+      const o = rnd(byShape[sh]), tn = P.things[o];
+      if (ci === 1) return { show: { things: [o, 1] }, say: '', ask: { en: `What shape is the ${tn.en}?`, ta: `${tn.ta} எந்த வடிவம்?` }, opts: shuffle([sh, ...optShapes(sh, 3)]).map((x, j) => ({ d: { shape: x, color: cols[(qi + j) % cols.length], size: 56 }, ok: x === sh, card: true })), hint: { en: ss.corners ? `Count the corners: ${ss.corners}.` : ss.corners === 0 ? 'It is round all the way.' : 'Look at its outline.', ta: ss.corners ? `முனைகளை எண்ணு: ${ss.corners}.` : ss.corners === 0 ? 'முழுவதும் உருண்டை.' : 'வெளிக்கோட்டைப் பார்.' }, explain: { en: `The ${tn.en} is a ${ss.en}!`, ta: `${tn.ta} ${ss.ta} வடிவம்!` } };
+      return { show: { things: [o, 1] }, say: '', ask: { en: `Which shape does the ${tn.en} look like?`, ta: `${tn.ta} எந்த வடிவம் போல் இருக்கிறது?` }, opts: shuffle([sh, ...optShapes(sh, 3)]).map((x) => ({ d: { text: nm(P.shapeNames[x]), cls: 'mid' + (ui() === 'ta' ? ' ta' : '') }, ok: x === sh })), hint: { en: 'Look at its outline.', ta: 'அதன் வெளிக்கோட்டைப் பார்.' }, explain: { en: `The ${tn.en} is a ${ss.en}!`, ta: `${tn.ta} ${ss.ta} வடிவம்!` } };
     });
   },
   colourName(P, ci) {
@@ -221,7 +250,7 @@ Object.assign(G, {
   },
   bonds(P, ci) {
     return Array.from({ length: 8 }, () => {
-      const total = [5, 10, 20, 100][ci]; let a = ci === 3 ? ri(1, 9) * 10 : ri(1, total - 1), ans = total - a;
+      const total = ci === 0 ? ri(3, 8) : [5, 10, 20, 100][ci]; let a = ci === 3 ? ri(1, 9) * 10 : ri(1, total - 1), ans = total - a;
       return { show: { text: `${a} + ? = ${total}`, cls: 'word' }, say: '', ask: { en: 'Which number completes the sum?', ta: 'கூட்டலை முடிக்கும் எண் எது?' }, opts: numOpts(ans, ci === 3 ? 20 : 3, 0), hint: { en: `Count on from ${a} up to ${total}.`, ta: `${a} இலிருந்து ${total} வரை எண்ணு.` }, explain: { en: `${a} + ${ans} = ${total}`, ta: `${a} + ${ans} = ${total}` } };
     });
   },
@@ -320,7 +349,6 @@ async function intro(c, a) {   // title, how to play, which class — then Start
 }
 
 /* ---------- play ---------- */
-function nextOf(c, a) { const i = Math.max(0, curList.findIndex((x) => x.a.id === a.id)); const n = curList[(i + 1) % curList.length]; return [n.c, n.a]; }
 
 let lastPct = 0, lastPage = null;
 function shell(c, a, progressTxt, pct) {
@@ -349,7 +377,7 @@ async function play(c, a) {
   if (a.engine === 'maze') return playMaze(c, a);
   if (a.engine === 'jigsaw') return playJigsaw(c, a);
   if (a.engine === 'story') return playStory(c, a);
-  const qs = a.__qs || G[a.gen](DATA.pools, clsIdx()); let i = 0, good = 0, tries = 0; const t0 = performance.now();
+  const qs = a.__qs || freshRound(`${a.gen}_${cls()}`, () => G[a.gen](DATA.pools, clsIdx()), a.gen === 'shapeName' ? (clsIdx() === 3 ? 12 : 16) : 8); let i = 0, good = 0, tries = 0; const t0 = performance.now();
   const showQ = () => {
     const q = qs[i], wrongSeen = new Set(); let first = true, locked = false;
     const { area, foot } = shell(c, a, `${i + 1} / ${qs.length}`, (i / qs.length) * 100); if (a.__sess !== sess) return;
@@ -522,13 +550,11 @@ function endScreen(c, a, { stars, line, extra }) {
   if (a.__sess !== undefined && a.__sess !== sess) return;
   a = a.__orig || a;
   confetti(160); sfx.tada(); if (settings.sound) speak(L({ en: 'Wonderful work!', ta: 'அருமையான வேலை!' }), ui());
-  const [nc, na] = nextOf(c, a);
   root.replaceChildren(h('div', { class: 'a-page end' }, h('div', { class: 'a-end' },
     h('h1', {}, t('done')), h('div', { class: 'a-stars' }, [1, 2, 3].map((i) => h('span', { class: 'a-star big' + (i <= stars ? ' on' : ''), style: `animation-delay:${0.2 + i * 0.25}s` }, icon('star')))),
     h('p', { class: 'a-line' }, line), h('p', { class: 'a-extra' }, extra || ''), a.shelf === 'games' ? h('p', { class: 'a-credit' }, 'Animal photos: Wikimedia Commons (CC BY / CC BY-SA), photographers credited in art/animals/CREDITS.md') : '',
     h('div', { class: 'a-endbtns' },
       h('button', { class: 'a-btn big', onclick: () => { sfx.pop(); play(c, a); } }, icon('undo'), h('span', {}, t('again'))),
-      h('button', { class: 'a-btn big go', onclick: () => { sfx.pop(); play(nc, na); } }, h('span', {}, t('next'))),
       h('button', { class: 'a-btn big', onclick: () => { sfx.pop(); close(); } }, icon('home'), h('span', {}, t('all')))))));
 }
 
