@@ -21,6 +21,13 @@ export function h(tag, attrs = {}, ...kids) {
   for (const kid of kids.flat()) if (kid != null && kid !== false) { const n = kidNode(kid); if (n) el.append(n); }
   return el;
 }
+/** a shuffled turn: every item once before any item comes back, and never the same one twice in a row (kept while the app is open) */
+const TURNS = {};
+export function turn(key, arr) {
+  const st = TURNS[key] || (TURNS[key] = { q: [], last: undefined });
+  if (!st.q.length) { st.q = [...arr]; for (let i = st.q.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [st.q[i], st.q[j]] = [st.q[j], st.q[i]]; } if (st.q.length > 1 && st.q[st.q.length - 1] === st.last) st.q.unshift(st.q.pop()); }
+  return (st.last = st.q.pop());
+}
 export const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 export const rnd = (a) => a[Math.floor(Math.random() * a.length)];
 /** a fair shuffle (Fisher-Yates). With mustDiffer it never returns the original order, so a puzzle is never handed over already solved */
@@ -42,7 +49,7 @@ function db() {
       d.createObjectStore('kv');
     };
     r.onsuccess = () => res(r.result);
-    r.onerror = () => rej(r.error);
+    r.onerror = () => { dbp = null; rej(r.error); };
   });
   return dbp;
 }
@@ -53,6 +60,7 @@ async function tx(store, mode, fn) {
     const out = fn(t.objectStore(store));
     t.oncomplete = () => res(out && 'result' in out ? out.result : undefined);
     t.onerror = () => rej(t.error);
+    t.onabort = () => rej(t.error || new Error('storage write aborted'));
   });
 }
 export const store = {
@@ -74,7 +82,7 @@ export const settings = {
   sound: true,
   theme: 'garden',
   teach: 'auto', // auto (page language) | en | ta | both
-  ...JSON.parse(localStorage.getItem('hp.settings') || '{}'),
+  ...(() => { try { return JSON.parse(localStorage.getItem('hp.settings') || '{}') || {}; } catch { return {}; } })(),   // a damaged saved value must never stop the app starting
 };
 settings.teach = settings.ui === 'ta' ? 'ta' : 'en';   // one language for everything: the app language chosen in Settings
 export function saveSettings() { settings.teach = settings.ui === 'ta' ? 'ta' : 'en'; localStorage.setItem('hp.settings', JSON.stringify(settings)); }

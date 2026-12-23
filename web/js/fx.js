@@ -1,7 +1,7 @@
 // fx.js — sounds (synthesised, no files), confetti, sparkles, celebration popup
 import { icon } from './icons.js';
 import { avatar, piece } from './art.js';
-import { h, settings, t, PRAISE, SMALLPRAISE, OOPS, rnd } from './core.js';
+import { h, settings, t, PRAISE, SMALLPRAISE, OOPS, rnd, turn } from './core.js';
 import { speak, speakSeq } from './voice.js';
 
 /* ---------- sounds ---------- */
@@ -60,7 +60,7 @@ export function confetti(n = 140, origin) {
 export function sparkle(x, y) {
   const kinds = ['sparkle', 'star', 'heart', 'balloon', 'flower', 'sun'];
   for (let i = 0; i < 7; i++) {
-    const k = rnd(kinds), s = h('span', { class: 'spark' }, k === 'sparkle' ? icon('sparkle') : piece(k));
+    const k = turn('spark', kinds), s = h('span', { class: 'spark' }, k === 'sparkle' ? icon('sparkle') : piece(k));
     const a = (i / 7) * Math.PI * 2 + Math.random();
     s.style.left = x + 'px'; s.style.top = y + 'px';
     s.style.setProperty('--dx', Math.cos(a) * (40 + Math.random() * 50) + 'px');
@@ -76,13 +76,13 @@ export function chip(text, good = true) {
   document.body.append(c);
   setTimeout(() => c.remove(), 1400);
 }
-export function smallPraise(lang) { const s = rnd(SMALLPRAISE[lang] || SMALLPRAISE.en); sfx.ding(); chip('🎉 ' + s); return speak(s, lang); }
-export function oops(lang) { const s = rnd(OOPS[lang] || OOPS.en); sfx.oops(); chip(s, false); return speak(s, lang); }
+export function smallPraise(lang) { const s = turn('small' + lang, SMALLPRAISE[lang] || SMALLPRAISE.en); sfx.ding(); chip('🎉 ' + s); return speak(s, lang); }
+export function oops(lang) { const s = turn('oops' + lang, OOPS[lang] || OOPS.en); sfx.oops(); chip(s, false); return speak(s, lang); }
 
 /* ---------- big celebration popup ---------- */
 const MASCOTS = ['unicorn', 'bear', 'bunny', 'cat', 'panda', 'chick', 'elephant', 'monkey', 'dino', 'dog', 'penguin'];
 export function celebrate({ lang = 'en', stars = 3, sub = '', nextLabel, onNext, onAgain, big = false, message }) {
-  const msg = message || rnd(PRAISE[lang] || PRAISE.en);
+  const msg = message || turn('praise' + lang, PRAISE[lang] || PRAISE.en);
   sfx.tada(); confetti(big ? 260 : 160);
   setTimeout(() => confetti(80, { x: innerWidth * 0.2, y: innerHeight * 0.5 }), 350);
   setTimeout(() => confetti(80, { x: innerWidth * 0.8, y: innerHeight * 0.5 }), 600);
@@ -91,7 +91,7 @@ export function celebrate({ lang = 'en', stars = 3, sub = '', nextLabel, onNext,
   const starEls = [0, 1, 2].map((i) => h('span', { class: 'bigstar' + (i < stars ? ' on' : ''), style: `animation-delay:${0.4 + i * 0.25}s` }, icon('star')));
   const ov = h('div', { class: 'overlay' },
     h('div', { class: 'popup' },
-      h('div', { class: 'popup-mascot' }, big ? icon('cup') : avatar(rnd(MASCOTS))),
+      h('div', { class: 'popup-mascot' }, big ? icon('cup') : avatar(turn('mascot', MASCOTS))),
       h('h2', {}, msg),
       sub ? h('p', {}, sub) : null,
       h('div', { class: 'bigstars' }, starEls),

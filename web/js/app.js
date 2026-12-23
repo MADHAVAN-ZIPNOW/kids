@@ -669,7 +669,7 @@ function settingsDialog(first) {
       h('label', { class: 'pf-bl' }, ta0 ? 'பின்னணி' : 'Background'), thbtns, grownBox);
     const ovw = h('div', { class: 'overlay' }, h('div', { class: 'popup profile' },
       !first ? h('button', { class: 'pf-x', onclick: close }, icon('close')) : null,
-      h('h2', {}, first ? 'Welcome to Happy Pages!' : (ta0 ? 'என் சுயவிவரம்' : 'My Profile')),
+      h('h2', {}, first ? (ta0 ? 'மகிழ்ச்சிப் பக்கங்களுக்கு வரவேற்கிறோம்!' : 'Welcome to Happy Pages!') : (ta0 ? 'என் சுயவிவரம்' : 'My Profile')),
       h('div', { class: 'pf-grid' }, left, right),
       h('div', { class: 'popup-btns' }, !first ? h('button', { class: 'btn alt', onclick: close }, icon('close')) : null, h('button', { class: 'btn go', onclick: save }, (first ? t('start') : t('save')) + ' ✔'))));
     ov = ovw; document.body.append(ov); setTimeout(() => !name.value && name.focus(), 100);
@@ -763,7 +763,7 @@ function drawCertificate(book, prog, stars, bg) {
   // book title in rainbow letters
   const title = book.title, rb = ['#ef4444', '#f97316', '#eab308', '#22c55e', '#0ea5e9', '#8b5cf6', '#ec4899'];
   const ts = fit('\u201C' + title + '\u201D', 80, 800);
-  const chars = ['\u201C', ...title, '\u201D']; const widths = chars.map((ch) => g.measureText(ch).width); const total = widths.reduce((a, b) => a + b, 0);
+  const chars = ['\u201C', ...Array.from(new Intl.Segmenter(undefined, { granularity: 'grapheme' }).segment(title), (s) => s.segment), '\u201D'];   // whole Tamil letters, not loose marks const widths = chars.map((ch) => g.measureText(ch).width); const total = widths.reduce((a, b) => a + b, 0);
   g.textAlign = 'left'; let x = 800 - total / 2, ci = 0;
   chars.forEach((ch, i) => { g.lineWidth = 8; g.strokeStyle = '#fff'; g.strokeText(ch, x, 748); g.fillStyle = ch === ' ' ? '#000' : rb[ci++ % rb.length]; g.fillText(ch, x, 748); x += widths[i]; });
   g.textAlign = 'center';

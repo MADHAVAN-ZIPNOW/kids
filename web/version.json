@@ -1,9 +1,9 @@
 {
-  "version": "1.6.1",
+  "version": "1.7.0",
   "notes": [
-    "Fixed: book pages could show as a blank purple screen. They open normally now.",
-    "Stories speak instantly in the girl, boy or grandma voice.",
-    "Connect the Dots has 18 different pictures that take turns.",
-    "Keyboard access to the shelf cards, and a backup and restore of progress in Settings."
+    "16 new creative games across the shelves: Pop the Letter, Build the Word, Number Train, Shape Sorter, Mix the Colours, Magic Sketch, Colour Echo, Story in Order and more.",
+    "Questions, shapes, colours and pictures no longer repeat: every one comes once before it comes back. The shape game now has 16 different shapes.",
+    "No more Next Activity button. Finish a game, see your stars, and pick what you like.",
+    "Bug fixes: rhyme singing, microphone, page changes, Tamil letters on the certificate."
   ]
 }

@@ -1140,7 +1140,7 @@ export function openStudio(root, { book, src, startPage = 0, progress, cat = '',
       const lab = labels.get(o.id);
       if (lab && lab.i === tg.lab.i && lab.p >= 0.35) {
         found.add(o.id); sfx.ding(); sparkle(last.sx, last.sy, ['🎉', '⭐', '🌈']); fxDraw();
-        busy = true; (async () => { await smallPraise(lang); await wordQuest(lab, o); busy = false; quest.i++; await afterAction(); if (quest.i < quest.targets.length) askTarget(); })();
+        busy = true; const myTok = loadToken; (async () => { await smallPraise(lang); if (myTok !== loadToken) return; await wordQuest(lab, o); if (myTok !== loadToken) return; busy = false; quest.i++; await afterAction(); if (quest.i < quest.targets.length) askTarget(); })();
       } else { wrong++; oops(lang); if (wrong % 2 === 0) { const ids = [...labels.values()].filter((l) => l.i === tg.lab.i).map((l) => l.id); pulseAt(ids); } }
     } else if (mode === 'odd') {
       const o = sel[0]; if (rowsDone.has(o.row)) return;
@@ -1289,6 +1289,7 @@ export function openStudio(root, { book, src, startPage = 0, progress, cat = '',
       L = sung.map((str, k) => { const A = tok(str); let best = null, bs = 0.3; for (const l of tl) { if (usedL.has(l)) continue; const B = tok(l.str), n = [...A].filter((w) => B.has(w)).length / Math.max(1, Math.min(A.size, B.size)); if (n > bs) { bs = n; best = l; } } if (!best && tl.length === sung.length && !usedL.has(tl[k])) best = tl[k]; if (best) usedL.add(best); return best ? { ...best, str } : { str, x: 0, y: 0, w: 0, h: 0 }; });
     } else L = textLines().filter((l) => l.w * l.h > 0 && !isHeading(l.str));
     const alive = () => id === readSeq && my === loadToken;
+    if (!L.length) return;   // nothing to read on this page: no confetti, no microphone
     const lang = (l) => (isTamil(l.str) ? 'ta' : 'en');
     stepText = ql === 'ta' ? 'பாடத் தயாராகிறேன்…' : 'Getting ready to sing…'; updateHud();
     const micOk = await micOpen();
@@ -1296,18 +1297,18 @@ export function openStudio(root, { book, src, startPage = 0, progress, cat = '',
     const items4 = L.map((l, i) => ({ text: l.str, lang: lang(l), tune: i }));
     await Promise.all([preloadSing(items4.slice(0, 3), 20000), preloadSpeech(prompts)]);   // start as soon as the first lines are ready ...
     preloadSing(items4.slice(3), 120000);                                                  // ... the rest is made while the first lines are sung
-    stepText = ''; updateHud(); if (!alive()) { micClose(); return; }
+    stepText = ''; updateHud(); if (!alive()) { if (id === readSeq) micClose(); return; }
     const sing = async (l, i) => {
       if (l.w * l.h > 0) flashBox = { ...l, t: performance.now() }; fxDraw();   // a line the page can't place keeps the last box instead of hiding it
       const t0 = performance.now(), beat = startBeat(); let ok = false;
-      try { ok = await singLine(l.str, lang(l), i); if (!ok) await speak(l.str, lang(l)); } finally { beat(); }
+      try { ok = await singLine(l.str, lang(l), i); } finally { beat(); }   // singLine already speaks the line itself when the sung clip is not available
       if (performance.now() - t0 < 700) await sleep(700 - (performance.now() - t0));
     };
     // two lines at a time: Claude sings them, then it is the child's turn (kept short, so a whole page takes minutes, not half an hour)
     for (let g = 0; g < L.length; g += 2) {
       const grp = L.slice(g, g + 2), words = grp.reduce((n, l) => n + l.str.split(/\s+/).length, 0), win = Math.min(10000, 1500 + words * 480);
-      for (let k = 0; k < grp.length; k++) { if (!alive()) { micClose(); return; } await sing(grp[k], g + k); }
-      if (!alive()) { micClose(); return; }
+      for (let k = 0; k < grp.length; k++) { if (!alive()) { if (id === readSeq) micClose(); return; } await sing(grp[k], g + k); }
+      if (!alive()) { if (id === readSeq) micClose(); return; }
       if (!micOk) { await sleep(win * 0.7); continue; }   // no microphone: the child still gets a turn
       let sang = false, lastMs = 0;
       for (let tries = 0; tries < 2 && !sang && alive(); tries++) {
@@ -1322,7 +1323,7 @@ export function openStudio(root, { book, src, startPage = 0, progress, cat = '',
       else { lastReact = 0; await reactNow([{ text: QUEST.singKeep[ql], lang: ql }], 'was asked to sing "' + sungText + '" but stayed quiet / sang too softly (cheer them on gently to sing louder with you)'); }
       await sleep(200);
     }
-    micClose();
+    if (id === readSeq) micClose();   // a newer page may already be using the microphone
     if (!alive()) return;
     flashBox = null; fxDraw(); interacted = true; readTaps = Math.max(readTaps, 3);
     if (!completed && !lesson) { completed = true; finishPage(); }
@@ -1332,7 +1333,7 @@ export function openStudio(root, { book, src, startPage = 0, progress, cat = '',
     const nx = p.x / cw, ny = p.y / ch, lang = qlang();
     if (info.mode === 'read') return; // rhymes: tapping words does nothing
     const hit = items.filter((i) => nx >= i.x - 0.01 && nx <= i.x + i.w + 0.01 && ny >= i.y - 0.01 && ny <= i.y + i.h + 0.01).sort((a, b) => a.w * a.h - b.w * b.h)[0];
-    if (hit) { flashBox = { ...hit, t: performance.now() }; speak(hit.str, isTamil(hit.str) ? 'ta' : 'en'); sfx.pop(); (function f() { fxDraw(); if (performance.now() - flashBox.t < 900) requestAnimationFrame(f); else { flashBox = null; fxDraw(); } })(); }
+    if (hit) { const fb = flashBox = { ...hit, t: performance.now() }; speak(hit.str, isTamil(hit.str) ? 'ta' : 'en'); sfx.pop(); (function f() { fxDraw(); if (flashBox === fb && performance.now() - fb.t < 900) requestAnimationFrame(f); else if (flashBox === fb) { flashBox = null; fxDraw(); } })(); }
     else introSpeak(true);
     interacted = true;
   }
@@ -1388,11 +1389,13 @@ export function openStudio(root, { book, src, startPage = 0, progress, cat = '',
 
   /* ---------- say it, then spell it ---------- */
   let qpanel = null;
-  function closeQuestPanel() { if (qpanel) { qpanel.remove(); qpanel = null; } }
+  let qResolve = null;   // the open word game is finished (not left hanging) when the page changes
+  function closeQuestPanel() { if (qpanel) { qpanel.remove(); qpanel = null; } if (qResolve) { const r = qResolve; qResolve = null; r(); } }
   function wordQuest(lab, obj) {
     return new Promise(async (resolve) => {
-      closeQuestPanel(); busy = true;
+      closeQuestPanel(); busy = true; qResolve = resolve;
       const lang = qlang(), word = lang === 'ta' ? lab.ta : lab.en;
+      if (!word) { qResolve = null; resolve(); return; }   // no word to spell
       const letters = [...new Intl.Segmenter(lang === 'ta' ? 'ta' : 'en', { granularity: 'grapheme' }).segment(word)].map((g) => g.segment).filter((g) => g.trim()).map((g) => (lang === 'en' ? g.toUpperCase() : g));
       // picture thumbnail
       const tc = document.createElement('canvas'); tc.className = 'q-pic';
@@ -1458,7 +1461,7 @@ export function openStudio(root, { book, src, startPage = 0, progress, cat = '',
 
   /* ---------- navigation ---------- */
   async function go(d) { const n = pageIdx + d; if (n < 0 || n >= src.numPages) { sfx.oops(); return; } await loadPage(n); }
-  const halt = () => { loadToken++; readSeq++; lesson = null; completed = true; flashBox = null; try { lessonBar.replaceChildren(); } catch {} stopSpeaking(); stopMelody(); stopBeat(); micClose(); }; // leaving the page: nothing may keep reading, singing or planning
+  const halt = () => { loadToken++; readSeq++; lesson = null; completed = true; flashBox = null; guideIds = null; guideRow = null; try { lessonBar.replaceChildren(); } catch {} stopSpeaking(); stopMelody(); stopBeat(); micClose(); }; // leaving the page: nothing may keep reading, singing or planning
   async function exit() { halt(); await saveLayers(); ro.disconnect(); removeEventListener('resize', fit); onExit(); }
   function pickPage() {
     const N = src.numPages, per = innerHeight < 560 ? 8 : innerWidth < 600 ? 12 : 15;

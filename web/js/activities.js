@@ -5,6 +5,7 @@ import { h, store, settings, saveSettings, sleep, rnd } from './core.js';
 import { icon } from './icons.js';
 import { piece, avatar, pieceURL } from './art.js';
 import { sfx, confetti, chip } from './fx.js';
+import { ENGINES, rot } from './games2.js';
 import { speak, speakSeq, stopSpeaking, setStoryVoice, setStoryRate, preloadSpeech } from './voice.js';
 
 let DATA = null;
@@ -90,6 +91,7 @@ function render(d) {   // d: string | {text,big} | {things:[name,n]} | {shape,co
   if (d.paint) { const th = DATA.pools.paintThings[d.paint[0]], e = document.createElement('span'); e.className = 'a-art'; e.innerHTML = '<svg viewBox="0 0 100 100">' + th.svg.split('{c}').join(d.paint[1]) + '</svg>'; return e; }
   if (d.clock) return clockSvg(d.clock[0], d.clock[1], d.size || 150);
   if (d.shape) return shapeSvg(d.shape, d.color || '#3b82f6', d.size || 64);
+  if (d.shadow) { const e = artNode(d.shadow); e.classList.add('a-shadow'); return e; }
   if (d.blank) return h('span', { class: 'a-blank' }, '?');
   if (d.seq) return h('div', { class: 'a-seq' }, d.seq.map((x) => render(x)));
   if (d.text != null && /_/.test(String(d.text)) && d.gap) { const parts = String(d.text).split(/(_+)/); return h('span', { class: 'a-text ' + (d.cls || '') }, ...parts.map((x) => (/^_+$/.test(x) ? h('span', { class: 'a-gap' }, x.length > 2 ? '\u2009' : '_') : x))); }
@@ -188,6 +190,10 @@ Object.assign(G, {
       if (ci === 1) return { show: { things: [o, 1] }, say: '', ask: { en: `What shape is the ${tn.en}?`, ta: `${tn.ta} எந்த வடிவம்?` }, opts: shuffle([sh, ...optShapes(sh, 3)]).map((x, j) => ({ d: { shape: x, color: cols[(qi + j) % cols.length], size: 56 }, ok: x === sh, card: true })), hint: { en: ss.corners ? `Count the corners: ${ss.corners}.` : ss.corners === 0 ? 'It is round all the way.' : 'Look at its outline.', ta: ss.corners ? `முனைகளை எண்ணு: ${ss.corners}.` : ss.corners === 0 ? 'முழுவதும் உருண்டை.' : 'வெளிக்கோட்டைப் பார்.' }, explain: { en: `The ${tn.en} is a ${ss.en}!`, ta: `${tn.ta} ${ss.ta} வடிவம்!` } };
       return { show: { things: [o, 1] }, say: '', ask: { en: `Which shape does the ${tn.en} look like?`, ta: `${tn.ta} எந்த வடிவம் போல் இருக்கிறது?` }, opts: shuffle([sh, ...optShapes(sh, 3)]).map((x) => ({ d: { text: nm(P.shapeNames[x]), cls: 'mid' + (ui() === 'ta' ? ' ta' : '') }, ok: x === sh })), hint: { en: 'Look at its outline.', ta: 'அதன் வெளிக்கோட்டைப் பார்.' }, explain: { en: `The ${tn.en} is a ${ss.en}!`, ta: `${tn.ta} ${ss.ta} வடிவம்!` } };
     });
+  },
+  shadow(P, ci) {   // a black shadow: which picture does it belong to?
+    const keys = P.pictures.map((p) => p.k), kd = deck(keys), n = ci === 0 ? 2 : ci === 1 ? 3 : 4, byK = (k) => P.pictures.find((p) => p.k === k);
+    return Array.from({ length: 8 }, () => { const k = kd(), o = byK(k); return { show: { shadow: k }, say: '', ask: { en: 'Whose shadow is this?', ta: 'இது எதன் நிழல்?' }, opts: shuffle([k, ...others(keys, k, n - 1)]).map((x) => ({ d: ci < 2 ? { things: [x, 1], small: true } : { text: nm(byK(x)), cls: 'mid' + (ui() === 'ta' ? ' ta' : '') }, ok: x === k, card: ci < 2 })), hint: { en: 'Look at the outline. Which picture has the same shape?', ta: 'வெளிக்கோட்டைப் பார். எந்தப் படத்திற்கு இதே வடிவம்?' }, explain: { en: `It is the ${o.en}!`, ta: `இது ${o.ta}!` } }; });
   },
   colourName(P, ci) {
     const pk = Object.keys(P.paintThings), cd = deck(P.colours), td = deck(pk);
@@ -371,6 +377,7 @@ function shell(c, a, progressTxt, pct) {
 async function play(c, a) {
   a = { ...a, __sess: ++sess }; live3d?.dispose(); live3d = null;
   stopSpeaking(); if (a.engine !== 'story' && !a.__orig) { setStoryVoice(null); setStoryRate(1); }
+  if (ENGINES[a.engine]) return ENGINES[a.engine](kit(), c, a);
   if (a.engine === 'memory') return playMemory(c, a);
   if (a.engine === 'match') return playMatch(c, a);
   if (a.engine === 'dots') return playDots(c, a);
@@ -527,7 +534,7 @@ async function playStory(c, a) {
 }
 
 async function playMemory(c, a) {
-  const n = DATA.pools.levels.memory[cls()] || 2, names = pick(DATA.pools.animalPhotos, n).map((x) => 'ph:' + x.k), deck = shuffle([...names, ...names].map((nm, k) => ({ nm, k })));
+  const n = DATA.pools.levels.memory[cls()] || 2, names = rot('mem.' + cls(), DATA.pools.animalPhotos.map((x) => x.k), n).map((k) => 'ph:' + k), deck = shuffle([...names, ...names].map((nm, k) => ({ nm, k })));
   const cols = deck.length <= 4 ? 2 : deck.length <= 6 ? 3 : 4;
   const { area, foot, bar } = shell(c, a, `0 / ${n}`, 0);
   const msg = h('div', { class: 'a-msg' }, ' '), grid = h('div', { class: 'a-mem', style: `--cols:${cols}` });
@@ -583,7 +590,7 @@ function dragify(el, { onDrop, onTap, ghost = true }) {
 
 /* ---------- PICTURE MATCHING: drag a word onto its picture, or tap a picture then a word ---------- */
 async function playMatch(c, a) {
-  const n = [3, 4, 5, 6][clsIdx()], set = pick(DATA.pools.animalPhotos, n), ta = ui() === 'ta', t0 = performance.now();
+  const n = [3, 4, 5, 6][clsIdx()], set = rot('match.' + cls(), DATA.pools.animalPhotos.map((x) => x.k), n).map((k) => DATA.pools.animalPhotos.find((x) => x.k === k)), ta = ui() === 'ta', t0 = performance.now();
   const { area, foot } = shell(c, a, `0 / ${n}`, 0);
   const msg = h('div', { class: 'a-msg' }, ' ');
   const pics = set.map((p) => h('div', { class: 'm-pic', 'data-k': p.k, 'data-drop': '1' }, artNode('ph:' + p.k)));
@@ -688,7 +695,7 @@ function squarePhoto(src) {   // a real photo, cropped to a square, for the jigs
 }
 async function playJigsaw(c, a) {
   const wide = innerWidth / innerHeight > 1.25, [R, C] = [[2, 2], [2, 3], [3, 3], [4, 4]][clsIdx()];
-  const img = await squarePhoto(rnd(DATA.pools.animalPhotos).img).catch(() => sceneUrl(rnd(DATA.pools.jigsawScenes))), t0 = performance.now();
+  const jk = rot('jig.' + cls(), DATA.pools.animalPhotos.map((x) => x.k), 1)[0], img = await squarePhoto(DATA.pools.animalPhotos.find((x) => x.k === jk).img).catch(() => sceneUrl(rnd(DATA.pools.jigsawScenes))), t0 = performance.now();
   const S = wide ? Math.max(180, Math.min(innerHeight * 0.6, innerWidth * 0.2)) : Math.max(150, Math.min(innerWidth * 0.8, innerHeight * 0.36, 380)), cw = S / C, chh = S / R;
   const trayW = wide ? innerWidth * 0.2 : Math.min(innerWidth * 0.9, 460), trayH = wide ? innerHeight * 0.6 : Math.max(70, innerHeight * 0.18);
   const ps = Math.max(28, Math.min(cw * 0.85, Math.sqrt((trayW * trayH) / (R * C)) - 10)), tw = ps, th = ps * (chh / cw);
@@ -708,3 +715,6 @@ async function playJigsaw(c, a) {
   area.classList.add('jig'); area.append(h('p', { class: 'a-inst' }, L(a.inst)), msg, board, tray);
   foot.append(h('button', { class: 'a-btn', onclick: () => { sfx.pop(); hints++; const p = sel || pcs.find((x) => !x.classList.contains('in')); if (!p) return; const s = slots[+p.dataset.i]; s.classList.add('pulse'); p.classList.add('pulse'); setTimeout(() => { s.classList.remove('pulse'); p.classList.remove('pulse'); }, 1600); } }, icon('bulb'), h('span', {}, t('hint'))));
 }
+
+/* ---------- the helpers handed to the creative games in games2.js ---------- */
+const kit = () => ({ settings, h, P: () => DATA.pools, shell, sess: () => sess, sfx, confetti, speak, sleep, icon, rnd, TRY, GOOD, ui, L, t, nm, clsIdx, shuffle, pick, ri, play, saveP, endScreen, artNode, render, shapeSvg, dragify, pieceURL, stories: loadStories, storyScene, tada: sfx.tada });

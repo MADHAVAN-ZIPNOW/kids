@@ -55,13 +55,13 @@ const PC = {
 };
 PC.sun = `<g stroke="#f5b50a" stroke-width="5" stroke-linecap="round"><path d="M50 4v12M50 84v12M4 50h12M84 50h12M17 17l9 9M74 74l9 9M17 83l9-9M74 26l9-9"/></g><circle cx="50" cy="50" r="24" fill="#ffd93d" stroke="#f5b50a" stroke-width="3"/><circle cx="42" cy="46" r="3" fill="#2b2140"/><circle cx="58" cy="46" r="3" fill="#2b2140"/><path d="M41 56q9 9 18 0" stroke="#2b2140" stroke-width="3" fill="none" stroke-linecap="round"/>`;
 export const THEME_ART = {
-  garden: ['flower', 'leaf', 'flower', 'heart', 'cloud', 'flower'],
-  robot: ['robot', 'star', 'cloud', 'balloon', 'robot', 'star'],
-  kungfu: ['lantern', 'pagoda', 'star', 'lantern', 'cloud', 'pagoda'],
-  bobby: ['bone', 'paw', 'heart', 'bone', 'paw', 'cloud'],
-  explorer: ['map', 'leaf', 'star', 'map', 'leaf', 'cloud'],
-  space: ['planet', 'rocket', 'star', 'planet', 'star', 'rocket'],
-  sea: ['fish', 'bubble', 'fish', 'bubble', 'star', 'fish'],
+  garden: ['flower', 'leaf', 'heart', 'cloud', 'sun', 'balloon'],
+  robot: ['robot', 'star', 'cloud', 'balloon', 'rocket', 'heart'],
+  kungfu: ['lantern', 'pagoda', 'star', 'cloud', 'heart', 'sun'],
+  bobby: ['bone', 'paw', 'heart', 'balloon', 'cloud', 'star'],
+  explorer: ['map', 'leaf', 'star', 'sun', 'cloud', 'flower'],
+  space: ['planet', 'rocket', 'star', 'cloud', 'sun', 'balloon'],
+  sea: ['fish', 'bubble', 'star', 'heart', 'cloud', 'leaf'],
 };
 export const pieceURL = (k) => 'data:image/svg+xml;utf8,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">${PC[k] || PC.star}</svg>`);
 export function piece(k, cls = '') { const d = document.createElement('span'); d.className = 'pcs ' + cls; d.innerHTML = `<svg viewBox="0 0 100 100">${PC[k] || PC.star}</svg>`; return d; }

@@ -54,7 +54,7 @@ export function matchesWord(transcripts, word) {
   const w = norm(word); if (!w) return false;
   return transcripts.some((t) => {
     const x = norm(t); if (!x) return false;
-    if (x.includes(w) || w.includes(x)) return true;
+    if (x.includes(w) || (x.length >= Math.ceil(w.length * 0.6) && w.includes(x))) return true;   // 'a' or 's' is not 'star'
     const sim = 1 - lev(x, w) / Math.max(x.length, w.length);
     return sim >= (w.length <= 5 ? 0.8 : 0.7);   // close enough for a little voice, but a different word (stir / ter for star) does not pass
   });

@@ -60,6 +60,46 @@
       "ta": "சொல்லை முடி."
      },
      "shelf": "alphabet"
+    },
+    {
+     "id": "pop-letter",
+     "engine": "popLetter",
+     "shelf": "alphabet",
+     "title": {
+      "en": "Pop the Letter!",
+      "ta": "எழுத்தைத் தட்டு!"
+     },
+     "inst": {
+      "en": "Bubbles float up. Pop the bubbles with the letter you hear.",
+      "ta": "குமிழ்கள் மேலே பறக்கின்றன. நீ கேட்கும் எழுத்தின் குமிழ்களைத் தொடு."
+     }
+    },
+    {
+     "id": "build-word",
+     "engine": "buildWord",
+     "shelf": "alphabet",
+     "title": {
+      "en": "Build the Word",
+      "ta": "சொல்லை உருவாக்கு"
+     },
+     "inst": {
+      "en": "Look at the picture and spell its name with the letter tiles.",
+      "ta": "படத்தைப் பார். எழுத்துக் கட்டைகளால் அதன் பெயரை உருவாக்கு."
+     }
+    },
+    {
+     "id": "vowel-sort",
+     "engine": "sorter",
+     "sort": "vowelSort",
+     "shelf": "alphabet",
+     "title": {
+      "en": "Vowels and Friends",
+      "ta": "உயிர் எழுத்துகளும் நண்பர்களும்"
+     },
+     "inst": {
+      "en": "Put each letter in the right basket: vowels or other letters.",
+      "ta": "ஒவ்வொரு எழுத்தையும் சரியான கூடையில் போடு: உயிர் எழுத்தா, மற்ற எழுத்தா."
+     }
     }
    ]
   },
@@ -128,6 +168,46 @@
       "ta": "வரிசையைப் பார்த்து அடுத்தது என்ன என்று தேர்ந்தெடு."
      },
      "shelf": "numbers"
+    },
+    {
+     "id": "number-train",
+     "engine": "numTrain",
+     "shelf": "numbers",
+     "title": {
+      "en": "Number Train",
+      "ta": "எண் ரயில்"
+     },
+     "inst": {
+      "en": "Put the train carriages in the right order.",
+      "ta": "ரயில் பெட்டிகளைச் சரியான வரிசையில் வை."
+     }
+    },
+    {
+     "id": "give-me",
+     "engine": "giveN",
+     "shelf": "numbers",
+     "title": {
+      "en": "Fill the Basket",
+      "ta": "கூடையை நிரப்பு"
+     },
+     "inst": {
+      "en": "Put exactly the right number of things in the basket.",
+      "ta": "சரியாகக் கேட்ட எண்ணிக்கையைக் கூடையில் போடு."
+     }
+    },
+    {
+     "id": "odd-even",
+     "engine": "sorter",
+     "sort": "oddEven",
+     "shelf": "numbers",
+     "title": {
+      "en": "Odd or Even?",
+      "ta": "ஒற்றையா இரட்டையா?"
+     },
+     "inst": {
+      "en": "Drag each number to Odd or Even.",
+      "ta": "ஒவ்வொரு எண்ணையும் ஒற்றை அல்லது இரட்டை கூடையில் போடு."
+     }
     }
    ]
   },
@@ -179,6 +259,33 @@
      "inst": {
       "en": "Turn the moving 3D animal with your finger, then choose its name.",
       "ta": "அசையும் 3D விலங்கை விரலால் திருப்பிப் பார், பிறகு அதன் பெயரைத் தேர்ந்தெடு."
+     }
+    },
+    {
+     "id": "colour-echo",
+     "engine": "simon",
+     "shelf": "games",
+     "title": {
+      "en": "Colour Echo",
+      "ta": "நிற எதிரொலி"
+     },
+     "inst": {
+      "en": "Watch the lights and sounds, then repeat them in the same order.",
+      "ta": "விளக்குகளையும் ஒலிகளையும் பார். பிறகு அதே வரிசையில் தொடு."
+     }
+    },
+    {
+     "id": "shadow",
+     "engine": "mc",
+     "gen": "shadow",
+     "shelf": "games",
+     "title": {
+      "en": "Shadow Match",
+      "ta": "நிழலைக் கண்டுபிடி"
+     },
+     "inst": {
+      "en": "Look at the shadow and find the picture it belongs to.",
+      "ta": "நிழலைப் பார். அது எந்தப் படத்தின் நிழல் என்று கண்டுபிடி."
      }
     }
    ]
@@ -247,6 +354,33 @@
       "en": "Look at the shape and choose the right answer.",
       "ta": "வடிவத்தைப் பார்த்து சரியான பதிலைத் தேர்ந்தெடு."
      }
+    },
+    {
+     "id": "shape-sort",
+     "engine": "sorter",
+     "sort": "shapeSort",
+     "shelf": "shapes",
+     "title": {
+      "en": "Shape Sorter",
+      "ta": "வடிவங்களைப் பிரி"
+     },
+     "inst": {
+      "en": "Drag each shape into the basket with the same shape.",
+      "ta": "ஒவ்வொரு வடிவத்தையும் அதே வடிவக் கூடையில் போடு."
+     }
+    },
+    {
+     "id": "shape-hunt",
+     "engine": "shapeHunt",
+     "shelf": "shapes",
+     "title": {
+      "en": "Shape Hunt",
+      "ta": "வடிவ வேட்டை"
+     },
+     "inst": {
+      "en": "Find all the shapes of one kind hidden among the others.",
+      "ta": "மற்ற வடிவங்களுக்கு நடுவில் மறைந்திருக்கும் ஒரே வகை வடிவங்களைக் கண்டுபிடி."
+     }
     }
    ]
   },
@@ -273,6 +407,33 @@
      "inst": {
       "en": "Look at the colour and choose its name.",
       "ta": "நிறத்தைப் பார்த்து அதன் பெயரைத் தேர்ந்தெடு."
+     }
+    },
+    {
+     "id": "colour-sort",
+     "engine": "sorter",
+     "sort": "colourSort",
+     "shelf": "colors",
+     "title": {
+      "en": "Colour Baskets",
+      "ta": "நிறக் கூடைகள்"
+     },
+     "inst": {
+      "en": "Drag each picture to the basket of its colour.",
+      "ta": "ஒவ்வொரு படத்தையும் அதன் நிறக் கூடையில் போடு."
+     }
+    },
+    {
+     "id": "mix-colours",
+     "engine": "mixColours",
+     "shelf": "colors",
+     "title": {
+      "en": "Mix the Colours",
+      "ta": "நிறங்களைக் கலக்கு"
+     },
+     "inst": {
+      "en": "Mix two colours and see which new colour they make.",
+      "ta": "இரண்டு நிறங்களைக் கலந்தால் என்ன புது நிறம் வரும் என்று பார்."
      }
     }
    ]
@@ -338,6 +499,32 @@
      "inst": {
       "en": "Connect the numbers in order to complete the picture.",
       "ta": "எண்களை வரிசையாக இணைத்துப் படத்தை முடி."
+     }
+    },
+    {
+     "id": "sketch",
+     "engine": "sketch",
+     "shelf": "drawing",
+     "title": {
+      "en": "Magic Sketch",
+      "ta": "மாயப் படம்"
+     },
+     "inst": {
+      "en": "Draw anything you like! Pick colours, brushes and stamps.",
+      "ta": "உனக்குப் பிடித்ததை வரை! நிறங்கள், தூரிகைகள், முத்திரைகளைத் தேர்ந்தெடு."
+     }
+    },
+    {
+     "id": "trace-it",
+     "engine": "traceIt",
+     "shelf": "drawing",
+     "title": {
+      "en": "Trace It",
+      "ta": "தடம் வரை"
+     },
+     "inst": {
+      "en": "Follow the dots with your finger and draw the shape.",
+      "ta": "புள்ளிகளை விரலால் தொட்டு வடிவத்தை வரை."
      }
     }
    ]
@@ -490,6 +677,20 @@
      "inst": {
       "en": "Find the biggest or the smallest.",
       "ta": "மிகப் பெரியது அல்லது மிகச் சிறியதைக் கண்டுபிடி."
+     }
+    },
+    {
+     "id": "group-sort",
+     "engine": "sorter",
+     "sort": "groupSort",
+     "shelf": "games",
+     "title": {
+      "en": "Sort the Groups",
+      "ta": "குழுக்களாகப் பிரி"
+     },
+     "inst": {
+      "en": "Put each picture in the basket where it belongs.",
+      "ta": "ஒவ்வொரு படத்தையும் அதற்குரிய கூடையில் போடு."
      }
     }
    ]
@@ -681,6 +882,19 @@
       "ta": "கதையைக் கேள். பிறகு இரண்டு கேள்விகளுக்குப் பதில் சொல்."
      },
      "lang": "ta"
+    },
+    {
+     "id": "story-order",
+     "engine": "storyOrder",
+     "shelf": "stories",
+     "title": {
+      "en": "Story in Order",
+      "ta": "கதை வரிசை"
+     },
+     "inst": {
+      "en": "Tap the pictures in the order the story happened.",
+      "ta": "கதை நடந்த வரிசையில் படங்களைத் தொடு."
+     }
     }
    ]
   }
