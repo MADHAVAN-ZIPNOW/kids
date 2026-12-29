@@ -135,9 +135,11 @@ const KEYWORDS = [['numbers', /number|count|math|digit|எண்/i], ['colors', 
 // which Explore page a shelf leads to ('' = the whole category grid)
 const SHELF_EXPLORE = { alphabet: 'alphabet', numbers: 'numbers', colors: 'colors', shapes: 'shapes', games: '', drawing: '' };
 // a 3D-style picture for every built-in activity tile
-const ACT_ICON = { letterMatch: 'abc', missingLetter: 'puzzle', tamilLetters: 'book', count: 'abacus', pattern: 'balloon', memory: 'brain', animalPhoto: 'paw', threeD: 'globe', match: 'link', pictureId: 'magnifier', shapeName: 'gem', colourName: 'palette', maze: 'rabbit', jigsaw: 'puzzle', dots: 'pencil', add: 'plus', sub: 'minus', compare: 'scale', neighbours: 'numbers', multiply: 'multiply', bonds: 'star', clock: 'clock', oddOne: 'compass', biggest: 'elephant', picLetter: 'crayon' };
+const ACT_ICON = { letterMatch: 'abc', missingLetter: 'puzzle', tamilLetters: 'book', count: 'abacus', pattern: 'balloon', memory: 'brain', animalPhoto: 'paw', threeD: 'globe', match: 'link', pictureId: 'magnifier', shapeName: 'gem', colourName: 'palette', maze: 'rabbit', jigsaw: 'puzzle', dots: 'pencil', add: 'plus', sub: 'minus', compare: 'scale', neighbours: 'numbers', multiply: 'multiply', bonds: 'star', clock: 'clock', oddOne: 'compass', biggest: 'elephant', picLetter: 'crayon', popLetter: 'balloon', buildWord: 'abc', numTrain: 'numbers', giveN: 'cherries', simon: 'rainbow', shadow: 'magnifier', shapeHunt: 'telescope', mixColours: 'palette', sketch: 'crayon', traceIt: 'pencil' };
 const STORY_ICON = { crow: 'crow', lion: 'lion', hare: 'turtle', duck: 'duck', fox: 'fox' };
-const actIcon = (a) => `art/3di/${a.engine === 'story' ? STORY_ICON[a.id.split('-')[1]] || 'book' : ACT_ICON[a.gen || a.engine] || 'star'}.png`;
+// the sorting games share one engine, so they are told apart by their id
+const SORT_ICON = { 'vowel-sort': 'book', 'odd-even': 'multiply', 'shape-sort': 'gem', 'colour-sort': 'palette', 'group-sort': 'apple' };
+const actIcon = (a) => `art/3di/${a.engine === 'story' ? STORY_ICON[a.id.split('-')[1]] || 'book' : SORT_ICON[a.id] || ACT_ICON[a.gen || a.engine] || 'star'}.png`;
 const catOf = (b) => b.cat || BOOK_CAT[b.id] || (KEYWORDS.find(([, re]) => re.test(b.title || '')) || ['stories'])[0];
 
 async function home(cat) {
