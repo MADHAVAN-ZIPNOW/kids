@@ -7,6 +7,7 @@ import { sfx, confetti, chip, celebrate } from './fx.js';
 import { openSource } from './source.js';
 import { openStudio } from './studio.js';
 import { shelfActivities, openActivity } from './activities.js';
+import { openExplore, exploreCategory } from './explore.js';
 import { icon } from './icons.js';
 import { setPhoto, hasPhoto, avatar, kid, piece, AVATAR_KEYS, avatarKey, THEME_ART } from './art.js';
 
@@ -131,6 +132,12 @@ const CAT = Object.fromEntries(CATS.map((c) => [c[0], c]));
 const BOOK_CAT = { 'b-abc': 'alphabet', 'b-vidya': 'games', 'b-chunnu': 'alphabet', 'b-dream': 'alphabet', 'b-tiny': 'drawing' };
 const KEYWORDS = [['numbers', /number|count|math|digit|எண்/i], ['colors', /colou?r|paint|வண்ண/i], ['shapes', /shape|வடிவ/i], ['rhymes', /rhym|poem|song|பாடல்/i], ['stories', /stor|tale|கதை/i],
   ['games', /game|puzzle|brain|quiz|maze|விளையாட/i], ['drawing', /draw|trace|writ|pencil|sketch|வரை|எழுது|பயிற்சி/i], ['alphabet', /alphabet|abc|letter|vowel|எழுத்து/i]];
+// which Explore page a shelf leads to ('' = the whole category grid)
+const SHELF_EXPLORE = { alphabet: 'alphabet', numbers: 'numbers', colors: 'colors', shapes: 'shapes', games: '', drawing: '' };
+// a 3D-style picture for every built-in activity tile
+const ACT_ICON = { letterMatch: 'abc', missingLetter: 'puzzle', tamilLetters: 'book', count: 'abacus', pattern: 'balloon', memory: 'brain', animalPhoto: 'paw', threeD: 'globe', match: 'link', pictureId: 'magnifier', shapeName: 'gem', colourName: 'palette', maze: 'rabbit', jigsaw: 'puzzle', dots: 'pencil', add: 'plus', sub: 'minus', compare: 'scale', neighbours: 'numbers', multiply: 'multiply', bonds: 'star', clock: 'clock', oddOne: 'compass', biggest: 'elephant', picLetter: 'crayon' };
+const STORY_ICON = { crow: 'crow', lion: 'lion', hare: 'turtle', duck: 'duck', fox: 'fox' };
+const actIcon = (a) => `art/3di/${a.engine === 'story' ? STORY_ICON[a.id.split('-')[1]] || 'book' : ACT_ICON[a.gen || a.engine] || 'star'}.png`;
 const catOf = (b) => b.cat || BOOK_CAT[b.id] || (KEYWORDS.find(([, re]) => re.test(b.title || '')) || ['stories'])[0];
 
 async function home(cat) {
@@ -198,10 +205,17 @@ async function home(cat) {
         !b.builtin ? h('button', { class: 'tile-x ed', title: ta ? 'விவரங்கள்' : 'Details', onclick: (e) => { e.stopPropagation(); bookDetails(b, false); } }, icon('pencil')) : null);
       items.push(card); cards.push({ b, card, pr, img });
     });
+    if (cat in SHELF_EXPLORE) { // second tile: the picture cards and AR for this subject
+      const x = exploreCategory(SHELF_EXPLORE[cat]);
+      items.splice(1, 0, h('div', { class: 'tile xtile', role: 'button', onclick: () => { sfx.pop(); openExplore(x && x.id, { back: () => home(cat), home: () => home(), profile: () => settingsDialog(false) }); } },
+        h('img', { class: 'tile-art cover icon3d', src: 'art/3di/rocket.png', alt: '' }),
+        h('div', { class: 'tile-foot' }, h('div', { class: 'tile-title' }, ta ? '3D-இல் ஆராய்' : 'Explore in 3D'), h('div', { class: 'tile-meta' }, ta ? 'அட்டைகள் · AR' : 'Cards · AR')),
+        h('span', { class: 'tile-go' }, icon('chev'))));
+    }
     // the app's own playable activities for this shelf (letters, counting, memory…) sit beside the books
     const acts = await shelfActivities(cat).catch(() => []);
     acts.forEach((x) => items.push(h('div', { class: 'tile', style: `--c:${CAT[cat][3]}`, role: 'button', onclick: () => { sfx.pop(); openActivity(x.c, x.a, () => home(cat), acts); } },
-      h('img', { class: 'tile-art cover', src: `art/c_${cat}.jpg`, alt: '' }),
+      h('img', { class: 'tile-art cover icon3d', src: actIcon(x.a), alt: '' }),
       h('div', { class: 'tile-foot' }, h('div', { class: 'tile-title' }, x.title), h('div', { class: 'tile-meta' }, [1, 2, 3].map((i) => h('span', { class: 'a-mini' + (i <= x.p.best ? ' on' : '') }, icon('star'))))),
       h('span', { class: 'tile-go' }, icon('chev')))));
     (async () => { // real cover, page counts and stars fill in one by one
@@ -222,7 +236,7 @@ async function home(cat) {
   const nav = (ic, label, fn, on) => h('button', { class: 'side-b' + (on ? ' on' : ''), onclick: () => { sfx.pop(); fn(); } }, icon(ic), h('span', {}, label));
   const chipEl = h('button', { class: 'hello-chip', onclick: () => settingsDialog(false), title: t('settings') }, avatar(settings.avatar, 'hc-av'), h('span', {}, `${t('hi')},`, h('br'), h('b', {}, settings.name || '')));
   const top = cat
-    ? h('header', { class: 'cat-head' }, h('button', { class: 'round', onclick: () => { sfx.pop(); home(); }, title: t('home') }, icon('home')),
+    ? h('header', { class: 'cat-head', style: `--head:${(exploreCategory(cat) || {}).head || { stories: '#9b5fd0', rhymes: '#1fae8e', games: '#ff8c42', drawing: '#d254b4' }[cat] || '#7c6cf2'}` }, h('button', { class: 'round', onclick: () => { sfx.pop(); home(); }, title: t('home') }, icon('home')),
         h('img', { src: `art/c_${cat}.jpg`, alt: '', class: 'cat-ic', style: `background:${CAT[cat][3]}` }),
         h('h1', {}, ta ? CAT[cat][2] : CAT[cat][1]), chipEl)
     : h('header', { class: 'hero' }, h('div', { class: 'hero-img' }, h('img', { class: 'hero-full', src: 'art/hero2.jpg', alt: '', onload: () => layoutShelf() }), h('img', { class: 'hero-wide', src: 'art/hero_wide.jpg', alt: '', onload: () => layoutShelf() }),

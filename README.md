@@ -12,6 +12,11 @@ celebration pop-ups, stars, and a certificate at the end.
   Python helpers in `tools/`, `downloads/` (APK parts). For local dev it also serves `web/`.
 - `Dockerfile` (repo root) - deploys backend + web to Render.
 
+## Explore (3D picture cards + AR)
+Opened from the "Explore in 3D" tile on the Alphabet, Numbers, Colors, Shapes, Games and Drawing shelves.
+Cards live in `web/js/explore-data.js`; screens in `web/js/explore.js` and `web/css/explore.css`; credits in `web/art/CREDITS-explore.md`.
+The AR view needs the camera: https or localhost on the web, and the CAMERA permission in the Android manifest (`release.py` adds it).
+
 ## Run the web app
     cd backend
     node server.js     -> http://localhost:5190      (or double-click backend/start.bat)

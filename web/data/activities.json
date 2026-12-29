@@ -3293,7 +3293,7 @@
     "k": "lion",
     "en": "Lion",
     "ta": "சிங்கம்",
-    "img": "art/animals/lion.jpg",
+    "img": "art/3di/lion.png",
     "lic": "CC BY-SA 4.0",
     "artist": "Giles Laurent",
     "page": "https://commons.wikimedia.org/wiki/File:020_The_lion_king_Snyggve_in_the_Serengeti_National_Park_Photo_by_Giles_Laurent.jpg"
@@ -3302,7 +3302,7 @@
     "k": "tiger",
     "en": "Tiger",
     "ta": "புலி",
-    "img": "art/animals/tiger.jpg",
+    "img": "art/3di/tiger.png",
     "lic": "CC BY-SA 4.0",
     "artist": "Charles J. Sharp",
     "page": "https://commons.wikimedia.org/wiki/File:Bengal_tiger_(Panthera_tigris_tigris)_female_3_crop.jpg"
@@ -3311,7 +3311,7 @@
     "k": "cow",
     "en": "Cow",
     "ta": "பசு",
-    "img": "art/animals/cow.jpg",
+    "img": "art/3di/cow.png",
     "lic": "CC BY-SA 3.0",
     "artist": "Kim Hansen",
     "page": "https://commons.wikimedia.org/wiki/File:Cow_(Fleckvieh_breed)_Oeschinensee_Slaunger_2009-07-07.jpg"
@@ -3320,7 +3320,7 @@
     "k": "peacock",
     "en": "Peacock",
     "ta": "மயில்",
-    "img": "art/animals/peacock.jpg",
+    "img": "art/3di/peacock.png",
     "lic": "CC BY-SA 4.0",
     "artist": "Jatin Sindhu",
     "page": "https://commons.wikimedia.org/wiki/File:Peacock_Plumage.jpg"
@@ -3329,7 +3329,7 @@
     "k": "horse",
     "en": "Horse",
     "ta": "குதிரை",
-    "img": "art/animals/horse.jpg",
+    "img": "art/3di/horse.png",
     "lic": "CC BY-SA 4.0",
     "artist": "Alvesgaspar",
     "page": "https://commons.wikimedia.org/wiki/File:Horse_December_2014-1.jpg"
@@ -3338,7 +3338,7 @@
     "k": "duck",
     "en": "Duck",
     "ta": "வாத்து",
-    "img": "art/animals/duck.jpg",
+    "img": "art/3di/duck.png",
     "lic": "CC BY-SA 2.5",
     "artist": "Richard Bartz",
     "page": "https://commons.wikimedia.org/wiki/File:Anas_platyrhynchos_male_female.jpg"
@@ -3347,7 +3347,7 @@
     "k": "parrot",
     "en": "Parrot",
     "ta": "கிளி",
-    "img": "art/animals/parrot.jpg",
+    "img": "art/3di/parrot.png",
     "lic": "CC BY 2.0",
     "artist": "Luc Viatour",
     "page": "https://commons.wikimedia.org/wiki/File:Ara_ararauna_Luc_Viatour.jpg"
@@ -3356,7 +3356,7 @@
     "k": "elephant",
     "en": "Elephant",
     "ta": "யானை",
-    "img": "art/animals/elephant.jpg",
+    "img": "art/3di/elephant.png",
     "lic": "CC BY-SA 4.0",
     "artist": "Charles J. Sharp",
     "page": "https://commons.wikimedia.org/wiki/File:African_bush_elephants_(Loxodonta_africana)_female_with_six-week-old_baby.jpg"
@@ -3365,7 +3365,7 @@
     "k": "monkey",
     "en": "Monkey",
     "ta": "குரங்கு",
-    "img": "art/animals/monkey.jpg",
+    "img": "art/3di/monkey.png",
     "lic": "CC BY-SA 4.0",
     "artist": "Thomas Schoch",
     "page": "https://commons.wikimedia.org/wiki/File:Macaque_India_3.jpg"
@@ -3374,7 +3374,7 @@
     "k": "rabbit",
     "en": "Rabbit",
     "ta": "முயல்",
-    "img": "art/animals/rabbit.jpg",
+    "img": "art/3di/rabbit.png",
     "lic": "CC BY-SA 3.0",
     "artist": "JJ Harrison",
     "page": "https://commons.wikimedia.org/wiki/File:Oryctolagus_cuniculus_Tasmania_2.jpg"
@@ -3383,7 +3383,7 @@
     "k": "giraffe",
     "en": "Giraffe",
     "ta": "ஒட்டகச்சிவிங்கி",
-    "img": "art/animals/giraffe.jpg",
+    "img": "art/3di/giraffe.png",
     "lic": "CC BY-SA 4.0",
     "artist": "Byrdyak",
     "page": "https://commons.wikimedia.org/wiki/File:Three_giraffes_01.jpg"
@@ -3392,7 +3392,7 @@
     "k": "deer",
     "en": "Deer",
     "ta": "மான்",
-    "img": "art/animals/deer.jpg",
+    "img": "art/3di/deer.png",
     "lic": "CC BY-SA 3.0",
     "artist": "Martin Falbisoner",
     "page": "https://commons.wikimedia.org/wiki/File:Red_Deer_Poing.JPG"
@@ -3401,7 +3401,7 @@
     "k": "penguin",
     "en": "Penguin",
     "ta": "பென்குயின்",
-    "img": "art/animals/penguin.jpg",
+    "img": "art/3di/penguin.png",
     "lic": "CC BY-SA 4.0",
     "artist": "Matti Blume",
     "page": "https://commons.wikimedia.org/wiki/File:African_penguin,_Cape_Town_(_1050598).jpg"
@@ -3410,7 +3410,7 @@
     "k": "kangaroo",
     "en": "Kangaroo",
     "ta": "கங்காரு",
-    "img": "art/animals/kangaroo.jpg",
+    "img": "art/3di/kangaroo.png",
     "lic": "CC BY-SA 3.0",
     "artist": "Toby Hudson",
     "page": "https://commons.wikimedia.org/wiki/File:Eastern_Grey_Kangaroo_Feeding_edited.jpg"
@@ -3419,7 +3419,7 @@
     "k": "dolphin",
     "en": "Dolphin",
     "ta": "டால்பின்",
-    "img": "art/animals/dolphin.jpg",
+    "img": "art/3di/dolphin.png",
     "lic": "CC BY-SA 4.0",
     "artist": "טל שמע",
     "page": "https://commons.wikimedia.org/wiki/File:Eilat_Dolphin_Reef_(3).jpg"
@@ -3428,7 +3428,7 @@
     "k": "hedgehog",
     "en": "Hedgehog",
     "ta": "முள்ளம்பன்றி",
-    "img": "art/animals/hedgehog.jpg",
+    "img": "art/3di/hedgehog.png",
     "lic": "CC BY-SA 3.0",
     "artist": "Hrald",
     "page": "https://commons.wikimedia.org/wiki/File:West_European_Hedgehog_(Erinaceus_europaeus)1.jpg"
@@ -3437,7 +3437,7 @@
     "k": "fox",
     "en": "Fox",
     "ta": "நரி",
-    "img": "art/animals/fox.jpg",
+    "img": "art/3di/fox.png",
     "lic": "CC BY-SA 2.0",
     "artist": "Gregory \"Slobirdr\" Smith",
     "page": "https://commons.wikimedia.org/wiki/File:Alaska_Red_Fox_(Vulpes_vulpes).jpg"
@@ -3446,7 +3446,7 @@
     "k": "frog",
     "en": "Frog",
     "ta": "தவளை",
-    "img": "art/animals/frog.jpg",
+    "img": "art/3di/frog.png",
     "lic": "CC BY-SA 4.0",
     "artist": "Charles J. Sharp",
     "page": "https://commons.wikimedia.org/wiki/File:Golden-eyed_tree_frog_(Agalychnis_annae).jpg"
@@ -3455,7 +3455,7 @@
     "k": "sheep",
     "en": "Sheep",
     "ta": "ஆடு",
-    "img": "art/animals/sheep.jpg",
+    "img": "art/3di/sheep.png",
     "lic": "Public domain",
     "artist": "Keith Weller",
     "page": "https://commons.wikimedia.org/wiki/File:Flock_of_sheep.jpg"
@@ -3464,7 +3464,7 @@
     "k": "turtle",
     "en": "Turtle",
     "ta": "ஆமை",
-    "img": "art/animals/turtle.jpg",
+    "img": "art/3di/turtle.png",
     "lic": "CC BY-SA 3.0",
     "artist": "Brocken Inaglory",
     "page": "https://commons.wikimedia.org/wiki/File:Hawaii_turtle_2.JPG"
@@ -3473,7 +3473,7 @@
     "k": "eagle",
     "en": "Eagle",
     "ta": "கழுகு",
-    "img": "art/animals/eagle.jpg",
+    "img": "art/3di/eagle.png",
     "lic": "CC BY-SA 2.5",
     "artist": "AngMoKio",
     "page": "https://commons.wikimedia.org/wiki/File:Kaiseradler_Aquila_heliaca_2_amk.jpg"
@@ -3482,7 +3482,7 @@
     "k": "crow",
     "en": "Crow",
     "ta": "காகம்",
-    "img": "art/animals/crow.jpg",
+    "img": "art/3di/crow.png",
     "lic": "CC BY-SA 4.0",
     "artist": "Gordon Leggett",
     "page": "https://commons.wikimedia.org/wiki/File:2014-04-29_01_Northwestern_crow_(Corvus_brachyrhynchos_caurinus).jpg"
@@ -3491,7 +3491,7 @@
     "k": "mouse",
     "en": "Mouse",
     "ta": "எலி",
-    "img": "art/animals/mouse.jpg",
+    "img": "art/3di/mouse.png",
     "lic": "CC BY-SA 4.0",
     "artist": "Dion Art",
     "page": "https://commons.wikimedia.org/wiki/File:%D0%94%D0%BE%D0%BC%D0%BE%D0%B2%D0%B0%D1%8F_%D0%BC%D1%8B%D1%88%D1%8C_(Mus_musculus),_%D0%9C%D0%BE%D1%81%D0%BA%D0%B2%D0%B0.jpg"
@@ -3500,7 +3500,7 @@
     "k": "fish",
     "en": "Fish",
     "ta": "மீன்",
-    "img": "art/animals/fish.jpg",
+    "img": "art/3di/fish.png",
     "lic": "CC BY-SA 4.0",
     "artist": "Kritzolina",
     "page": "https://commons.wikimedia.org/wiki/File:Fountain_with_goldfish_in_Jard%C3%AD_del_Bisbe_03.jpg"

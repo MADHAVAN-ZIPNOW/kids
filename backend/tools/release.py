@@ -16,7 +16,12 @@ env = dict(os.environ, JAVA_HOME=os.environ.get('JAVA_HOME', 'D:/jdk17'), ANDROI
 run = lambda *cmd, cwd=root: subprocess.run(cmd, cwd=cwd, env=env, check=True, shell=True)
 for k in ('web/teacher.js', 'mobile/android/app/src/main/assets/public/teacher.js'):
     if os.path.exists(os.path.join(root, k)): os.remove(os.path.join(root, k))  # the public APK must never contain a key
-run('npx', 'cap', 'sync', 'android', cwd=mobile); run(os.path.join('android', 'gradlew.bat'), '-p', 'android', 'assembleDebug', '-q', cwd=mobile)
+run('npx', 'cap', 'sync', 'android', cwd=mobile)
+mf = os.path.join(mobile, 'android/app/src/main/AndroidManifest.xml')  # the AR view needs the camera
+xml = open(mf, encoding='utf8').read()
+if 'android.permission.CAMERA' not in xml:
+    open(mf, 'w', encoding='utf8').write(xml.replace('<application', '<uses-permission android:name="android.permission.CAMERA" />'+chr(10)+'    <uses-feature android:name="android.hardware.camera" android:required="false" />'+chr(10)+'    <application', 1))
+run(os.path.join('android', 'gradlew.bat'), '-p', 'android', 'assembleDebug', '-q', cwd=mobile)
 built = os.path.join(mobile, 'android/app/build/outputs/apk/debug/app-debug.apk'); shutil.copy(built, os.path.join(root, 'HappyPages.apk'))
 dl = os.path.join(backend, 'downloads'); os.makedirs(dl, exist_ok=True)
 for f in os.listdir(dl):

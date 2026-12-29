@@ -86,7 +86,7 @@ function render(d) {   // d: string | {text,big} | {things:[name,n]} | {shape,co
   if (typeof d === 'string' || typeof d === 'number') return h('span', { class: 'a-text' }, String(d));
   if (d.model) { const mv = document.createElement('model-viewer'); for (const [k, v] of Object.entries({ src: d.model.file, autoplay: '', 'camera-controls': '', 'auto-rotate': '', 'shadow-intensity': '1', 'interaction-prompt': 'none', 'touch-action': 'pan-y', 'camera-orbit': '30deg 75deg auto' })) mv.setAttribute(k, v); mv.className = 'a-3d'; return h('figure', { class: 'a-photo' }, mv, h('figcaption', {}, '3D model: ' + d.model.credit)); }
   if (d.pho) { const x = d.pho; return h('span', { class: 'a-pho', style: `--sc:${d.scale || 1}` }, h('img', { src: x.img, alt: '' })); }
-  if (d.photo) return h('figure', { class: 'a-photo' }, h('img', { src: d.photo.img, alt: '' }), h('figcaption', {}, `Photo: ${d.photo.artist} · ${d.photo.lic} · Wikimedia Commons`));
+  if (d.photo) return h('figure', { class: 'a-photo' }, h('img', { class: 'p3d', src: d.photo.img, alt: '' }));
   if (d.things) return things(d.things[0], d.things[1], d.small, d.scale, d.box);
   if (d.paint) { const th = DATA.pools.paintThings[d.paint[0]], e = document.createElement('span'); e.className = 'a-art'; e.innerHTML = '<svg viewBox="0 0 100 100">' + th.svg.split('{c}').join(d.paint[1]) + '</svg>'; return e; }
   if (d.clock) return clockSvg(d.clock[0], d.clock[1], d.size || 150);
@@ -559,7 +559,7 @@ function endScreen(c, a, { stars, line, extra }) {
   confetti(160); sfx.tada(); if (settings.sound) speak(L({ en: 'Wonderful work!', ta: 'அருமையான வேலை!' }), ui());
   root.replaceChildren(h('div', { class: 'a-page end' }, h('div', { class: 'a-end' },
     h('h1', {}, t('done')), h('div', { class: 'a-stars' }, [1, 2, 3].map((i) => h('span', { class: 'a-star big' + (i <= stars ? ' on' : ''), style: `animation-delay:${0.2 + i * 0.25}s` }, icon('star')))),
-    h('p', { class: 'a-line' }, line), h('p', { class: 'a-extra' }, extra || ''), a.shelf === 'games' ? h('p', { class: 'a-credit' }, 'Animal photos: Wikimedia Commons (CC BY / CC BY-SA), photographers credited in art/animals/CREDITS.md') : '',
+    h('p', { class: 'a-line' }, line), h('p', { class: 'a-extra' }, extra || ''),
     h('div', { class: 'a-endbtns' },
       h('button', { class: 'a-btn big', onclick: () => { sfx.pop(); play(c, a); } }, icon('undo'), h('span', {}, t('again'))),
       h('button', { class: 'a-btn big', onclick: () => { sfx.pop(); close(); } }, icon('home'), h('span', {}, t('all')))))));
@@ -691,7 +691,7 @@ function sceneUrl(sc) {   // an original picture made from the drawn things, as 
   return 'data:image/svg+xml;utf8,' + encodeURIComponent(svg);
 }
 function squarePhoto(src) {   // a real photo, cropped to a square, for the jigsaw
-  return new Promise((res, rej) => { const im = new Image(); im.onload = () => { const m = Math.min(im.width, im.height), cv = document.createElement('canvas'); cv.width = cv.height = 480; cv.getContext('2d').drawImage(im, (im.width - m) / 2, (im.height - m) / 2, m, m, 0, 0, 480, 480); res(cv.toDataURL('image/jpeg', 0.85)); }; im.onerror = rej; im.src = src; });
+  return new Promise((res, rej) => { const im = new Image(); im.onload = () => { const m = Math.min(im.width, im.height), cv = document.createElement('canvas'); cv.width = cv.height = 480; const g = cv.getContext('2d'), sky = g.createLinearGradient(0, 0, 0, 480); sky.addColorStop(0, '#bfe6ff'); sky.addColorStop(0.68, '#eaf8ff'); sky.addColorStop(0.7, '#b5e28a'); sky.addColorStop(1, '#7fc458'); g.fillStyle = sky; g.fillRect(0, 0, 480, 480); g.drawImage(im, (im.width - m) / 2, (im.height - m) / 2, m, m, 0, 0, 480, 480); res(cv.toDataURL('image/jpeg', 0.85)); }; im.onerror = rej; im.src = src; });
 }
 async function playJigsaw(c, a) {
   const wide = innerWidth / innerHeight > 1.25, [R, C] = [[2, 2], [2, 3], [3, 3], [4, 4]][clsIdx()];
