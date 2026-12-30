@@ -17,26 +17,26 @@
 .hp-ex .x-hub .x-body{background:#fff}
 .hp-ex .x-ask{margin:0 0 14px;font-size:clamp(17px,2.4vw,24px);font-weight:800;text-align:center}
 .hp-ex .x-cats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(10px,2vw,20px)}
-.hp-ex .x-cat{display:flex;flex-direction:column;align-items:center;justify-content:space-between;gap:6px;padding:12px 6px 10px;border-radius:24px;background:linear-gradient(160deg,color-mix(in srgb,var(--c) 62%,#fff),var(--c));box-shadow:0 6px 0 color-mix(in srgb,var(--c) 70%,#333),0 14px 24px #3a2f7a26;transition:transform .18s,box-shadow .18s;font-weight:800;font-size:clamp(14px,2vw,22px);color:#1d2250}
+.hp-ex .x-cat{display:flex;flex-direction:column;align-items:center;justify-content:space-between;gap:6px;padding:12px 6px 10px;border-radius:24px;background:linear-gradient(160deg,color-mix(in srgb,var(--c) 62%,#fff),var(--c));box-shadow:0 14px 24px #3a2f7a26;transition:transform .18s,box-shadow .18s;font-weight:800;font-size:clamp(14px,2vw,22px);color:#1d2250}
 .hp-ex .x-cat img{width:min(78%,150px);aspect-ratio:1;object-fit:contain;filter:drop-shadow(0 10px 8px #0004);transition:transform .25s}
 .hp-ex .x-cat.wide{grid-column:1/-1;flex-direction:row;justify-content:center;gap:20px}.hp-ex .x-cat.wide img{width:clamp(70px,11vw,120px)}
 
 /* picture cards */
 .hp-ex .x-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(46%,190px),1fr));gap:clamp(10px,1.8vw,20px)}
-.hp-ex .x-card{display:flex;flex-direction:column;gap:4px;background:#fff;border-radius:24px;padding:10px 10px 8px;box-shadow:0 5px 0 #e4e0f6,0 12px 22px #3a2f7a1f;cursor:pointer;transition:transform .18s,box-shadow .18s}
+.hp-ex .x-card{display:flex;flex-direction:column;gap:4px;background:#fff;border-radius:24px;padding:10px 10px 8px;box-shadow:0 12px 22px #3a2f7a1f;cursor:pointer;transition:transform .18s,box-shadow .18s}
 .hp-ex .x-card>.x-art{height:clamp(104px,17vh,170px)}
 .hp-ex .x-name{display:flex;align-items:center;justify-content:center;gap:6px;font-weight:800;font-size:clamp(15px,1.8vw,20px);min-height:32px;text-align:center;line-height:1.15}
 .hp-ex .x-say{flex:none;width:32px;height:32px;border-radius:50%;background:#f0eeff;color:#5b4fd6;display:grid;place-items:center}
 .hp-ex .x-say .x-ic{width:18px;height:18px}
 .hp-ex .x-planets .x-body{background:linear-gradient(180deg,#e9e6fb,#d9d5f5)}
-.hp-ex .x-planets .x-card{background:linear-gradient(160deg,#4a5299,#23275c);color:#fff;box-shadow:0 5px 0 #191c46,0 12px 22px #23275c55}
+.hp-ex .x-planets .x-card{background:linear-gradient(160deg,#4a5299,#23275c);color:#fff;box-shadow:0 12px 22px #23275c55}
 @media (hover:hover){.hp-ex .x-card:hover,.hp-ex .x-cat:hover{transform:translateY(-6px) perspective(600px) rotateX(5deg)}.hp-ex .x-cat:hover img,.hp-ex .x-card:hover .x-art>img,.hp-ex .x-card:hover .x-art>svg{transform:scale(1.1) rotate(-3deg)}}
 .hp-ex .x-card:active,.hp-ex .x-cat:active{transform:scale(.96)}
 
 /* the pictures */
 .hp-ex .x-art{position:relative;display:flex;align-items:center;justify-content:center;min-height:0;width:100%}
 .hp-ex .x-art>img,.hp-ex .x-art>svg{width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 10px 7px #0003);transition:transform .25s}
-.hp-ex .x-flag>img{width:88%;height:auto;aspect-ratio:4/3;border-radius:12px;border:2px solid #fff;box-shadow:0 6px 0 #c9c6dc,0 12px 18px #0003;filter:none}
+.hp-ex .x-flag>img{width:88%;height:auto;aspect-ratio:4/3;border-radius:12px;border:2px solid #fff;box-shadow:0 12px 18px #0003;filter:none}
 .hp-ex .x-photo>img{object-fit:cover;border-radius:16px;filter:none}
 .hp-ex .x-letter>b{font-size:clamp(44px,7vw,68px);font-weight:800;color:#f2609e;text-shadow:0 4px 0 #b9306a,0 8px 10px #0003;line-height:1;margin-right:4px}
 .hp-ex .x-letter>img{width:58%}
@@ -62,19 +62,13 @@
 .hp-ex .x-sheet{flex:1 0 auto;background:#fff;border-radius:30px 30px 0 0;padding:16px max(14px,calc((100% - 900px) / 2)) 110px}
 .hp-ex .x-acts{display:flex;justify-content:center;gap:clamp(14px,5vw,44px)}
 .hp-ex .x-act{display:flex;flex-direction:column;align-items:center;gap:6px;font-weight:800;font-size:15px}
-.hp-ex .x-act i{width:62px;height:62px;border-radius:50%;display:grid;place-items:center;color:#fff;background:var(--a);box-shadow:0 5px 0 color-mix(in srgb,var(--a) 70%,#000),0 10px 16px #0002;transition:transform .12s}
-.hp-ex .x-act:active i{transform:translateY(4px);box-shadow:0 1px 0 color-mix(in srgb,var(--a) 70%,#000)}
+.hp-ex .x-act i{width:62px;height:62px;border-radius:50%;display:grid;place-items:center;color:#fff;background:var(--a);box-shadow:0 10px 16px #0002;transition:transform .12s}
+.hp-ex .x-act:active i{transform:translateY(4px);box-shadow:none}
 .hp-ex .x-act .x-ic{width:30px;height:30px}
 .hp-ex .snd{--a:#ff4f86}.hp-ex .ani{--a:#ff9f1c}.hp-ex .inf{--a:#2f8bff}.hp-ex .arr{--a:#8b6cf6}
 .hp-ex .x-about{margin-top:16px}.hp-ex .x-about h2,.hp-ex .x-rewards h2{margin:0 0 6px;font-size:20px}
 .hp-ex .x-about p{margin:0;font-size:clamp(16px,2vw,21px);line-height:1.45}
 .hp-ex .x-about small{display:block;margin-top:8px;opacity:.55;font-size:12px}
-.hp-ex .x-strip{display:flex;gap:10px;overflow-x:auto;padding:14px 2px 6px;position:relative}
-.hp-ex .x-mini{flex:none;width:66px;height:66px;border-radius:18px;background:#f3f1ff;padding:6px;border:3px solid transparent}
-.hp-ex .x-mini.on{border-color:var(--x);background:#fff}
-.hp-ex .x-mini .x-art{height:100%}
-.hp-ex .x-mini .x-letter>img,.hp-ex .x-mini .x-count,.hp-ex .x-mini .x-blob>img{display:none}
-.hp-ex .x-mini .x-letter>b,.hp-ex .x-mini .x-num>b{font-size:32px;text-shadow:none}
 @keyframes x-bounce{0%,100%{transform:translateY(0) scale(1)}30%{transform:translateY(-34px) scale(1.05,.97)}60%{transform:translateY(0) scale(1.08,.9)}80%{transform:translateY(-12px)}}
 @keyframes x-spin{from{transform:perspective(700px) rotateY(0)}to{transform:perspective(700px) rotateY(360deg)}}
 @keyframes x-wiggle{0%,100%{transform:rotate(0)}20%{transform:rotate(-12deg)}40%{transform:rotate(12deg)}60%{transform:rotate(-8deg)}80%{transform:rotate(8deg)}}
@@ -84,7 +78,7 @@
 .hp-ex .x-bar{position:absolute;left:50%;transform:translateX(-50%);bottom:0;width:min(100%,640px);display:grid;grid-template-columns:repeat(5,1fr);align-items:end;background:#fff;border-radius:26px 26px 0 0;box-shadow:0 -6px 22px #3a2f7a22;padding:8px 8px calc(8px + env(safe-area-inset-bottom))}
 .hp-ex .x-nav{display:flex;flex-direction:column;align-items:center;gap:2px;font-size:12px;font-weight:700;color:#8a8ea8}
 .hp-ex .x-nav.on{color:#2f6bff}
-.hp-ex .x-arbtn{justify-self:center;width:68px;height:68px;margin-top:-30px;border-radius:50%;background:linear-gradient(160deg,#a996ff,#6c55e8);color:#fff;font-size:23px;font-weight:800;box-shadow:0 5px 0 #4a36b8,0 10px 18px #4a36b855;border:4px solid #fff}
+.hp-ex .x-arbtn{justify-self:center;width:68px;height:68px;margin-top:-30px;border-radius:50%;background:linear-gradient(160deg,#a996ff,#6c55e8);color:#fff;font-size:23px;font-weight:800;box-shadow:0 10px 18px #4a36b855;border:4px solid #fff}
 @media (min-width:900px){.hp-ex .x-bar{bottom:10px;border-radius:30px}}
 
 /* AR camera view */
@@ -111,7 +105,7 @@
 
 /* rewards */
 .hp-ex .x-rws{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,320px),1fr));gap:12px}
-.hp-ex .x-rw{display:grid;grid-template-columns:52px minmax(0,1fr) auto 34px;align-items:center;gap:10px;background:#fff;border-radius:20px;padding:10px 14px;box-shadow:0 4px 0 #e4e0f6;text-align:left}
+.hp-ex .x-rw{display:grid;grid-template-columns:52px minmax(0,1fr) auto 34px;align-items:center;gap:10px;background:#fff;border-radius:20px;padding:10px 14px;box-shadow:none;text-align:left}
 .hp-ex .x-rw img{width:52px;height:52px;object-fit:contain}.hp-ex .x-rw img.cup{width:34px;height:34px}
 .hp-ex .x-rw b{display:block;font-size:17px}.hp-ex .x-rw em{display:block;height:9px;border-radius:9px;background:#eceaf6;overflow:hidden;margin-top:4px}
 .hp-ex .x-rw em i{display:block;height:100%;background:var(--c)}
@@ -141,3 +135,34 @@
 
 /* the bottom bar is for phones; on a computer or tablet the back arrow is the way out */
 @media (min-width:700px) and (min-height:521px){.hp-ex .x-bar{display:none}.hp-ex .x-body,.hp-ex .x-sheet{padding-bottom:24px}.hp-ex .x-detail .x-body{padding-bottom:0}}
+
+/* the start screen of a card: picture on the left, words and Let's Play on the right, like the games */
+.hp-ex .x-intro .x-body{display:flex;background:linear-gradient(180deg,#fff8e6,#ffeccb)}
+.hp-ex .x-start{margin:auto;width:100%;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));align-items:center;gap:clamp(14px,3vw,40px);text-align:center}
+.hp-ex .x-start-art{height:clamp(230px,52vh,420px);border-radius:34px;background:radial-gradient(circle at 50% 35%,#fff,var(--c));padding:18px;display:flex}
+.hp-ex .x-start-art>.x-art{height:100%}
+.hp-ex .x-start-art .x-letter>b,.hp-ex .x-start-art .x-num>b{font-size:clamp(90px,18vh,160px)}
+.hp-ex .x-start-art .x-num .x-count{grid-template-columns:repeat(var(--n),minmax(0,44px))}
+.hp-ex .x-start-sub{margin:0 0 14px;font-size:clamp(20px,3vw,34px);font-weight:800;color:#2d3b6b}
+.hp-ex .x-stars{display:flex;justify-content:center;gap:10px;margin-bottom:14px;color:#c9bfa6}.hp-ex .x-stars .x-ic{width:44px;height:44px}
+.hp-ex .x-stars .on{color:#f5a623}.hp-ex .x-stars .on svg{fill:#ffd21f}
+.hp-ex .x-go{font-size:clamp(22px,3vw,34px);font-weight:800;color:#fff;background:linear-gradient(180deg,#6fdc7f,#2fb457);border-radius:99px;padding:14px 46px;box-shadow:0 12px 20px #0002}
+.hp-ex .x-go:active{transform:translateY(4px);box-shadow:none}
+
+/* every flat picture turns gently, so all cards feel 3D */
+@keyframes x-sway{0%,100%{transform:perspective(500px) rotateY(-22deg) translateY(0)}50%{transform:perspective(500px) rotateY(22deg) translateY(-4px)}}
+.hp-ex .x-card>.x-art:not(.x-live),.hp-ex .x-start-art>.x-art:not(.x-live){animation:x-sway 4.5s ease-in-out infinite}
+.tile .tile-art.icon3d,.a-intro-3d img{animation:x-sway 4.5s ease-in-out infinite}
+.a-intro-l.a-intro-3d{background:radial-gradient(circle at 50% 35%,#fff,var(--c))}
+.a-intro-l.a-intro-3d img{object-fit:contain!important;padding:24px;box-sizing:border-box;filter:drop-shadow(0 18px 12px #0004)}
+.a-art.a-3di img{width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 4px 3px #0003)}
+.a-shape svg{filter:drop-shadow(0 6px 3px #0004)}
+@media (prefers-reduced-motion:reduce){.x-card>.x-art,.x-start-art>.x-art,.tile .tile-art.icon3d,.a-intro-3d img{animation:none!important}}
+
+/* the game start picture fits its box, whatever the window size */
+.hp-act .a-intro-l.a-intro-3d{position:relative;padding:0;min-height:min(34vh,300px)}
+.hp-act .a-intro-l.a-intro-3d img{position:absolute;inset:0;width:100%!important;height:100%!important;max-height:none;padding:28px}
+/* one picture as an answer is big enough to see; a group to count stays small enough to fit */
+.hp-act .a-opt .a-things>.a-art:only-child{width:clamp(56px,13vh,104px);height:clamp(56px,13vh,104px)}
+.hp-act .a-show .a-things .a-art{width:min(9vw,10vh);height:min(9vw,10vh)}
+.hp-act .a-show>.a-things>.a-art:only-child{width:min(32vw,24vh);height:min(32vw,24vh)}

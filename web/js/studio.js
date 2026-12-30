@@ -610,7 +610,7 @@ export function openStudio(root, { book, src, startPage = 0, progress, cat = '',
 
   /* ---------- tracing / writing pages: progress = how much of the printed guide really has the child's ink on it ---------- */
   let guide = null, traceSt = null;
-  const TS = 4, ZONE_NEED = 0.7, ZONE_ALL = 0.88, BOX_NEED = 0.7, TR = 3;   // grid cell (canvas px); share of the guide that must be inked; how far (cells) ink may sit from the guide
+  const TS = 4, ZONE_NEED = 0.98, ZONE_ALL = 0.99, BOX_NEED = 0.98, TR = 3;   // grid cell (canvas px); share of the guide that must be inked; how far (cells) ink may sit from the guide
   function buildGuide() {
     const gw = Math.ceil(cw / TS), gh = Math.ceil(ch / TS), N = gw * gh, dark = new Uint8Array(N), grey = new Uint8Array(N);
     for (let y = 0; y < ch; y++) { const row = y * cw, gy = ((y / TS) | 0) * gw; for (let x = 0; x < cw; x++) { const l = baseLum[row + x]; if (l < 215) { const k = gy + ((x / TS) | 0); grey[k] = 1; if (l < 150) dark[k] = 1; } } }
@@ -673,7 +673,7 @@ export function openStudio(root, { book, src, startPage = 0, progress, cat = '',
     }
     let zc = 0; if (guide.zn >= 40) for (let i = 0; i < N; i++) if (guide.zone[i] && near[i]) zc++;
     const boxes = guide.boxes.map((b) => {
-      if (b.gc >= 10) { const nr = b.huge && near5 ? near5 : near; let c = 0; for (const k of b.cells) if (nr[k]) c++; const cov = c / b.gc, p = Math.min(1, cov / (b.huge ? ZONE_NEED * 0.8 : BOX_NEED)); return { cov, p: p >= 1 ? 1 : Math.min(0.95, p), done: p >= 1 }; }
+      if (b.gc >= 10) { const nr = b.huge && near5 ? near5 : near; let c = 0; for (const k of b.cells) if (nr[k]) c++; const cov = c / b.gc, p = Math.min(1, cov / (b.huge ? ZONE_NEED : BOX_NEED)); return { cov, p: p >= 1 ? 1 : Math.min(0.95, p), done: p >= 1 }; }
       let n = 0, mx0 = 1e9, my0 = 1e9, mx1 = -1, my1 = -1;   // a blank box: a real letter-sized piece of writing, not a straight line across it
       for (let y = Math.max(0, b.y0); y < Math.min(gh, b.y1); y++) for (let x = Math.max(0, b.x0); x < Math.min(gw, b.x1); x++) if (ink[y * gw + x]) { n++; if (x < mx0) mx0 = x; if (x > mx1) mx1 = x; if (y < my0) my0 = y; if (y > my1) my1 = y; }
       const bw = Math.max(1, b.x1 - b.x0), bh = Math.max(1, b.y1 - b.y0), p = n ? Math.min(1, n / (0.04 * bw * bh), (mx1 - mx0 + 1) / (0.3 * bw), (my1 - my0 + 1) / (0.3 * bh)) : 0;
@@ -792,7 +792,7 @@ export function openStudio(root, { book, src, startPage = 0, progress, cat = '',
     wordBtn.style.display = pageWord ? '' : 'none';
     if (pageWord) wordBtn.textContent = `${letterOf(pageWord) ? letterOf(pageWord) + ' · ' : ''}${wordOf(pageWord)}`;
     doneBtn.style.display = manual() ? '' : 'none';
-    doneBtn.classList.toggle('ready', manual() && ratio() >= 0.85);
+    doneBtn.classList.toggle('ready', manual() && ratio() >= (measured() ? 1 : 0.85));
     const n = need(), hv = Math.floor(have());
     hudCount.textContent = lesson ? `★ ${Math.min(lesson.i, lesson.steps.length)} / ${lesson.steps.length}` : info.mode === 'trace' || info.mode === 'free' || info.mode === 'read' ? '' : labelsReady || info.mode !== 'hunt' ? `★ ${Math.min(hv, n)} / ${n}` : '…';
     starFill.style.width = Math.round(ratio() * 100) + '%';
@@ -803,13 +803,13 @@ export function openStudio(root, { book, src, startPage = 0, progress, cat = '',
     if (info.mode === 'color' && !completed && rawRatio() >= 1 && !canFinish()) { const w = Math.max(300, 4200 - (performance.now() - pageT0)), lt0 = loadToken; setTimeout(() => { if (lt0 === loadToken && !completed) afterAction(); }, w); return; }
     if (info.mode === 'color' && !completed && rawRatio() >= 1 && canFinish()) { completed = true; updateHud(); await sleep(900); finishPage(); return; }
     if (traceMeasured() && !completed && traceComplete() && canFinish()) { finishTraceNow(); return; }   // the guide is really covered: the popup comes, even in the middle of a lesson
-    if (manual()) { if (!nudged && ratio() >= 0.85 && info.mode !== 'color') { nudged = true; chip('✅ ' + (qlang() === 'ta' ? 'முடிந்ததும் ✅ தொடு!' : 'Tap ✅ when you are finished!')); tell('traceDone'); } return; }
+    if (manual()) { if (!nudged && ratio() >= (measured() ? 1 : 0.85) && info.mode !== 'color') { nudged = true; chip('✅ ' + (qlang() === 'ta' ? 'முடிந்ததும் ✅ தொடு!' : 'Tap ✅ when you are finished!')); tell('traceDone'); } return; }
     if (!completed && ratio() >= 1 && (!manual() || canFinish())) { completed = true; await sleep(450); finishPage(); }
   }
   async function onDone() {
     if (completed) return;
     if (!lesson && claudeBase() !== null && moreCount < 2) { const r = await claudeCheck(true); if (r === 'done') return; if (r === 'more') { moreCount++; return; } }
-    if (ratio() < (measured() ? 0.85 : 0.5)) { sfx.oops(); chip('🖍️ ' + (qlang() === 'ta' ? 'இன்னும் கொஞ்சம் வண்ணம் தீட்டு!' : 'A little more first!'), false); speakSeq([{ text: QUEST.keep[qlang()], lang: qlang() }]); return; }
+    if (ratio() < (measured() ? 1 : info.mode === 'trace' ? 0.85 : 0.5)) { sfx.oops(); chip('🖍️ ' + (qlang() === 'ta' ? 'இன்னும் கொஞ்சம் வண்ணம் தீட்டு!' : 'A little more first!'), false); speakSeq([{ text: QUEST.keep[qlang()], lang: qlang() }]); return; }
     completed = true; finishPage();
   }
   async function finishPage() {
@@ -1174,6 +1174,9 @@ export function openStudio(root, { book, src, startPage = 0, progress, cat = '',
   async function runStep() {
     if (!lesson || completed) return;
     const st = lesson.steps[lesson.i], ta = qlang() === 'ta';
+    if (!st && (measuredRatio() ?? 1) < 1) {   // the steps are over but the page is not: keep it open until all of it is done
+      lesson = null; lessonBar.replaceChildren(); setGuide(null); stepText = ta ? 'முழுவதும் செய்து முடி!' : 'Now finish all of it!'; updateHud(); return;
+    }
     if (!st) { completed = true; interacted = true; lessonBar.replaceChildren(); lesson.done = true; updateHud(); await sleep(300); finishPage(); return; }
     lessonBar.replaceChildren(); updateHud(); setGuide(null);
     if (st.type === 'tap') setTool('hear', true); else if (tool === 'hear') setTool(info.mode === 'trace' ? 'draw' : 'fill', true);
@@ -1229,7 +1232,7 @@ export function openStudio(root, { book, src, startPage = 0, progress, cat = '',
       if (step) { const sy = r.say && String(r.say[lang] || r.say.en || '').trim(); if (sy) speakSeq([{ text: sy, lang }], lang, true); return r.done ? 'done' : 'more'; }
       if (typeof r.progress === 'number') { claudeProg = Math.max(0, Math.min(r.done ? 1 : 0.95, r.progress / 100)); updateHud(); }   // the yellow bar now shows what Claude saw, not how much ink there is
       const say = r.say && String(r.say[lang] || r.say.en || '').trim();
-      if (r.done && ((!canFinish() && !manual) || (!step && measured() && rawRatio() < 0.9) || (!step && !measured() && (info.mode === 'trace' ? goodInk < cw * 2 : info.mode === 'free' && inkLen < cw * 3)))) r.done = false;   // Claude's 'done' never beats the page: measurable pages need the real coverage, the rest need real writing   // Claude cannot end a colouring page before the letter / picture is really filled   // too early: never finish a page the child has barely touched
+      if (r.done && ((!canFinish() && !manual) || (!step && measured() && rawRatio() < 1) || (!step && !measured() && (info.mode === 'trace' ? goodInk < cw * 2 : info.mode === 'free' && inkLen < cw * 3)))) r.done = false;   // Claude's 'done' never beats the page: measurable pages need the real coverage, the rest need real writing   // Claude cannot end a colouring page before the letter / picture is really filled   // too early: never finish a page the child has barely touched
       if (r.done) { completed = true; claudeProg = 1; updateHud(); await sleep(900); if (say) { stepText = say; updateHud(); await speakSeq([{ text: say, lang }], lang, true); } if (lt === loadToken) finishPage(); return 'done'; }
       if (say && (manual || (!ptr && performance.now() - lastCoach > 2500))) { stepText = say; updateHud(); speakSeq([{ text: say, lang }], lang, true); }
       return 'more';

@@ -6,6 +6,7 @@ import { icon } from './icons.js';
 import { piece, avatar, pieceURL } from './art.js';
 import { sfx, confetti, chip } from './fx.js';
 import { ENGINES, rot } from './games2.js';
+import { actIcon, THING3D } from './icons3d.js';
 import { speak, speakSeq, stopSpeaking, setStoryVoice, setStoryRate, preloadSpeech } from './voice.js';
 
 let DATA = null;
@@ -70,6 +71,7 @@ const PHMAP = { duck: 'duck', elephant: 'elephant', lion: 'lion', rabbit: 'rabbi
 function artNode(name) {
   if (PHMAP[name] && DATA.pools.animalPhotos) name = 'ph:' + PHMAP[name];
   if (name && name.startsWith('ph:')) { const x = DATA.pools.animalPhotos.find((q) => q.k === name.slice(3)); const d = document.createElement('span'); d.className = 'a-art a-ph'; d.innerHTML = `<img src="${x.img}" alt="">`; return d; }
+  if (THING3D.has(name)) { const d = document.createElement('span'); d.className = 'a-art a-3di'; d.innerHTML = `<img src="art/3di/${name}.png" alt="" draggable="false">`; return d; }
   const th = DATA.pools.things && DATA.pools.things[name];
   if (th) { const d = document.createElement('span'); d.className = 'a-art'; d.innerHTML = '<svg viewBox="0 0 100 100">' + th.svg + '</svg>'; return d; }
   const pt = DATA.pools.paintThings && DATA.pools.paintThings[name];
@@ -347,7 +349,7 @@ async function intro(c, a) {   // title, how to play, which class — then Start
   const clsBtns = DATA.classes.map((x) => h('button', { class: 'a-cls' + (x.id === cls() ? ' on' : ''), onclick: () => { settings.cls = x.id; saveSettings(); sfx.pop(); intro(c, a); } }, L(x)));
   root.replaceChildren(h('div', { class: 'a-page' }, topBar(L(a.title), close),
     h('div', { class: 'a-intro', style: `--c:${c.color}` },
-      h('div', { class: 'a-intro-l' }, h('img', { src: `art/c_${a.shelf}.jpg`, alt: '' })),
+      h('div', { class: 'a-intro-l a-intro-3d' }, h('img', { src: actIcon(a), alt: '' })),
       h('div', { class: 'a-intro-r' }, h('p', { class: 'a-sub' }, L(a.inst)),
         a.engine === 'story' ? '' : h('div', { class: 'a-clsrow' }, h('span', {}, t('cls')), ...clsBtns),
         h('div', { class: 'a-act-s' }, [1, 2, 3].map((i) => h('span', { class: 'a-star big' + (i <= p.best ? ' on' : '') }, icon('star')))),

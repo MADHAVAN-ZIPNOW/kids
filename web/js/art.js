@@ -31,7 +31,10 @@ let PHOTO = '';
 export const setPhoto = (u) => { PHOTO = u || ''; };
 export const hasPhoto = () => !!PHOTO;
 export const avatarKey = (v) => (v === 'photo' && PHOTO ? 'photo' : AV[v] ? v : LEGACY[v] || 'bunny');
+const img3d = (src) => `<img src="art/3di/${src}.png" alt="" draggable="false">`;
+const FACE3D = new Set(['bunny', 'bear', 'cat', 'dog', 'chick', 'panda', 'unicorn', 'owl', 'elephant', 'monkey', 'penguin', 'dino']), KID3D = new Set(['girl', 'boy']), PIECE3D = new Set(['flower', 'star', 'cloud', 'fish', 'bubble', 'planet', 'rocket', 'bone', 'lantern', 'balloon', 'leaf', 'heart', 'map', 'paw', 'robot', 'pagoda', 'sun']);
 export function avatar(v, cls = '') { const d = document.createElement('span'); d.className = 'avt ' + cls;
+  if (avatarKey(v) !== 'photo' && FACE3D.has(avatarKey(v))) { d.innerHTML = img3d('av-' + avatarKey(v)); return d; }
   if (avatarKey(v) === 'photo') { d.innerHTML = `<img class="av-photo" alt="" src="${PHOTO}">`; return d; } d.innerHTML = `<svg viewBox="0 0 100 100">${AV[avatarKey(v)]}</svg>`; return d; }
 
 // small pictures used for theme thumbnails and floating background pieces
@@ -64,7 +67,7 @@ export const THEME_ART = {
   sea: ['fish', 'bubble', 'star', 'heart', 'cloud', 'leaf'],
 };
 export const pieceURL = (k) => 'data:image/svg+xml;utf8,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">${PC[k] || PC.star}</svg>`);
-export function piece(k, cls = '') { const d = document.createElement('span'); d.className = 'pcs ' + cls; d.innerHTML = `<svg viewBox="0 0 100 100">${PC[k] || PC.star}</svg>`; return d; }
+export function piece(k, cls = '') { const d = document.createElement('span'); d.className = 'pcs ' + cls; if (PIECE3D.has(k)) { d.innerHTML = img3d('pc-' + k); return d; } d.innerHTML = `<svg viewBox="0 0 100 100">${PC[k] || PC.star}</svg>`; return d; }
 
 const brows = (y, c) => `<path d="M33 ${y}q6-5 12-1M55 ${y - 1}q6-4 12 1" fill="none" stroke="${c}" stroke-width="3" stroke-linecap="round"/>`;
 const eyes2 = (y = 54) => `<ellipse cx="38" cy="${y}" rx="6.5" ry="7.5" fill="#fff"/><ellipse cx="62" cy="${y}" rx="6.5" ry="7.5" fill="#fff"/><circle cx="39" cy="${y + 1}" r="5" fill="#3b2314"/><circle cx="61" cy="${y + 1}" r="5" fill="#3b2314"/><circle cx="40.8" cy="${y - 1}" r="1.8" fill="#fff"/><circle cx="62.8" cy="${y - 1}" r="1.8" fill="#fff"/>`;
@@ -73,4 +76,4 @@ const KID = {
   girl: `<path d="M16 100q2-24 34-24t34 24z" fill="#f472b6"/><path d="M42 78q8 8 16 0" fill="#fbd1ac"/><circle cx="14" cy="42" r="13" fill="#5b3a29"/><circle cx="86" cy="42" r="13" fill="#5b3a29"/><path d="M5 26l14 5-5 12zM95 26l-14 5 5 12z" fill="#ec4899"/><circle cx="12" cy="30" r="4" fill="#be185d"/><circle cx="88" cy="30" r="4" fill="#be185d"/><circle cx="20" cy="58" r="6" fill="#f6c6a0"/><circle cx="80" cy="58" r="6" fill="#f6c6a0"/><ellipse cx="50" cy="54" rx="30" ry="33" fill="#fbd8b5"/><path d="M19 52q-2-38 31-38t31 38q-4-18-14-22-8 8-30 8-12 0-18 14z" fill="#5b3a29"/><path d="M32 22q10-6 22-4" stroke="#8a5a3c" stroke-width="3" fill="none" stroke-linecap="round"/>${brows(41, '#5b3a29')}${eyes2(54)}<path d="M31 48l-4-3M69 48l4-3" stroke="#3b2314" stroke-width="2.4" stroke-linecap="round"/><circle cx="29" cy="66" r="6" fill="#ff9db4" opacity=".75"/><circle cx="71" cy="66" r="6" fill="#ff9db4" opacity=".75"/><ellipse cx="50" cy="63" rx="2.6" ry="2" fill="#e8a37c"/>${grin(68)}`,
   boy: `<path d="M16 100q2-24 34-24t34 24z" fill="#3b82f6"/><path d="M40 78l10 10 10-10" fill="#fbd8b5" stroke="#1d4ed8" stroke-width="3" stroke-linejoin="round"/><circle cx="20" cy="58" r="6" fill="#f6c6a0"/><circle cx="80" cy="58" r="6" fill="#f6c6a0"/><ellipse cx="50" cy="54" rx="30" ry="33" fill="#fbd8b5"/><path d="M19 50q-4-38 31-38 20 0 28 16 6 8 3 22-6-18-18-20-14 4-26 0-12 2-18 20z" fill="#3a2418"/><path d="M40 14q8-10 22-6-6 4-8 8z" fill="#3a2418"/>${brows(42, '#3a2418')}${eyes2(55)}<circle cx="29" cy="66" r="6" fill="#ff9db4" opacity=".7"/><circle cx="71" cy="66" r="6" fill="#ff9db4" opacity=".7"/><ellipse cx="50" cy="63" rx="2.6" ry="2" fill="#e8a37c"/>${grin(68)}`,
 };
-export function kid(k, cls = '') { const d = document.createElement('span'); d.className = 'avt ' + cls; d.innerHTML = `<svg viewBox="0 0 100 100">${KID[k]}</svg>`; return d; }
+export function kid(k, cls = '') { const d = document.createElement('span'); d.className = 'avt ' + cls; if (KID3D.has(k)) { d.innerHTML = img3d('kid-' + k); return d; } d.innerHTML = `<svg viewBox="0 0 100 100">${KID[k]}</svg>`; return d; }

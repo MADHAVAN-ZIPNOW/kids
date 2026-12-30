@@ -1,0 +1,8 @@
+// icons3d.js — which 3D picture stands for an activity, or for a drawn thing inside the games
+// a 3D-style picture for every built-in activity tile
+const ACT_ICON = { letterMatch: 'abc', missingLetter: 'puzzle', tamilLetters: 'book', count: 'abacus', pattern: 'balloon', memory: 'brain', animalPhoto: 'paw', threeD: 'globe', match: 'link', pictureId: 'magnifier', shapeName: 'gem', colourName: 'palette', maze: 'rabbit', jigsaw: 'puzzle', dots: 'pencil', add: 'plus', sub: 'minus', compare: 'scale', neighbours: 'numbers', multiply: 'multiply', bonds: 'star', clock: 'clock', oddOne: 'compass', biggest: 'elephant', picLetter: 'crayon', popLetter: 'balloon', buildWord: 'abc', numTrain: 'numbers', giveN: 'cherries', simon: 'rainbow', shadow: 'magnifier', shapeHunt: 'telescope', mixColours: 'palette', sketch: 'crayon', traceIt: 'pencil' };
+const STORY_ICON = { crow: 'crow', lion: 'lion', hare: 'turtle', duck: 'duck', fox: 'fox' };
+// the sorting games share one engine, so they are told apart by their id
+const SORT_ICON = { 'vowel-sort': 'book', 'odd-even': 'multiply', 'shape-sort': 'gem', 'colour-sort': 'palette', 'group-sort': 'apple' };
+export const actIcon = (a) => `art/3di/${a.engine === 'story' ? STORY_ICON[a.id.split('-')[1]] || 'book' : SORT_ICON[a.id] || ACT_ICON[a.gen || a.engine] || 'star'}.png`;
+export const THING3D = new Set(['flower', 'balloon', 'butterfly', 'snail', 'bird', 'apple', 'banana', 'mango', 'orange', 'carrot', 'ball', 'cat', 'dog', 'sun', 'mouse', 'kite', 'star', 'moon', 'book', 'flag', 'car', 'bus', 'tree', 'house', 'gift', 'window', 'pizza', 'tent', 'pot', 'pebbles', 'door', 'egg', 'nut', 'heart', 'stopsign', 'bucket', 'rainbow']);

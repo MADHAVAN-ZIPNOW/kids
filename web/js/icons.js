@@ -37,7 +37,10 @@ Object.assign(S, {
   sparkle: V('<path d="M50 8l9 28 28 9-28 9-9 28-9-28-28-9 28-9z" fill="#fde047" stroke="#f59e0b" stroke-width="5" stroke-linejoin="round"/>'),
   spin: V('<circle cx="50" cy="50" r="34" fill="none" stroke="#a78bfa" stroke-width="12" stroke-dasharray="40 30" stroke-linecap="round"/>'),
 });
+// these have a 3D picture; the rest (arrows, close, plus, tick) stay as drawn line shapes
+const ICON3D = new Set(['mic', 'speaker', 'star', 'gear', 'home', 'cup', 'learn', 'pencil', 'crayon', 'palette', 'magnify', 'bulb', 'puzzle', 'game', 'ear', 'rainbow', 'owl', 'sparkle']);
 export function icon(name, cls = '') {
+  if (ICON3D.has(name)) { const i = document.createElement('span'); i.className = 'ico ' + cls; i.innerHTML = `<img src="art/3di/ui-${name}.png" alt="" draggable="false">`; return i; }
   const d = document.createElement('span');
   d.className = 'ico ' + cls; d.innerHTML = S[name] || '';
   return d;

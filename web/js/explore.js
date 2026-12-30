@@ -51,12 +51,15 @@ function art(x) {
   if (x.letter) return h('span', { class: 'x-art x-letter' }, h('b', {}, x.letter), h('img', { src: x.img, alt: '', loading: 'lazy' }));
   return h('span', { class: 'x-art' + (x.photo ? ' x-photo' : x.img.endsWith('.svg') ? ' x-flag' : '') }, h('img', { src: x.img, alt: '', loading: 'lazy' }));
 }
+// the flat picture stands in while a model loads (colours and shapes are tiny, so they need none)
+const poster = (x) => (x.img && !x.hex ? { poster: x.img } : {});
+const spin = (x) => (x.shape ? {} : { 'auto-rotate': '', 'auto-rotate-delay': '0', 'rotation-per-second': '24deg' });
 // a card with a model shows the model itself, turning; the flat picture stands in while it loads
 function cardArt(x) {
   if (!x.model) return art(x);
-  const mv = viewer(x, { autoplay: '', 'auto-rotate': '', 'auto-rotate-delay': '0', 'rotation-per-second': '24deg', poster: x.img, loading: 'lazy' });
+  const mv = viewer(x, { autoplay: '', loading: 'lazy', ...spin(x), ...poster(x) });
   mv.removeAttribute('camera-controls'); mv.removeAttribute('ar');
-  return h('span', { class: 'x-art x-live' }, mv);
+  return h('span', { class: 'x-art' + (x.shape ? '' : ' x-live') }, mv);
 }
 const soundLine = (x) => (x.letter ? `${x.letter}. ${x.letter} for ${x.en}.` : x.say ? `${nm(x)}. ${x.say[ta() ? 1 : 0]}` : nm(x));
 const say = (text) => { if (settings.sound) speak(text, ta() ? 'ta' : 'en'); };
@@ -98,13 +101,26 @@ function hub() {
 /* ---------- 2. picture cards of one category ---------- */
 function list(c) {
   const all = () => speakSeq([{ text: nm(c) }, ...c.items.slice(0, 12).map((x) => ({ text: soundLine(x), keep: true }))], ta() ? 'ta' : 'en');
-  const card = (x) => h('div', { class: 'x-card', role: 'button', onclick: () => { sfx.pop(); detail(c, x); } }, cardArt(x),
+  const card = (x) => h('div', { class: 'x-card', role: 'button', onclick: () => { sfx.pop(); intro(c, x); } }, cardArt(x),
     h('div', { class: 'x-name' }, h('span', {}, nm(x)), h('button', { class: 'x-say', title: tr('Sound', 'ஒலி'), onclick: (e) => { e.stopPropagation(); say(soundLine(x)); } }, ic('sound'))));
   frame({ cls: 'x-list x-' + c.id, color: c.head, tab: 'compass', title: nm(c), back: hub, right: h('button', { class: 'x-hb', title: tr('Hear all', 'கேள்'), onclick: all }, ic('sound')),
     body: h('main', { class: 'x-body' }, h('div', { class: 'x-grid' }, c.items.map(card))) });
 }
 
-/* ---------- 3. one thing up close ---------- */
+/* ---------- 3. the start screen of one card, like the start screen of a game ---------- */
+function intro(c, x) {
+  const id = idOf(c, x), lit = read('hp.x.seen').includes(id) ? (read('hp.x.fav').includes(id) ? 3 : 1) : 0;
+  const ask = tr(`Meet ${x.en}. Look at it in 3D and hear about it.`, `${x.ta} — 3D-இல் பார்த்து, அதைப் பற்றிக் கேள்.`);
+  frame({ cls: 'x-intro', color: c.head, tab: 'compass', title: nm(x), back: () => list(c),
+    body: h('main', { class: 'x-body' }, h('div', { class: 'x-start' },
+      h('div', { class: 'x-start-art', style: `--c:${c.card}` }, cardArt(x)),
+      h('div', { class: 'x-start-r' }, h('p', { class: 'x-start-sub' }, ask),
+        h('div', { class: 'x-stars' }, [1, 2, 3].map((i) => h('span', { class: i <= lit ? 'on' : '' }, ic('star')))),
+        h('button', { class: 'x-go', onclick: () => { sfx.pop(); detail(c, x); } }, tr("Let's Play!", 'விளையாடுவோம்!'))))) });
+  say(nm(x));
+}
+
+/* ---------- 4. one thing up close ---------- */
 function detail(c, x) {
   const id = idOf(c, x);
   trail = [id, ...trail.filter((y) => y !== id)].slice(0, 30);
@@ -115,7 +131,7 @@ function detail(c, x) {
     write('hp.x.fav', has ? fav.filter((y) => y !== id) : [...fav, id]); star.classList.toggle('on', !has); sfx.ding();
     if (!has) confetti(50);
   } }, ic('star'));
-  const stage = h('div', { class: 'x-stage' }, x.model ? viewer(x, { autoplay: '', 'auto-rotate': '', poster: x.img }) : art(x));
+  const stage = h('div', { class: 'x-stage' }, x.model ? viewer(x, { autoplay: '', ...spin(x), ...poster(x) }) : art(x));
   let step = -1;
   const animate = () => {
     sfx.pop();
@@ -129,18 +145,15 @@ function detail(c, x) {
   };
   const about = h('section', { class: 'x-about' }, h('h2', {}, tr('About ' + x.en, x.ta + ' பற்றி')), h('p', {}, ta() ? x.ft : x.fe), x.credit ? h('small', {}, (x.model ? '3D model: ' : 'Photo: ') + x.credit) : '');
   const act = (cls, icon, label, fn) => h('button', { class: 'x-act ' + cls, onclick: fn }, h('i', {}, ic(icon)), h('span', {}, label));
-  frame({ cls: 'x-detail', color: c.head, tab: 'compass', title: nm(x), back: () => list(c), right: star,
+  frame({ cls: 'x-detail', color: c.head, tab: 'compass', title: nm(x), back: () => intro(c, x), right: star,
     body: h('main', { class: 'x-body' }, stage, h('div', { class: 'x-sheet' },
       h('div', { class: 'x-acts' },
         act('snd', 'sound', tr('Sound', 'ஒலி'), () => { sfx.pop(); say(soundLine(x)); }),
         act('ani', 'play', tr('Animation', 'அசைவு'), animate),
         act('inf', 'info', tr('Info', 'தகவல்'), () => { sfx.pop(); about.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); say(ta() ? x.ft : x.fe); }),
         act('arr', 'cube', 'AR', () => { sfx.pop(); arView(c, x, () => detail(c, x)); })),
-      about,
-      h('div', { class: 'x-strip' }, c.items.map((y) => h('button', { class: 'x-mini' + (y === x ? ' on' : ''), title: nm(y), onclick: () => { sfx.pop(); detail(c, y); } }, art(y)))))) });
+      about)) });
   stage.addEventListener('click', () => { if (!x.model) say(soundLine(x)); });
-  const on = root.querySelector('.x-mini.on');
-  if (on) requestAnimationFrame(() => { on.parentElement.scrollLeft = on.offsetLeft - on.parentElement.clientWidth / 2 + on.clientWidth / 2; });
   say(nm(x));
 }
 
@@ -240,7 +253,7 @@ function rewards() {
   const row = (c) => { const n = c.items.filter((x) => seen.includes(idOf(c, x))).length; return h('button', { class: 'x-rw', style: `--c:${c.head}`, onclick: () => { sfx.pop(); list(c); } }, h('img', { src: c.icon, alt: '' }), h('span', {}, h('b', {}, nm(c)), h('em', {}, h('i', { style: `width:${(n / c.items.length) * 100}%` }))), h('small', {}, `${n} / ${c.items.length}`), n === c.items.length ? h('img', { class: 'cup', src: 'art/3di/trophy.png', alt: '' }) : h('span')); };
   frame({ cls: 'x-rewards', color: '#f5a623', tab: 'cup', title: tr('Rewards', 'பரிசுகள்'), back: hub,
     body: h('main', { class: 'x-body' },
-      fav.length ? [h('h2', {}, tr('My favourites', 'எனக்குப் பிடித்தவை')), h('div', { class: 'x-grid' }, fav.map(([c, x]) => h('div', { class: 'x-card', role: 'button', onclick: () => { sfx.pop(); detail(c, x); } }, art(x), h('div', { class: 'x-name' }, h('span', {}, nm(x))))))] : h('p', { class: 'x-ask' }, tr('Tap the star on anything you love!', 'பிடித்தவற்றில் நட்சத்திரத்தைத் தொடு!')),
+      fav.length ? [h('h2', {}, tr('My favourites', 'எனக்குப் பிடித்தவை')), h('div', { class: 'x-grid' }, fav.map(([c, x]) => h('div', { class: 'x-card', role: 'button', onclick: () => { sfx.pop(); intro(c, x); } }, art(x), h('div', { class: 'x-name' }, h('span', {}, nm(x))))))] : h('p', { class: 'x-ask' }, tr('Tap the star on anything you love!', 'பிடித்தவற்றில் நட்சத்திரத்தைத் தொடு!')),
       h('h2', {}, tr('Discovered', 'கண்டுபிடித்தவை')), h('div', { class: 'x-rws' }, EXPLORE.map(row))) });
 }
 

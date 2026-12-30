@@ -8,6 +8,7 @@ import { openSource } from './source.js';
 import { openStudio } from './studio.js';
 import { shelfActivities, openActivity } from './activities.js';
 import { openExplore, exploreCategory } from './explore.js';
+import { actIcon } from './icons3d.js';
 import { icon } from './icons.js';
 import { setPhoto, hasPhoto, avatar, kid, piece, AVATAR_KEYS, avatarKey, THEME_ART } from './art.js';
 
@@ -129,17 +130,14 @@ const HERO_DECO = `<svg viewBox="0 0 1000 240" preserveAspectRatio="xMidYMid sli
 const CATS = [['alphabet', 'Alphabet', 'எழுத்துகள்', '#fddb7a'], ['numbers', 'Numbers', 'எண்கள்', '#a0ddef'], ['colors', 'Colors', 'நிறங்கள்', '#fcb3cb'], ['shapes', 'Shapes', 'வடிவங்கள்', '#addca9'],
   ['stories', 'Stories', 'கதைகள்', '#dfbce4'], ['rhymes', 'Rhymes', 'பாடல்கள்', '#aee3d5'], ['games', 'Games', 'விளையாட்டு', '#fdbd86'], ['drawing', 'Drawing', 'வரைதல்', '#e9abd8']];
 const CAT = Object.fromEntries(CATS.map((c) => [c[0], c]));
+// the three 3D pictures on each home card: the middle one is the big one
+const HOME3D = { alphabet: ['ball', 'abc', 'apple'], numbers: ['duck', 'numbers', 'star'], colors: ['palette', 'rainbow', 'balloon'], shapes: ['star', 'gem', 'heart'],
+  stories: ['rabbit', 'book', 'turtle'], rhymes: ['bird', 'music', 'violin'], games: ['puzzle', 'ball', 'kite'], drawing: ['palette', 'crayon', 'pencil'] };
 const BOOK_CAT = { 'b-abc': 'alphabet', 'b-vidya': 'games', 'b-chunnu': 'alphabet', 'b-dream': 'alphabet', 'b-tiny': 'drawing' };
 const KEYWORDS = [['numbers', /number|count|math|digit|எண்/i], ['colors', /colou?r|paint|வண்ண/i], ['shapes', /shape|வடிவ/i], ['rhymes', /rhym|poem|song|பாடல்/i], ['stories', /stor|tale|கதை/i],
   ['games', /game|puzzle|brain|quiz|maze|விளையாட/i], ['drawing', /draw|trace|writ|pencil|sketch|வரை|எழுது|பயிற்சி/i], ['alphabet', /alphabet|abc|letter|vowel|எழுத்து/i]];
 // which Explore page a shelf leads to ('' = the whole category grid)
 const SHELF_EXPLORE = { alphabet: 'alphabet', numbers: 'numbers', colors: 'colors', shapes: 'shapes', games: '', drawing: '' };
-// a 3D-style picture for every built-in activity tile
-const ACT_ICON = { letterMatch: 'abc', missingLetter: 'puzzle', tamilLetters: 'book', count: 'abacus', pattern: 'balloon', memory: 'brain', animalPhoto: 'paw', threeD: 'globe', match: 'link', pictureId: 'magnifier', shapeName: 'gem', colourName: 'palette', maze: 'rabbit', jigsaw: 'puzzle', dots: 'pencil', add: 'plus', sub: 'minus', compare: 'scale', neighbours: 'numbers', multiply: 'multiply', bonds: 'star', clock: 'clock', oddOne: 'compass', biggest: 'elephant', picLetter: 'crayon', popLetter: 'balloon', buildWord: 'abc', numTrain: 'numbers', giveN: 'cherries', simon: 'rainbow', shadow: 'magnifier', shapeHunt: 'telescope', mixColours: 'palette', sketch: 'crayon', traceIt: 'pencil' };
-const STORY_ICON = { crow: 'crow', lion: 'lion', hare: 'turtle', duck: 'duck', fox: 'fox' };
-// the sorting games share one engine, so they are told apart by their id
-const SORT_ICON = { 'vowel-sort': 'book', 'odd-even': 'multiply', 'shape-sort': 'gem', 'colour-sort': 'palette', 'group-sort': 'apple' };
-const actIcon = (a) => `art/3di/${a.engine === 'story' ? STORY_ICON[a.id.split('-')[1]] || 'book' : SORT_ICON[a.id] || ACT_ICON[a.gen || a.engine] || 'star'}.png`;
 const catOf = (b) => b.cat || BOOK_CAT[b.id] || (KEYWORDS.find(([, re]) => re.test(b.title || '')) || ['stories'])[0];
 
 async function home(cat) {
@@ -184,7 +182,7 @@ async function home(cat) {
     for (const [k, en, tm, col] of CATS) {
       const n = books.filter((b) => catOf(b) === k).length;
       items.push(h('div', { class: 'tile ctile', style: `--c:${col}`, role: 'button', onclick: () => { sfx.pop(); home(k); } },
-        h('img', { class: 'tile-art', src: `art/c_${k}.jpg`, alt: '' }),
+        h('div', { class: 'tile-art trio' }, HOME3D[k].map((p) => h('img', { src: `art/3di/${p}.png`, alt: '' }))),
         h('div', { class: 'tile-foot' }, h('div', { class: 'tile-title' }, ta ? tm : en), n ? h('span', { class: 'tile-n' }, n) : null),
         h('span', { class: 'tile-go' }, icon('chev'))));
     }
@@ -239,7 +237,7 @@ async function home(cat) {
   const chipEl = h('button', { class: 'hello-chip', onclick: () => settingsDialog(false), title: t('settings') }, avatar(settings.avatar, 'hc-av'), h('span', {}, `${t('hi')},`, h('br'), h('b', {}, settings.name || '')));
   const top = cat
     ? h('header', { class: 'cat-head', style: `--head:${(exploreCategory(cat) || {}).head || { stories: '#9b5fd0', rhymes: '#1fae8e', games: '#ff8c42', drawing: '#d254b4' }[cat] || '#7c6cf2'}` }, h('button', { class: 'round', onclick: () => { sfx.pop(); home(); }, title: t('home') }, icon('home')),
-        h('img', { src: `art/c_${cat}.jpg`, alt: '', class: 'cat-ic', style: `background:${CAT[cat][3]}` }),
+        h('img', { src: `art/3di/${HOME3D[cat][1]}.png`, alt: '', class: 'cat-ic', style: `background:${CAT[cat][3]};object-fit:contain` }),
         h('h1', {}, ta ? CAT[cat][2] : CAT[cat][1]), chipEl)
     : h('header', { class: 'hero' }, h('div', { class: 'hero-img' }, h('img', { class: 'hero-full', src: 'art/hero2.jpg', alt: '', onload: () => layoutShelf() }), h('img', { class: 'hero-wide', src: 'art/hero_wide.jpg', alt: '', onload: () => layoutShelf() }),
       h('div', { class: 'hero-deco', html: HERO_DECO }),
@@ -647,7 +645,7 @@ function settingsDialog(first) {
   const panels = [
     () => [name, avRow, lab(ta0 ? 'குரல்' : 'Voice'), vbtns],
     () => [lab(t('language')), lbtns, lab(t('sound')), sbtn],
-    () => [lab(ta0 ? 'பின்னணி' : 'Background'), thbtns, grownBox],
+    ...(grownBox ? [() => [grownBox]] : []),
   ];
   const body = h('div', { class: 'form-body' }), nav = h('div', { class: 'popup-btns' });
   const paint = () => {
@@ -657,7 +655,7 @@ function settingsDialog(first) {
       h('span', { class: 'pgdots' }, panels.map((_, k) => h('i', { class: k === stepI ? 'on' : '' }))),
       stepI < panels.length - 1 ? h('button', { class: 'btn go', onclick: () => { stepI++; paint(); sfx.pop(); } }, '▶') : h('button', { class: 'btn go', onclick: save }, (first ? t('start') : t('save')) + ' ✔'));
   };
-  const wide = innerWidth >= 760 && innerHeight >= 760;
+  const wide = innerWidth >= 760 && innerHeight >= 460;   // a laptop browser window is often only ~600 high
   if (wide) { // ONE popup (profile card style): everything visible at once, no steps, no scrolling
     const stat = (ic, n, lbl) => h('div', { class: 'pf-stat' }, icon(ic), h('b', {}, n), h('span', {}, lbl));
     const sBooks = h('b', {}, '–'), sActs = h('b', {}, '–'), sStars = h('b', {}, '–');
@@ -682,7 +680,7 @@ function settingsDialog(first) {
     const right = h('div', { class: 'pf-right' },
       avRow,
       row(ta0 ? 'குரல்' : 'Voice', vbtns), row(t('language'), lbtns), row(t('sound'), sbtn),
-      h('label', { class: 'pf-bl' }, ta0 ? 'பின்னணி' : 'Background'), thbtns, grownBox);
+      grownBox);
     const ovw = h('div', { class: 'overlay' }, h('div', { class: 'popup profile' },
       !first ? h('button', { class: 'pf-x', onclick: close }, icon('close')) : null,
       h('h2', {}, first ? (ta0 ? 'மகிழ்ச்சிப் பக்கங்களுக்கு வரவேற்கிறோம்!' : 'Welcome to Happy Pages!') : (ta0 ? 'என் சுயவிவரம்' : 'My Profile')),

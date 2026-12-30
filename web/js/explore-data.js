@@ -112,10 +112,10 @@ const shapes = pack([
   ['heart', 'Heart', 'இதயம்', 'A heart shape means love.', 'இதய வடிவம் அன்பைக் குறிக்கும்.'],
   ['oval', 'Oval', 'நீள்வட்டம்', 'An oval looks like an egg.', 'நீள்வட்டம் முட்டை போல இருக்கும்.'],
   ['diamond', 'Diamond', 'சாய்சதுரம்', 'A diamond has four slanting sides.', 'சாய்சதுரத்துக்கு நான்கு சாய்ந்த பக்கங்கள்.'],
-], (k) => ({ img: null, shape: k }));
+], (k) => ({ img: null, shape: k, model: M('shape-' + k), orbit: '28deg 70deg auto' }));
 
 const colors = [['red', 'Red', 'சிவப்பு', '#ef3b3b', 'apple'], ['orange', 'Orange', 'ஆரஞ்சு', '#ff8a1f', 'orange'], ['yellow', 'Yellow', 'மஞ்சள்', '#ffd21f', 'banana'], ['green', 'Green', 'பச்சை', '#35b84a', 'broccoli'], ['blue', 'Blue', 'நீலம்', '#2f7ff0', 'globe'], ['purple', 'Purple', 'ஊதா', '#8d4fe0', 'grapes'], ['pink', 'Pink', 'இளஞ்சிவப்பு', '#ff6fae', 'peach'], ['brown', 'Brown', 'பழுப்பு', '#9a5b2e', 'potato'], ['black', 'Black', 'கருப்பு', '#2b2b35', 'crow'], ['white', 'White', 'வெள்ளை', '#f4f4f8', 'sheep']]
-  .map(([k, en, ta, hex, thing]) => ({ k, en, ta, hex, thing: I(thing), img: I(thing), fe: `This colour is ${en.toLowerCase()}.`, ft: `இது ${ta} நிறம்.` }));
+  .map(([k, en, ta, hex, thing]) => ({ k, en, ta, hex, thing: I(thing), img: I(thing), model: M('color-' + k), fe: `This colour is ${en.toLowerCase()}.`, ft: `இது ${ta} நிறம்.` }));
 
 const W = (k) => ({ img: `art/wonders/${k}.jpg`, photo: true });
 const wonders = pack([
